@@ -1,0 +1,217 @@
+ Container agendafacil-app-1 Running 
+ Image grafana/k6:2.3.0 Pulling 
+ 4f4fb700ef54 Pulling fs layer 0B
+ 9e62a71def60 Pulling fs layer 0B
+ 5de55e5ef9c0 Pulling fs layer 0B
+ 5e19faadb140 Pulling fs layer 0B
+ 4f4fb700ef54 Already exists 0B
+ 44136fa355b3 Already exists 0B
+ 9e62a71def60 Download complete 0B
+ a21bc1259d8b Download complete 0B
+ 5e19faadb140 Downloading 1.049MB
+ 5e19faadb140 Downloading 1.049MB
+ 5e19faadb140 Downloading 1.049MB
+ 5e19faadb140 Downloading 1.049MB
+ 5e19faadb140 Downloading 1.049MB
+ 5e19faadb140 Downloading 1.049MB
+ 5e19faadb140 Downloading 1.049MB
+ 5e19faadb140 Downloading 1.049MB
+ 5e19faadb140 Downloading 2.097MB
+ 5e19faadb140 Downloading 2.097MB
+ 5e19faadb140 Downloading 2.097MB
+ 5e19faadb140 Downloading 2.097MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 2.097MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 2.097MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 2.097MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 3.146MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 3.146MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 3.146MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 3.146MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 3.146MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 3.146MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 3.146MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 3.146MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 4.194MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 4.194MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 4.194MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 4.194MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 4.194MB
+ 5de55e5ef9c0 Downloading 1.049MB
+ 5e19faadb140 Downloading 4.194MB
+ 5de55e5ef9c0 Downloading 2.097MB
+ 5e19faadb140 Downloading 4.194MB
+ 5de55e5ef9c0 Downloading 2.097MB
+ 5e19faadb140 Downloading 5.243MB
+ 5de55e5ef9c0 Downloading 2.097MB
+ 5e19faadb140 Downloading 5.243MB
+ 5de55e5ef9c0 Downloading 2.097MB
+ 5e19faadb140 Downloading 5.243MB
+ 5e19faadb140 Downloading 5.243MB
+ 5de55e5ef9c0 Downloading 2.097MB
+ 5de55e5ef9c0 Downloading 2.097MB
+ 5e19faadb140 Downloading 5.243MB
+ 5de55e5ef9c0 Downloading 2.097MB
+ 5e19faadb140 Downloading 6.291MB
+ 5de55e5ef9c0 Downloading 2.097MB
+ 5e19faadb140 Downloading 6.291MB
+ 5de55e5ef9c0 Downloading 2.097MB
+ 5e19faadb140 Downloading 6.291MB
+ 5de55e5ef9c0 Downloading 2.097MB
+ 5e19faadb140 Downloading 6.291MB
+ 5de55e5ef9c0 Downloading 2.097MB
+ 5e19faadb140 Downloading 6.291MB
+ 5de55e5ef9c0 Downloading 2.097MB
+ 5e19faadb140 Downloading 6.291MB
+ 5de55e5ef9c0 Downloading 3.146MB
+ 5e19faadb140 Downloading 7.34MB
+ 5de55e5ef9c0 Downloading 3.146MB
+ 5e19faadb140 Downloading 7.34MB
+ 5de55e5ef9c0 Downloading 3.146MB
+ 5e19faadb140 Downloading 7.34MB
+ 5de55e5ef9c0 Downloading 3.146MB
+ 5e19faadb140 Downloading 7.34MB
+ 5de55e5ef9c0 Downloading 3.146MB
+ 5e19faadb140 Downloading 7.34MB
+ 5de55e5ef9c0 Downloading 3.146MB
+ 5e19faadb140 Downloading 8.389MB
+ 5de55e5ef9c0 Downloading 3.146MB
+ 5e19faadb140 Downloading 8.389MB
+ 5de55e5ef9c0 Downloading 3.146MB
+ 5e19faadb140 Downloading 8.389MB
+ 5de55e5ef9c0 Downloading 3.146MB
+ 5e19faadb140 Downloading 8.389MB
+ 5e19faadb140 Downloading 9.437MB
+ 5de55e5ef9c0 Downloading 4.183MB
+ 5de55e5ef9c0 Download complete 0B
+ 5e19faadb140 Downloading 9.437MB
+ 5de55e5ef9c0 Pull complete 0B
+ 5e19faadb140 Downloading 9.437MB
+ 9e62a71def60 Pull complete 0B
+ 5e19faadb140 Downloading 9.437MB
+ 5e19faadb140 Downloading 9.437MB
+ 5e19faadb140 Downloading 9.437MB
+ 5e19faadb140 Downloading 10.49MB
+ 5e19faadb140 Downloading 10.49MB
+ 5e19faadb140 Downloading 10.49MB
+ 5e19faadb140 Downloading 10.49MB
+ 5e19faadb140 Downloading 11.53MB
+ 5e19faadb140 Downloading 11.53MB
+ 5e19faadb140 Downloading 11.53MB
+ 5e19faadb140 Downloading 11.53MB
+ 5e19faadb140 Downloading 12.58MB
+ 5e19faadb140 Downloading 12.58MB
+ 5e19faadb140 Downloading 12.58MB
+ 5e19faadb140 Downloading 12.58MB
+ 5e19faadb140 Downloading 13.63MB
+ 5e19faadb140 Downloading 13.63MB
+ 5e19faadb140 Downloading 13.63MB
+ 5e19faadb140 Downloading 13.63MB
+ 5e19faadb140 Downloading 14.68MB
+ 5e19faadb140 Downloading 14.68MB
+ 5e19faadb140 Downloading 14.68MB
+ 5e19faadb140 Downloading 15.73MB
+ 5e19faadb140 Downloading 15.73MB
+ 5e19faadb140 Downloading 15.73MB
+ 5e19faadb140 Downloading 16.78MB
+ 5e19faadb140 Downloading 16.78MB
+ 5e19faadb140 Downloading 16.78MB
+ 5e19faadb140 Downloading 17.83MB
+ 5e19faadb140 Downloading 17.83MB
+ 5e19faadb140 Downloading 17.83MB
+ 5e19faadb140 Downloading 18.87MB
+ 5e19faadb140 Downloading 18.87MB
+ 5e19faadb140 Downloading 19.92MB
+ 5e19faadb140 Downloading 19.92MB
+ 5e19faadb140 Downloading 20.97MB
+ 5e19faadb140 Downloading 20.97MB
+ 5e19faadb140 Downloading 22.02MB
+ 5e19faadb140 Downloading 22.02MB
+ 5e19faadb140 Downloading 23.07MB
+ 5e19faadb140 Downloading 23.07MB
+ 5e19faadb140 Downloading 24.12MB
+ 5e19faadb140 Downloading 24.12MB
+ 5e19faadb140 Downloading 25.17MB
+ 5e19faadb140 Downloading 25.17MB
+ 5e19faadb140 Downloading 26.21MB
+ 5e19faadb140 Downloading 27.26MB
+ 5e19faadb140 Downloading 27.26MB
+ 5e19faadb140 Downloading 28.31MB
+ 5e19faadb140 Downloading 28.31MB
+ 5e19faadb140 Downloading 29.81MB
+ 5e19faadb140 Download complete 0B
+ 5e19faadb140 Extracting 1B
+ 5e19faadb140 Extracting 1B
+ 4f4fb700ef54 Pull complete 0B
+ 5e19faadb140 Pull complete 0B
+ Image grafana/k6:2.3.0 Pulled 
+ Container agendafacil-app-1 Waiting 
+ Container agendafacil-app-1 Healthy 
+ Container agendafacil-k6-run-1614758b7d2b Creating 
+ Container agendafacil-k6-run-1614758b7d2b Created 
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: smoke.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 1 max VUs, 10m30s max duration (incl. graceful stop):
+              * default: 5 iterations shared among 1 VUs (maxDuration: 10m0s, gracefulStop: 30s)
+
+
+
+  █ THRESHOLDS 
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 10      539.576827/s
+    checks_succeeded...: 100.00% 10 out of 10
+    checks_failed......: 0.00%   0 out of 10
+
+    ✓ status 200
+    ✓ lista de serviços
+
+    HTTP
+    http_req_duration..............: avg=3.27ms min=2.66ms med=3.12ms max=4.55ms p(90)=4.03ms p(95)=4.29ms
+      { expected_response:true }...: avg=3.27ms min=2.66ms med=3.12ms max=4.55ms p(90)=4.03ms p(95)=4.29ms
+    http_req_failed................: 0.00%  0 out of 5
+    http_reqs......................: 5      269.788414/s
+
+    EXECUTION
+    iteration_duration.............: avg=3.67ms min=2.75ms med=3.21ms max=6.11ms p(90)=5.02ms p(95)=5.56ms
+    iterations.....................: 5      269.788414/s
+
+    NETWORK
+    data_received..................: 2.6 kB 142 kB/s
+    data_sent......................: 360 B  19 kB/s
+
+
+
+
+running (00m00.0s), 0/1 VUs, 5 complete and 0 interrupted iterations
+default ✓ [ 100% ] 1 VUs  00m00.0s/10m0s  5/5 shared iters
