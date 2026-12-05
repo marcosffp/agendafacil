@@ -70,6 +70,15 @@ Resposta de `GET /appointments/availability?serviceId=1&date=2027-03-10`:
 
 Regra de cálculo dos horários livres: candidatos a cada 30 minutos, das 08:00 até o último início cujo fim seja no máximo 18:00. Um candidato aparece se não conflita (RN04) com nenhum agendamento ativo. Para a data de hoje, só aparecem candidatos depois do "agora" do `Clock`.
 
+Detalhes fechados no M2:
+
+- "Depois do agora" inclui o próprio instante: com o relógio em 09:00, o candidato das 09:00 aparece. É o mesmo critério do RN03 (só é passado o que começa **antes** do agora), para que todo horário mostrado como livre possa ser agendado.
+- Agenda única (decisão 1): agendamentos de **qualquer** serviço ocupam o horário. Os cancelados não ocupam (RN06).
+- Dia sem vaga devolve 200 com `"slots": []`, não erro.
+- Ordem das verificações: parâmetros (400 `VALIDATION_ERROR`) → serviço existe (404 `SERVICE_NOT_FOUND`) → data não é passada (400 `PAST_DATE`) → consulta dos ativos do dia. Serviço inexistente com data passada devolve 404.
+- `GET /appointments` devolve todos os agendamentos, **inclusive os cancelados**, ordenados por `startAt` e depois `id`. Campos de data e hora sempre sem segundos; `cancelledAt` é `null` enquanto o status não for `CANCELLED`.
+- `GET /services` devolve os serviços ordenados por `id`; lista vazia é 200 com `[]`.
+
 ## Códigos de erro
 
 | Código | HTTP | Quando |
@@ -115,9 +124,15 @@ Critério 503 × 500: 503 significa que uma dependência (o banco) falhou e a op
 | Tratador global | `error/GlobalExceptionHandler.java` |
 | Testes do tratador | `src/test/java/com/agendafacil/error/GlobalExceptionHandlerTest.java` |
 | Regra de conflito (RN04) | `agenda/Periodo.java` (`sobrepoe`) e `AppointmentRepository.findAtivosQueSobrepoem` |
+| Consulta de conflitos (ponto de injeção do FI3) | `agenda/ConsultaDeConflitos.java` |
+| Cálculo dos horários livres | `agenda/GradeDeHorarios.java` |
+| Consultas RF03 e RF05 (somente leitura) | `agenda/ConsultaDeAgendamentos.java` |
+| Rotas | `web/ServiceController.java` (RF01), `web/AppointmentController.java` (RF03, RF05) |
+| Formato das respostas | `web/ServiceResponse.java`, `web/AppointmentResponse.java`, `web/AvailabilityResponse.java` |
 | Horário de funcionamento | `agenda/HorarioDeFuncionamento.java` |
 | `Clock` | `config/ClockConfig.java` (propriedade `agendafacil.clock.fixed`) |
 
 ## Mudanças em relação ao plano v3
 
 - Acrescentado `415 UNSUPPORTED_MEDIA_TYPE`. Sem ele, um `POST` com `Content-Type: text/plain` cairia no tratador genérico e devolveria 500, violando a regra "nenhum erro de entrada devolve 500".
+- M2: detalhes da disponibilidade e das listagens registrados logo abaixo da regra de cálculo (instante "agora" incluído, agenda única, ordem das verificações, cancelados na listagem). Nenhum deles muda rota, campo ou código de erro.

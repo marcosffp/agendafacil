@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Injeção de Falhas — Material de Estudo</title>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#ffffff; --ink:#1d2433; --muted:#5b6478; --line:#e3e6ee;
+  --brand:#3b5bdb; --brand-soft:#e8edff;
+  --data:#0f9d76; --data-soft:#e3f6ef;      /* criação de dados */
+  --dbl:#7c3aed; --dbl-soft:#f1eafe;        /* test doubles */
+  --stub:#0b7fbf; --stub-soft:#e3f2fb;
+  --mock:#d9480f; --mock-soft:#fff0e6;
+  --warn:#c92a2a; --warn-soft:#fff0f0;
+  --mem:#b07d00; --mem-soft:#fff7d6;
+  --ok:#2b8a3e; --ok-soft:#e9f7ec;
+  --code:#1e2330; --codeink:#e6e9f2;
+  --radius:14px; --shadow:0 2px 10px rgba(20,30,60,.06);
+}
+body.dark{
+  --bg:#12151c; --card:#1b1f29; --ink:#e7eaf2; --muted:#9aa3b8; --line:#2c3240;
+  --brand-soft:#232b48; --data-soft:#14302a; --dbl-soft:#2a2140; --stub-soft:#14293a; --mock-soft:#3a2418;
+  --warn-soft:#3a1c1c; --mem-soft:#3a3115; --ok-soft:#18301f; --code:#0d1017;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:16.5px}
+a{color:var(--brand)}
+code,.mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.92em}
+p code, li code, td code, .card code{background:var(--brand-soft);padding:1px 6px;border-radius:6px}
+
+/* layout */
+.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 18px}
+.top h1{font-size:1.05rem;margin:0;flex:1}
+.top .bar{height:6px;background:var(--line);border-radius:99px;width:180px;overflow:hidden}
+.top .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.top small{color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 12px;cursor:pointer;font:inherit;font-size:.9rem}
+.btn:hover{border-color:var(--brand)}
+.btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+.wrap{display:grid;grid-template-columns:260px 1fr;gap:0;max-width:1280px;margin:0 auto}
+nav.side{position:sticky;top:57px;height:calc(100vh - 57px);overflow:auto;padding:18px 12px;border-right:1px solid var(--line)}
+nav.side a{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:.92rem}
+nav.side a:hover,nav.side a.active{background:var(--brand-soft)}
+nav.side .grp{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 10px 4px}
+nav.side .dot{width:9px;height:9px;border-radius:50%;border:2px solid var(--muted);flex:none}
+nav.side a.done .dot{background:var(--ok);border-color:var(--ok)}
+main{padding:24px 28px 80px;min-width:0}
+@media (max-width:900px){.wrap{grid-template-columns:1fr} nav.side{display:none} nav.side.open{display:block;position:fixed;top:57px;left:0;right:0;background:var(--card);z-index:30;height:calc(100vh - 57px)} .top .bar{width:90px} main{padding:16px 14px 80px}}
+#menuBtn{display:none}
+@media (max-width:900px){#menuBtn{display:inline-block}}
+
+section.mod{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px 26px;margin:0 0 26px;scroll-margin-top:70px}
+@media (max-width:600px){section.mod{padding:18px 14px}}
+.mod-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:6px}
+.badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--brand-soft);color:var(--brand)}
+.badge.data{background:var(--data-soft);color:var(--data)}
+.badge.dbl{background:var(--dbl-soft);color:var(--dbl)}
+.badge.stub{background:var(--stub-soft);color:var(--stub)}
+.badge.mock{background:var(--mock-soft);color:var(--mock)}
+h2{margin:.2em 0 .3em;font-size:1.55rem;line-height:1.25}
+h3{margin:1.4em 0 .5em;font-size:1.15rem}
+.lead{color:var(--muted);margin-top:0}
+.slides{font-size:.78rem;color:var(--muted)}
+
+/* step blocks */
+.step{display:flex;gap:12px;margin:16px 0}
+.step .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.step .b{flex:1;min-width:0}
+.lvl{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+
+/* callouts */
+.co{border-radius:12px;padding:12px 16px;margin:14px 0;border-left:5px solid}
+.co b.t{display:block;margin-bottom:2px}
+.co.mem{background:var(--mem-soft);border-color:var(--mem)}
+.co.warn{background:var(--warn-soft);border-color:var(--warn)}
+.co.why{background:var(--brand-soft);border-color:var(--brand)}
+.co.ex{background:var(--ok-soft);border-color:var(--ok)}
+.co.trap{background:var(--mock-soft);border-color:var(--mock)}
+.co p{margin:.3em 0}
+
+/* cards grid */
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:14px 0}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card)}
+.card h4{margin:0 0 6px;font-size:1rem}
+.card.data{border-top:4px solid var(--data)}
+.card.dbl{border-top:4px solid var(--dbl)}
+.card.stub{border-top:4px solid var(--stub)}
+.card.mock{border-top:4px solid var(--mock)}
+.card.warn{border-top:4px solid var(--warn)}
+.card .ico{font-size:1.6rem}
+
+/* flow */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:16px 0}
+.flow .node{flex:1 1 150px;border-radius:12px;padding:12px;text-align:center;border:2px solid var(--line);background:var(--card)}
+.flow .node small{display:block;color:var(--muted)}
+.flow .arr{align-self:center;font-size:1.4rem;color:var(--muted)}
+@media (max-width:600px){.flow{flex-direction:column}.flow .arr{transform:rotate(90deg);text-align:center}}
+
+/* tables */
+.tbl{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:var(--brand-soft)}
+td.stubc{background:var(--stub-soft)} td.mockc{background:var(--mock-soft)}
+
+/* code */
+pre.code{background:var(--code);color:var(--codeink);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:.86rem;line-height:1.55;margin:12px 0}
+pre.code .c{color:#8b95ad;font-style:italic}
+pre.code .k{color:#c792ea}
+pre.code .s{color:#c3e88d}
+pre.code .hl{background:rgba(255,213,79,.18);display:inline-block;width:100%;border-left:3px solid #ffd54f;margin-left:-16px;padding-left:13px}
+pre.code .bad{background:rgba(255,82,82,.16);display:inline-block;width:100%;border-left:3px solid #ff5252;margin-left:-16px;padding-left:13px}
+pre.code .good{background:rgba(105,240,174,.13);display:inline-block;width:100%;border-left:3px solid #69f0ae;margin-left:-16px;padding-left:13px}
+.legend{font-size:.8rem;color:var(--muted)}
+
+/* details/accordion */
+details{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:var(--card)}
+details>summary{cursor:pointer;padding:11px 14px;font-weight:600;list-style:none;display:flex;gap:8px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";transition:transform .2s;color:var(--brand)}
+details[open]>summary::before{transform:rotate(90deg)}
+details .in{padding:0 16px 14px}
+
+/* need to know */
+.need{border:2px dashed var(--ok);border-radius:14px;padding:14px 18px;margin:22px 0 8px;background:var(--ok-soft)}
+.need h3{margin:0 0 8px;color:var(--ok)}
+.need ul{margin:.2em 0 .6em;padding-left:1.2em}
+.qq{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0}
+.qq summary{font-weight:500}
+.qq .in{color:var(--ink)}
+
+.review{background:linear-gradient(135deg,var(--brand-soft),var(--dbl-soft));border-radius:14px;padding:14px 18px;margin-top:18px}
+.review h3{margin-top:0}
+.donebox{margin-top:16px;display:flex;align-items:center;gap:10px;font-weight:600}
+.donebox input{width:20px;height:20px}
+
+/* concept map svg */
+.map{width:100%;height:auto;display:block;margin:10px 0}
+
+/* mini game & quiz */
+.game .sc{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.game .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.game .fb,.quiz .fb{margin-top:8px;font-size:.93rem;display:none}
+.right{color:var(--ok);font-weight:700}.wrong{color:var(--warn);font-weight:700}
+.quiz .q{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.quiz .q .opt{display:block;width:100%;text-align:left;margin:6px 0;padding:9px 12px}
+.quiz .q .opt.ok{background:var(--ok-soft);border-color:var(--ok)}
+.quiz .q .opt.no{background:var(--warn-soft);border-color:var(--warn)}
+.score{font-weight:700;font-size:1.05rem}
+
+/* flashcards */
+.fcwrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.fc{perspective:900px;height:170px;cursor:pointer}
+.fc .inner{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.fc.flip .inner{transform:rotateY(180deg)}
+.fc .f,.fc .bk{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px;padding:14px;display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line)}
+.fc .f{background:var(--card);font-weight:700}
+.fc .bk{background:var(--brand-soft);transform:rotateY(180deg);font-size:.9rem}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tabs .btn.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tabpane{display:none}.tabpane.on{display:block}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.8rem;font-weight:600}
+.pill.stub{background:var(--stub-soft);color:var(--stub)}.pill.mock{background:var(--mock-soft);color:var(--mock)}
+.pill.data{background:var(--data-soft);color:var(--data)}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch;margin:14px 0}
+.vs .mid{align-self:center;font-weight:800;color:var(--muted)}
+@media (max-width:640px){.vs{grid-template-columns:1fr}.vs .mid{text-align:center}}
+ul.check{list-style:none;padding-left:0}
+ul.check li::before{content:"✔ ";color:var(--ok);font-weight:700}
+.hero{background:linear-gradient(135deg,#3b5bdb,#7c3aed);color:#fff;border-radius:var(--radius);padding:26px;margin-bottom:26px}
+.hero h2{color:#fff;margin-top:0}
+.hero p{opacity:.95}
+.hero .btn{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.35)}
+@media print{nav.side,.top{display:none}.wrap{display:block}details{break-inside:avoid}details:not([open]) .in{display:block}}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="btn" id="menuBtn" onclick="document.querySelector('nav.side').classList.toggle('open')">☰</button>
+  <h1>💥 Injeção de Falhas — Estudo guiado</h1>
+  <small id="progTxt">0%</small>
+  <div class="bar"><i id="progBar"></i></div>
+  <button class="btn" onclick="toggleDark()" title="Modo escuro">🌓</button>
+</header>
+
+<div class="wrap">
+<nav class="side" id="side">
+  <div class="grp">Começo</div>
+  <a href="#inicio"><span class="dot"></span>Como usar + mapa</a>
+  <div class="grp">Assunto 1 · Conceitos</div>
+  <a href="#m1" data-mod="m1"><span class="dot"></span>1. A conexão com Mocks</a>
+  <a href="#m2" data-mod="m2"><span class="dot"></span>2. O que é Injeção de Falhas</a>
+  <a href="#m3" data-mod="m3"><span class="dot"></span>3. Correção → Resiliência</a>
+  <a href="#m4" data-mod="m4"><span class="dot"></span>4. Os níveis (pirâmide)</a>
+  <div class="grp">Assunto 2 · Nível 1 (Mocks/Jest)</div>
+  <a href="#m5" data-mod="m5"><span class="dot"></span>5. O CheckoutService</a>
+  <a href="#m6" data-mod="m6"><span class="dot"></span>6. Caminho feliz + mock.calls</a>
+  <a href="#m7" data-mod="m7"><span class="dot"></span>7. Injetando a exceção</a>
+  <a href="#m8" data-mod="m8"><span class="dot"></span>8. Outras falhas injetáveis</a>
+  <div class="grp">Assunto 3 · Nível 2 (Infra)</div>
+  <a href="#m9" data-mod="m9"><span class="dot"></span>9. Engenharia do Caos</a>
+  <a href="#m10" data-mod="m10"><span class="dot"></span>10. Toxiproxy + conclusão</a>
+  <div class="grp">Reta final</div>
+  <a href="#rev"><span class="dot"></span>Revisão geral</a>
+  <a href="#decore"><span class="dot"></span>Decore isto</a>
+  <a href="#naoconfunda"><span class="dot"></span>Não confunda</a>
+  <a href="#pegadinhas"><span class="dot"></span>Pegadinhas</a>
+  <a href="#jogo"><span class="dot"></span>Jogo: o que acontece?</a>
+  <a href="#quiz"><span class="dot"></span>Bateria de questões</a>
+  <a href="#discursivas"><span class="dot"></span>Questões abertas</a>
+  <a href="#flash"><span class="dot"></span>Flashcards</a>
+  <a href="#rapida"><span class="dot"></span>Revisão de 5 min</a>
+  <a href="#cobertura"><span class="dot"></span>Checklist do PDF</a>
+</nav>
+
+<main>
+
+<div class="hero" id="inicio">
+  <span class="slides" style="color:#dfe4ff">Baseado em: "Teste de Software — Injeção de Falhas", Prof. Cleiton Tavares, PUC Minas (28 slides)</span>
+  <h2>Do zero até resolver questão de prova</h2>
+  <p>A aula inteira cabe numa frase:</p>
+  <p style="font-size:1.1rem"><b>Quebrar coisas de propósito</b>, num ambiente controlado, para provar que o sistema <b>não quebra de verdade</b>.</p>
+  <p>Isso é feito em <b>2 níveis</b>: no <b>código</b> (com Mocks no Jest) e na <b>infraestrutura</b> (Engenharia do Caos: Chaos Monkey, Toxiproxy).</p>
+  <p style="font-size:.92rem">Como estudar: um módulo por vez → responda o "Eu preciso saber isso" → marque como concluído. Clique nos blocos com ▸ para abrir.</p>
+</div>
+
+<section class="mod">
+  <h2>🗺️ Mapa da matéria</h2>
+  <svg class="map" viewBox="0 0 900 390" role="img" aria-label="Mapa conceitual">
+    <defs><marker id="ah" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b95ad"/></marker></defs>
+    <rect x="40" y="14" width="250" height="56" rx="12" fill="#e3f6ef" stroke="#0f9d76" stroke-width="2"/>
+    <text x="165" y="38" text-anchor="middle" fill="#0b6e53" font-weight="700">Aula anterior: Mocks/Stubs</text>
+    <text x="165" y="58" text-anchor="middle" fill="#0b6e53" font-size="12">simulavam SUCESSO</text>
+    <line x1="290" y1="42" x2="328" y2="42" stroke="#8b95ad" stroke-width="2" marker-end="url(#ah)"/>
+    <rect x="330" y="10" width="300" height="64" rx="12" fill="#3b5bdb"/>
+    <text x="480" y="37" text-anchor="middle" fill="#fff" font-weight="700" font-size="17">Injeção de Falhas</text>
+    <text x="480" y="58" text-anchor="middle" fill="#dfe4ff" font-size="12">introduzir falhas de propósito → validar robustez</text>
+    <line x1="630" y1="42" x2="668" y2="42" stroke="#8b95ad" stroke-width="2" marker-end="url(#ah)"/>
+    <rect x="670" y="14" width="200" height="56" rx="12" fill="#e9f7ec" stroke="#2b8a3e" stroke-width="2"/>
+    <text x="770" y="38" text-anchor="middle" fill="#1f6b30" font-weight="700">Objetivo</text>
+    <text x="770" y="58" text-anchor="middle" fill="#1f6b30" font-size="12">Correção → RESILIÊNCIA</text>
+    <line x1="420" y1="74" x2="230" y2="128" stroke="#8b95ad" stroke-width="2" marker-end="url(#ah)"/>
+    <line x1="540" y1="74" x2="680" y2="128" stroke="#8b95ad" stroke-width="2" marker-end="url(#ah)"/>
+    <rect x="40" y="130" width="380" height="64" rx="12" fill="#0b7fbf"/>
+    <text x="230" y="157" text-anchor="middle" fill="#fff" font-weight="700" font-size="16">Nível 1 · Integração / Código (Micro)</text>
+    <text x="230" y="179" text-anchor="middle" fill="#e3f2fb" font-size="12">Mocks e Stubs · Jest, Sinon.js</text>
+    <rect x="490" y="130" width="380" height="64" rx="12" fill="#d9480f"/>
+    <text x="680" y="157" text-anchor="middle" fill="#fff" font-weight="700" font-size="16">Nível 2 · Sistema / Infra (Macro)</text>
+    <text x="680" y="179" text-anchor="middle" fill="#fff0e6" font-size="12">Engenharia do Caos · Toxiproxy, Gremlin, Chaos Monkey</text>
+    <line x1="230" y1="194" x2="230" y2="222" stroke="#8b95ad" stroke-width="2" marker-end="url(#ah)"/>
+    <line x1="680" y1="194" x2="680" y2="222" stroke="#8b95ad" stroke-width="2" marker-end="url(#ah)"/>
+    <rect x="40" y="224" width="380" height="150" rx="12" fill="#e3f2fb" stroke="#0b7fbf" stroke-width="2"/>
+    <text x="230" y="250" text-anchor="middle" fill="#0b5f8f" font-weight="700">Foco: try...catch, retries, circuit breakers</text>
+    <text x="230" y="278" text-anchor="middle" fill="#0b5f8f" font-size="13">mockRejectedValue → exceção</text>
+    <text x="230" y="302" text-anchor="middle" fill="#0b5f8f" font-size="13">mockImplementation → latência</text>
+    <text x="230" y="326" text-anchor="middle" fill="#0b5f8f" font-size="13">mockResolvedValue → resposta malformada / 403</text>
+    <text x="230" y="356" text-anchor="middle" fill="#0b5f8f" font-size="12">exemplo: CheckoutService</text>
+    <rect x="490" y="224" width="380" height="150" rx="12" fill="#fff0e6" stroke="#d9480f" stroke-width="2"/>
+    <text x="680" y="250" text-anchor="middle" fill="#a8380a" font-weight="700">Foco: resiliência da arquitetura</text>
+    <text x="680" y="278" text-anchor="middle" fill="#a8380a" font-size="13">failover de BD · auto-scaling</text>
+    <text x="680" y="302" text-anchor="middle" fill="#a8380a" font-size="13">Chaos Monkey: desliga servidores aleatoriamente</text>
+    <text x="680" y="326" text-anchor="middle" fill="#a8380a" font-size="13">Toxiproxy: proxy que injeta latência (E2E)</text>
+    <text x="680" y="356" text-anchor="middle" fill="#a8380a" font-size="12">homologação ou, com cuidado, produção</text>
+  </svg>
+</section>
+
+<!-- ============ M1 ============ -->
+<section class="mod" id="m1">
+  <span class="badge">Assunto 1 · Módulo 1</span> <span class="slides">slides 2–3</span>
+  <h2>A conexão: dos Mocks de sucesso aos Mocks de falha</h2>
+  <p class="lead">Objetivos da aula (slide 2): o que é Injeção de Falhas · de Correção para Resiliência · níveis de Injeção de Falhas.</p>
+
+  <div class="step"><div class="n">1</div><div class="b">
+    <div class="lvl">Em linguagem simples</div>
+    <p>Na aula anterior você usou <b>Test Doubles</b> (Mocks e Stubs) para isolar testes, fazendo a dependência <b>dar certo</b>. Agora você usa <b>as mesmas ferramentas</b> para fazer a dependência <b>dar errado</b>.</p>
+    <div class="vs">
+      <div class="card data"><h4>✅ O que fizemos</h4>Mocks simulando <b>retornos bem-sucedidos</b>
+<pre class="code">mockRepository.findById
+  .<span class="k">mockResolvedValue</span>({ id: 1, ... });</pre></div>
+      <div class="mid">→</div>
+      <div class="card warn"><h4>💥 O que faremos hoje</h4>Mocks simulando <b>retornos com falha</b>
+<pre class="code">mockRepository.findById
+  .<span class="k">mockRejectedValue</span>(<span class="k">new</span> Error(<span class="s">'DB Timeout'</span>));</pre></div>
+    </div>
+  </div></div>
+
+  <div class="step"><div class="n">2</div><div class="b">
+    <div class="lvl">Por quê? (nível prova)</div>
+    <div class="co mem"><b class="t">⭐ Frase do slide</b><p>Injeção de Falhas, <b>no nível de integração</b>, é simplesmente o <b>próximo passo lógico no uso de Mocks</b>: testar a <b>robustez</b> do sistema.</p></div>
+    <div class="co ex"><b class="t">🎢 Comparação</b><p>Testar um carro só em estrada lisa prova que ele anda. Jogar ele num buraco <b>de propósito</b> (no pátio da fábrica) prova que ele aguenta.</p></div>
+    <details><summary>🔍 Resolved × Rejected — o que essas palavras significam?</summary><div class="in">
+      <p>Em JavaScript, uma operação assíncrona (Promise) termina de dois jeitos:</p>
+      <ul><li><b>resolved</b> (resolvida): deu certo e devolveu um valor → <code>mockResolvedValue(valor)</code>.</li>
+      <li><b>rejected</b> (rejeitada): deu erro → <code>mockRejectedValue(erro)</code>. No código com <code>await</code>, isso vira uma <b>exceção</b>, que cai no <code>catch</code>.</li></ul>
+    </div></details>
+  </div></div>
+
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>Mesmas ferramentas (Test Doubles), mas agora simulando <b>falhas</b>.</li>
+      <li><code>mockResolvedValue</code> → sucesso · <code>mockRejectedValue</code> → falha (exceção).</li>
+      <li>No nível de integração, Injeção de Falhas é o <b>próximo passo lógico no uso de Mocks</b>.</li>
+    </ul>
+    <details class="qq"><summary>❓ Qual método do Jest o slide usa para simular falha no <code>findById</code>?</summary><div class="in"><code>mockRejectedValue(new Error('DB Timeout'))</code>.</div></details>
+    <details class="qq"><summary>❓ O que se testa com Injeção de Falhas, segundo esse slide?</summary><div class="in">A <b>robustez</b> do sistema.</div></details>
+  </div>
+  <label class="donebox"><input type="checkbox" data-done="m1"> Concluí o módulo 1</label>
+</section>
+
+<!-- ============ M2 ============ -->
+<section class="mod" id="m2">
+  <span class="badge">Assunto 1 · Módulo 2</span> <span class="slides">slides 4–5</span>
+  <h2>O que é Injeção de Falhas?</h2>
+
+  <div class="step"><div class="n">1</div><div class="b">
+    <div class="lvl">Em linguagem simples</div>
+    <p>É <b>quebrar coisas de propósito</b> em um <b>ambiente controlado</b> para garantir que o sistema <b>não tenha uma falha catastrófica</b>.</p>
+    <div class="co ex"><b class="t">🚒 Comparação</b><p>Simulado de incêndio: ninguém põe fogo no prédio, mas se simula a emergência para ver se todos sabem reagir. A falha é <b>deliberada e controlada</b>.</p></div>
+  </div></div>
+
+  <div class="step"><div class="n">2</div><div class="b">
+    <div class="lvl">Definição formal (Arlat, 2003 e IEEE 1044)</div>
+    <div class="co mem"><b class="t">⭐ Decore as palavras-chave</b>
+      <p>Técnica de teste para avaliar a <b>robustez</b> e a <b>tolerância a falhas</b> (fault tolerance) de um sistema. Consiste na <b>introdução deliberada</b> de falhas ou erros <b>no estado do sistema ou no seu ambiente</b> para <b>observar, monitorar e validar</b> seu comportamento sob <b>condições adversas</b>.</p></div>
+    <div class="flow">
+      <div class="node"><b>Avalia</b><small>robustez + tolerância a falhas</small></div><div class="arr">→</div>
+      <div class="node"><b>Como</b><small>introdução <u>deliberada</u> de falhas/erros</small></div><div class="arr">→</div>
+      <div class="node"><b>Onde</b><small>no <u>estado</u> do sistema ou no <u>ambiente</u></small></div><div class="arr">→</div>
+      <div class="node" style="border-color:var(--ok)"><b>Para</b><small>observar, monitorar e validar o comportamento</small></div>
+    </div>
+  </div></div>
+
+  <div class="step"><div class="n">3</div><div class="b">
+    <div class="lvl">As perguntas "O que acontece se..."</div>
+    <div class="grid">
+      <div class="card warn"><div class="ico">🗄️</div>…o <b>banco de dados</b> ficar indisponível?</div>
+      <div class="card warn"><div class="ico">🐢</div>…a <b>API de terceiro</b> (ex.: pagamento) demorar <b>30 segundos</b> para responder?</div>
+      <div class="card warn"><div class="ico">💾</div>…o <b>disco rígido</b> ficar cheio?</div>
+      <div class="card warn"><div class="ico">🔌</div>…a <b>rede cair</b> no meio de uma transação?</div>
+    </div>
+  </div></div>
+
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>Definição baseada em <b>Arlat (2003)</b> e <b>IEEE 1044</b>.</li>
+      <li>Avalia <b>robustez</b> e <b>tolerância a falhas</b> (fault tolerance).</li>
+      <li>Falhas introduzidas <b>deliberadamente</b>, no <b>estado</b> do sistema ou no <b>ambiente</b>.</li>
+      <li>Objetivo: <b>observar, monitorar e validar</b> o comportamento sob condições adversas.</li>
+      <li>Ambiente <b>controlado</b>; evitar falha <b>catastrófica</b>.</li>
+    </ul>
+    <details class="qq"><summary>❓ As falhas na Injeção de Falhas acontecem por acaso?</summary><div class="in">Não. São introduzidas <b>deliberadamente</b> (de propósito), em ambiente controlado.</div></details>
+    <details class="qq"><summary>❓ Cite 2 perguntas "O que acontece se..." do PDF.</summary><div class="in">BD indisponível; API de terceiro demorar 30 s; disco cheio; rede cair no meio de uma transação.</div></details>
+  </div>
+  <label class="donebox"><input type="checkbox" data-done="m2"> Concluí o módulo 2</label>
+</section>
+
+<!-- ============ M3 ============ -->
+<section class="mod" id="m3">
+  <span class="badge">Assunto 1 · Módulo 3</span> <span class="slides">slide 6</span>
+  <h2>O objetivo: de Correção para Resiliência</h2>
+
+  <div class="vs">
+    <div class="card data"><h4>🎯 Testes tradicionais</h4>Validam a <b>Correção</b>: se o software <b>faz a coisa certa</b>.</div>
+    <div class="mid">VS</div>
+    <div class="card warn"><h4>💥 Injeção de Falhas</h4>Valida a <b>Resiliência</b>: se o software <b>reage bem quando a coisa errada acontece</b>.</div>
+  </div>
+
+  <h3>Exemplo do PDF: a API de e-mail caiu</h3>
+  <div class="vs">
+    <div class="card warn"><h4>🥚 Sistema Frágil (Brittle)</h4>
+      <p>Uma falha num serviço <b>dependente</b> (API de e-mail) causa <b>falha catastrófica</b> no sistema <b>principal</b>.</p>
+      <p>➡️ O usuário <b>não consegue fechar o pedido</b>.</p></div>
+    <div class="mid">VS</div>
+    <div class="card" style="border-top:4px solid var(--ok)"><h4>💪 Sistema Resiliente (Anti-Frágil)</h4>
+      <ol style="padding-left:1.1em;margin:0">
+        <li>A falha na API de e-mail é <b>capturada</b>.</li>
+        <li>O usuário é informado: <i>"Pedido realizado! (O e-mail de confirmação pode atrasar)."</i></li>
+        <li>O sistema <b>agenda uma nova tentativa</b> de envio para mais tarde.</li>
+        <li>O <b>fluxo principal do negócio não é interrompido</b>.</li>
+      </ol></div>
+  </div>
+  <div class="co why"><b class="t">🤔 O "porquê"</b><p>O e-mail é um detalhe <b>secundário</b>; fechar o pedido é o <b>negócio</b>. Um sistema resiliente não deixa o secundário derrubar o principal.</p></div>
+  <div class="co trap"><b class="t">⚠️ Atenção ao vocabulário do slide</b><p>O PDF coloca <b>"Resiliente (Anti-Frágil)"</b> como o oposto de <b>"Frágil (Brittle)"</b>. Se a prova usar esses termos, use essa correspondência.</p></div>
+
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>Testes tradicionais → <b>Correção</b>. Injeção de Falhas → <b>Resiliência</b>.</li>
+      <li>Frágil (Brittle): falha na dependência derruba o principal.</li>
+      <li>Resiliente (Anti-Frágil): captura, informa o usuário, agenda nova tentativa, não interrompe o fluxo principal.</li>
+    </ul>
+    <details class="qq"><summary>❓ No sistema resiliente, o que acontece com o e-mail que falhou?</summary><div class="in">O sistema <b>agenda uma nova tentativa</b> de envio para mais tarde.</div></details>
+    <details class="qq"><summary>❓ "Validar se o software faz a coisa certa" é correção ou resiliência?</summary><div class="in"><b>Correção</b> (testes tradicionais).</div></details>
+  </div>
+  <label class="donebox"><input type="checkbox" data-done="m3"> Concluí o módulo 3</label>
+</section>
+
+<!-- ============ M4 ============ -->
+<section class="mod" id="m4">
+  <span class="badge">Assunto 1 · Módulo 4</span> <span class="slides">slide 7</span>
+  <h2>Níveis de Injeção de Falhas (a pirâmide)</h2>
+  <p>Assim como os testes, a injeção de falhas pode ser aplicada <b>em todos os níveis</b>. O PDF destaca dois:</p>
+  <div class="tbl"><table>
+    <tr><th></th><th>🔬 Integração / Código (Micro)</th><th>🌐 Sistema / Infraestrutura (Macro)</th></tr>
+    <tr><td><b>O que</b></td><td class="stubc">Simular falhas em chamadas de <b>função, métodos ou APIs</b></td><td class="mockc">Simular falhas no <b>ambiente</b> (rede, hardware, serviços)</td></tr>
+    <tr><td><b>Ferramenta</b></td><td class="stubc"><b>Mocks e Stubs</b> (ex.: <b>Jest, Sinon.js</b>)</td><td class="mockc">Ferramentas de <b>Engenharia do Caos</b> (ex.: <b>Toxiproxy, Gremlin, Chaos Monkey</b>)</td></tr>
+    <tr><td><b>Foco</b></td><td class="stubc">Testar a lógica de <b>try...catch, retries, circuit breakers</b></td><td class="mockc">Testar a resiliência da <b>arquitetura</b> (ex.: <b>failover</b> de banco de dados, <b>auto-scaling</b> de containers)</td></tr>
+  </table></div>
+  <div class="co ex"><b class="t">🏠 Comparação</b><p><b>Micro</b> = testar se o disjuntor de <b>um cômodo</b> desarma direito. <b>Macro</b> = cortar a luz <b>do prédio inteiro</b> para ver se o gerador liga.</p></div>
+  <div class="co mem"><b class="t">🧠 Truque de memória</b><p><b>Micro → Mocks</b> (as duas com "M"… de código). <b>Macro → Caos</b> (ambiente de verdade).</p></div>
+
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>Micro: funções/métodos/APIs · Mocks e Stubs (Jest, Sinon.js) · try...catch, retries, circuit breakers.</li>
+      <li>Macro: rede/hardware/serviços · Toxiproxy, Gremlin, Chaos Monkey · failover de BD, auto-scaling.</li>
+    </ul>
+    <details class="qq"><summary>❓ Gremlin é ferramenta de qual nível?</summary><div class="in"><b>Sistema/Infraestrutura (Macro)</b> — Engenharia do Caos.</div></details>
+    <details class="qq"><summary>❓ Testar um circuit breaker é foco de qual nível?</summary><div class="in"><b>Integração/Código (Micro)</b>.</div></details>
+  </div>
+  <div class="review"><h3>🔁 Revisão do Assunto 1</h3>Injeção de Falhas = introduzir falhas de propósito para validar <b>resiliência</b> (não só correção). Nasce dos Mocks (agora simulando erro). Tem nível <b>Micro</b> (código, Jest) e <b>Macro</b> (infra, Caos).</div>
+  <label class="donebox"><input type="checkbox" data-done="m4"> Concluí o módulo 4</label>
+</section>
+
+<!-- ============ M5 ============ -->
+<section class="mod" id="m5">
+  <span class="badge stub">Assunto 2 · Nível 1 · Módulo 5</span> <span class="slides">slides 8–12</span>
+  <h2>O sistema sob teste: <code>CheckoutService</code></h2>
+  <p>O Nível 1 (Mocks com Jest) é o <b>tipo mais comum e mais fácil de implementar</b>. SUT: <code>src/services/CheckoutService.js</code>, que depende de um <code>GatewayPagamento</code> (e de um <code>pedidoRepository</code>).</p>
+
+  <pre class="code"><span class="k">export class</span> CheckoutService {
+  <span class="k">constructor</span>(gatewayPagamento, pedidoRepository) {   <span class="c">// dependências injetadas → dá pra trocar por mocks</span>
+    <span class="k">this</span>.gatewayPagamento = gatewayPagamento;
+    <span class="k">this</span>.pedidoRepository = pedidoRepository;
+  }
+  <span class="k">async</span> processar(pedido) {
+    <span class="k">try</span> {
+      <span class="c">// 1. Tenta a cobrança</span>
+      <span class="k">const</span> resposta = <span class="k">await this</span>.gatewayPagamento.cobrar(pedido.valor);
+<span class="good">      <span class="k">if</span> (resposta.status === <span class="s">'APROVADO'</span>) {</span>
+<span class="good">        pedido.status = <span class="s">'PROCESSADO'</span>;</span>
+<span class="good">        <span class="k">return await this</span>.pedidoRepository.salvar(pedido);</span>
+<span class="good">      }</span>
+<span class="hl">      <span class="k">else</span> {</span>
+<span class="hl">        <span class="c">// 2. Caminho infeliz (falha de negócio)</span></span>
+<span class="hl">        pedido.status = <span class="s">'FALHOU'</span>;</span>
+<span class="hl">        <span class="k">await this</span>.pedidoRepository.salvar(pedido);</span>
+<span class="hl">        <span class="k">return null</span>;</span>
+<span class="hl">      }</span>
+    }
+<span class="bad">    <span class="k">catch</span> (error) {</span>
+<span class="bad">      <span class="c">// 3. Caminho infeliz (falha de infra/exceção)</span></span>
+<span class="bad">      console.error(<span class="s">"Falha catastrófica no gateway:"</span>, error.message);</span>
+<span class="bad">      pedido.status = <span class="s">'ERRO_GATEWAY'</span>;</span>
+<span class="bad">      <span class="k">await this</span>.pedidoRepository.salvar(pedido);</span>
+<span class="bad">      <span class="c">// Retorna nulo para não quebrar o chamador</span></span>
+<span class="bad">      <span class="k">return null</span>;</span>
+<span class="bad">    }</span>
+  }
+}</pre>
+  <p class="legend">🟩 caminho feliz · 🟨 falha de negócio · 🟥 falha de infra/exceção</p>
+
+  <h3>🧭 Os 3 caminhos — decore esta tabela</h3>
+  <div class="tbl"><table>
+    <tr><th>Caminho</th><th>Quando acontece</th><th>Status do pedido</th><th>Salva?</th><th>Retorna</th></tr>
+    <tr><td>1. Feliz</td><td><code>resposta.status === 'APROVADO'</code></td><td><b>PROCESSADO</b></td><td>Sim</td><td>o resultado de <code>salvar(pedido)</code></td></tr>
+    <tr><td>2. Falha de <b>negócio</b></td><td>gateway <b>respondeu</b>, mas status ≠ APROVADO</td><td><b>FALHOU</b></td><td>Sim</td><td><code>null</code></td></tr>
+    <tr><td>3. Falha de <b>infra/exceção</b></td><td>algo <b>lançou exceção</b> no try (ex.: gateway rejeitou)</td><td><b>ERRO_GATEWAY</b></td><td>Sim (+ <code>console.error</code>)</td><td><code>null</code> (para não quebrar o chamador)</td></tr>
+  </table></div>
+  <div class="co why"><b class="t">🤔 Falha de negócio × falha de infra</b><p><b>Negócio</b>: o gateway funcionou e disse "não" (ex.: cartão recusado). <b>Infra</b>: o gateway nem conseguiu responder direito (fora do ar, timeout) → exceção → <code>catch</code>.</p></div>
+
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>3 caminhos → status <b>PROCESSADO</b>, <b>FALHOU</b>, <b>ERRO_GATEWAY</b>.</li>
+      <li>Em todos, o pedido é <b>salvo</b> no repositório.</li>
+      <li>Os dois caminhos infelizes retornam <code>null</code>; o catch faz isso "para não quebrar o chamador".</li>
+    </ul>
+    <details class="qq"><summary>❓ Gateway responde <code>{status:'RECUSADO'}</code>. Qual status final?</summary><div class="in"><b>FALHOU</b> — houve resposta, mas não 'APROVADO' → bloco else (falha de negócio).</div></details>
+    <details class="qq"><summary>❓ Gateway lança exceção. Qual status final e o que é retornado?</summary><div class="in"><b>ERRO_GATEWAY</b>, retorna <code>null</code>.</div></details>
+  </div>
+  <label class="donebox"><input type="checkbox" data-done="m5"> Concluí o módulo 5</label>
+</section>
+
+<!-- ============ M6 ============ -->
+<section class="mod" id="m6">
+  <span class="badge stub">Assunto 2 · Nível 1 · Módulo 6</span> <span class="slides">slides 13–17</span>
+  <h2>Revisão: o caminho feliz + como ler <code>mock.calls[0][0]</code></h2>
+  <p>Teste de integração padrão (arquivo <code>src/services/CheckoutService.test.js</code>):</p>
+  <pre class="code">describe(<span class="s">'CheckoutService - Caminho Feliz'</span>, () => {
+  it(<span class="s">'deve marcar o pedido como PROCESSADO se o pagamento for APROVADO'</span>, <span class="k">async</span> () => {
+    <span class="c">// Arrange</span>
+    <span class="k">const</span> mockGateway = {
+<span class="good">      cobrar: jest.fn().mockResolvedValue({ status: <span class="s">'APROVADO'</span> })</span>
+    };
+    <span class="k">const</span> mockRepo = {
+      salvar: jest.fn(pedido => Promise.resolve(pedido))   <span class="c">// devolve o próprio pedido</span>
+    };
+    <span class="k">const</span> checkoutService = <span class="k">new</span> CheckoutService(mockGateway, mockRepo);
+    <span class="k">const</span> pedido = { id: 1, valor: 100, status: <span class="s">'PENDENTE'</span> };
+    <span class="c">// Act</span>
+    <span class="k">await</span> checkoutService.processar(pedido);
+    <span class="c">// Assert</span>
+<span class="hl">    <span class="k">const</span> pedidoSalvo = mockRepo.salvar.mock.calls[0][0];</span>
+    expect(pedidoSalvo.status).toBe(<span class="s">'PROCESSADO'</span>);
+  });
+});</pre>
+
+  <h3>🔎 Desmontando <code>mockRepo.salvar.mock.calls[0][0]</code></h3>
+  <div class="flow">
+    <div class="node"><code>.mock.calls</code><small>array de <b>todas as chamadas</b> que a função recebeu</small></div><div class="arr">→</div>
+    <div class="node"><code>[0]</code><small><b>primeira chamada</b> — ainda é um array (lista de argumentos)</small></div><div class="arr">→</div>
+    <div class="node" style="border-color:var(--ok)"><code>[0]</code><small><b>primeiro argumento</b> dessa chamada = o objeto pedido</small></div>
+  </div>
+  <pre class="code"><span class="c">// Conteúdo de mockRepo.salvar.mock.calls</span>
+[                                                     <span class="c">// lista de chamadas</span>
+  [ { id: 1, valor: 100, status: <span class="s">'PROCESSADO'</span> } ]    <span class="c">// chamada 1 (índice 0) = lista de argumentos</span>
+]
+calls[0]    → [ { id: 1, valor: 100, status: <span class="s">'PROCESSADO'</span> } ]   <span class="c">// ainda array!</span>
+calls[0][0] →   { id: 1, valor: 100, status: <span class="s">'PROCESSADO'</span> }     <span class="c">// finalmente o pedido</span></pre>
+  <div class="co ex"><b class="t">📒 Comparação</b><p><code>calls</code> é um <b>caderno de registros</b>. <code>[0]</code> abre a <b>primeira página</b> (uma chamada). O segundo <code>[0]</code> lê a <b>primeira linha</b> dessa página (o 1º argumento).</p></div>
+  <details><summary>🧩 E se fosse <code>calls[1][0]</code> ou <code>calls[0][1]</code>?</summary><div class="in">
+    <p>Pela mesma lógica explicada no PDF: <code>calls[1][0]</code> seria o <b>1º argumento da 2ª chamada</b>; <code>calls[0][1]</code> seria o <b>2º argumento da 1ª chamada</b>. (Extrapolação didática da explicação do slide.)</p></div></details>
+  <div class="co why"><b class="t">🤔 Por que olhar o argumento do <code>salvar</code>?</b><p>Porque é ali que dá para ver <b>com qual status o pedido foi salvo</b>. O assert confere o estado do objeto que chegou ao repositório.</p></div>
+
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>Caminho feliz: <code>mockResolvedValue({ status: 'APROVADO' })</code> → espera <b>PROCESSADO</b>.</li>
+      <li><code>.mock.calls</code> = lista de chamadas; <code>[0]</code> = 1ª chamada (lista de args); <code>[0][0]</code> = 1º argumento.</li>
+    </ul>
+    <details class="qq"><summary>❓ <code>mockRepo.salvar.mock.calls[0]</code> devolve o pedido?</summary><div class="in">Não — devolve um <b>array</b> com os argumentos da 1ª chamada. O pedido é <code>calls[0][0]</code>.</div></details>
+    <details class="qq"><summary>❓ Qual o status inicial do pedido no teste?</summary><div class="in"><b>PENDENTE</b> (id 1, valor 100).</div></details>
+  </div>
+  <label class="donebox"><input type="checkbox" data-done="m6"> Concluí o módulo 6</label>
+</section>
+
+<!-- ============ M7 ============ -->
+<section class="mod" id="m7">
+  <span class="badge mock">Assunto 2 · Nível 1 · Módulo 7</span> <span class="slides">slides 18–20</span>
+  <h2>Injetando a falha (exceção) com <code>mockRejectedValue</code></h2>
+  <p>Agora testamos o bloco <code>try...catch</code>: e se a API do Gateway <b>lançar uma exceção</b> (ex.: <b>500 Server Error</b>)?</p>
+  <pre class="code">describe(<span class="s">'CheckoutService - Injeção de Falhas'</span>, () => {
+  it(<span class="s">'deve marcar pedido como ERRO_GATEWAY se o gateway lançar uma exceção'</span>, <span class="k">async</span> () => {
+    <span class="c">// Arrange: INJEÇÃO DA FALHA</span>
+    <span class="k">const</span> erroGateway = <span class="k">new</span> Error(<span class="s">'Gateway Fora do Ar (Timeout)'</span>);
+    <span class="k">const</span> mockGateway = {
+<span class="bad">      cobrar: jest.fn().mockRejectedValue(erroGateway)   <span class="c">// &lt;-- A FALHA!</span></span>
+    };
+    <span class="k">const</span> mockRepo = { salvar: jest.fn(pedido => Promise.resolve(pedido)) };
+    <span class="k">const</span> checkoutService = <span class="k">new</span> CheckoutService(mockGateway, mockRepo);
+    <span class="k">const</span> pedido = { id: 2, valor: 100, status: <span class="s">'PENDENTE'</span> };
+    <span class="c">// Act</span>
+    <span class="k">const</span> resultado = <span class="k">await</span> checkoutService.processar(pedido);
+    <span class="c">// Assert: Verificamos se o sistema se recuperou</span>
+<span class="good">    expect(resultado).toBeNull();                 <span class="c">// O método tratou o erro e não quebrou</span></span>
+    <span class="k">const</span> pedidoSalvo = mockRepo.salvar.mock.calls[0][0];
+<span class="good">    expect(pedidoSalvo.status).toBe(<span class="s">'ERRO_GATEWAY'</span>); <span class="c">// A falha foi registrada</span></span>
+  });
+});</pre>
+
+  <h3>O que acontece por dentro</h3>
+  <div class="flow">
+    <div class="node" style="border-color:var(--warn)"><b>cobrar()</b><small>rejeita com erro</small></div><div class="arr">→</div>
+    <div class="node"><b>await</b><small>vira exceção</small></div><div class="arr">→</div>
+    <div class="node"><b>catch</b><small>console.error + status ERRO_GATEWAY + salvar</small></div><div class="arr">→</div>
+    <div class="node" style="border-color:var(--ok)"><b>return null</b><small>não quebra o chamador</small></div>
+  </div>
+  <h3>Os 2 asserts — cada um prova uma coisa</h3>
+  <div class="grid">
+    <div class="card" style="border-top:4px solid var(--ok)"><h4><code>expect(resultado).toBeNull()</code></h4>O método <b>tratou o erro e não quebrou</b> (o sistema <b>se recuperou</b>).</div>
+    <div class="card" style="border-top:4px solid var(--ok)"><h4><code>expect(pedidoSalvo.status).toBe('ERRO_GATEWAY')</code></h4>A <b>falha foi registrada</b>.</div>
+  </div>
+  <div class="co trap"><b class="t">⚠️ Pegadinha</b><p>O teste <b>passa</b> quando o erro acontece. Na Injeção de Falhas, sucesso do teste = <b>o sistema reagiu bem à falha</b>, e não "não houve falha".</p></div>
+
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li><code>mockRejectedValue(erro)</code> injeta uma <b>exceção</b> → testa o <code>catch</code>.</li>
+      <li>Asserts: resultado <b>null</b> (não quebrou) + status <b>ERRO_GATEWAY</b> (falha registrada).</li>
+      <li>Erro usado: <code>'Gateway Fora do Ar (Timeout)'</code>; pedido id 2.</li>
+    </ul>
+    <details class="qq"><summary>❓ Se o <code>catch</code> não existisse, o que esse teste detectaria?</summary><div class="in">A exceção "estouraria" para o teste: <code>processar</code> rejeitaria, o <code>await</code> lançaria e o teste falharia — mostrando que o sistema <b>não é resiliente</b>.</div></details>
+    <details class="qq"><summary>❓ Por que verificar <code>toBeNull()</code>?</summary><div class="in">Para provar que o método <b>tratou o erro e não quebrou</b>.</div></details>
+  </div>
+  <label class="donebox"><input type="checkbox" data-done="m7"> Concluí o módulo 7</label>
+</section>
+
+<!-- ============ M8 ============ -->
+<section class="mod" id="m8">
+  <span class="badge mock">Assunto 2 · Nível 1 · Módulo 8</span> <span class="slides">slides 21–22</span>
+  <h2>Outras falhas injetáveis com Mocks</h2>
+  <p>O <code>mockRejectedValue</code> é <b>apenas o começo</b>. Dá para simular qualquer "caminho infeliz":</p>
+
+  <div class="tabs" data-tabs="f">
+    <button class="btn on" data-t="0">⏱️ Latência</button>
+    <button class="btn" data-t="1">🧟 Resposta malformada</button>
+    <button class="btn" data-t="2">⛔ Código de erro (403)</button>
+  </div>
+  <div class="tabpane on" data-p="f-0">
+    <p><b>Pergunta:</b> e se a API demorar <b>10 segundos</b> para responder?</p>
+<pre class="code">mockGateway.cobrar.<span class="k">mockImplementation</span>(() => {
+  <span class="k">return new</span> Promise(resolve => setTimeout(resolve, 10000));
+});</pre>
+    <p><code>mockImplementation</code> permite escrever <b>qualquer comportamento</b> para o mock — aqui, uma Promise que só termina após 10.000 ms.</p>
+  </div>
+  <div class="tabpane" data-p="f-1">
+    <p><b>Pergunta:</b> e se a API retornar um <b>JSON inválido ou campos faltando</b>?</p>
+<pre class="code">mockGateway.cobrar.<span class="k">mockResolvedValue</span>({ status: <span class="k">null</span>, data: <span class="s">'corrompido'</span> });</pre>
+  </div>
+  <div class="tabpane" data-p="f-2">
+    <p><b>Pergunta:</b> e se a API retornar <b>403 Forbidden</b> (ex.: chave de API errada)?</p>
+<pre class="code">mockGateway.cobrar.<span class="k">mockResolvedValue</span>({ status: <span class="s">'RECUSADO'</span>, code: 403 });</pre>
+  </div>
+
+  <h3>📊 Qual método do Jest para cada falha?</h3>
+  <div class="tbl"><table>
+    <tr><th>Falha</th><th>Método</th><th>Exemplo do PDF</th></tr>
+    <tr><td>Exceção (500, fora do ar)</td><td><code>mockRejectedValue</code></td><td><code>new Error('Gateway Fora do Ar (Timeout)')</code></td></tr>
+    <tr><td>Latência / timeout</td><td><code>mockImplementation</code></td><td><code>setTimeout(resolve, 10000)</code></td></tr>
+    <tr><td>Resposta malformada</td><td><code>mockResolvedValue</code></td><td><code>{ status: null, data: 'corrompido' }</code></td></tr>
+    <tr><td>Código de erro específico</td><td><code>mockResolvedValue</code></td><td><code>{ status: 'RECUSADO', code: 403 }</code></td></tr>
+  </table></div>
+  <div class="co trap"><b class="t">⚠️ Pegadinha importante</b><p>Resposta malformada e 403 usam <b>mockResolvedValue</b> (a Promise <b>resolve</b>!) — a falha está no <b>conteúdo</b> da resposta, não numa exceção.</p></div>
+
+  <details><summary>🧠 Exercício de raciocínio: em qual caminho do <code>CheckoutService</code> cada falha cai?</summary><div class="in">
+    <p class="legend">⚠️ O PDF não diz isso explicitamente; é dedução lendo o código do <code>CheckoutService</code>. É o tipo de questão "analise o código" que pode cair.</p>
+    <ul>
+      <li><b>403 (<code>status: 'RECUSADO'</code>)</b>: houve resposta, status ≠ 'APROVADO' → <b>else</b> → <b>FALHOU</b>.</li>
+      <li><b>Malformada (<code>status: null</code>)</b>: <code>null === 'APROVADO'</code> é falso → <b>else</b> → <b>FALHOU</b>.</li>
+      <li><b>Latência</b> (<code>setTimeout(resolve, 10000)</code>): a Promise resolve com <code>undefined</code> depois de 10 s; ao ler <code>resposta.status</code> de <code>undefined</code>, o JavaScript lança <code>TypeError</code> → <b>catch</b> → <b>ERRO_GATEWAY</b>. (E o teste demora 10 s.)</li>
+      <li><b>Exceção (<code>mockRejectedValue</code>)</b>: → <b>catch</b> → <b>ERRO_GATEWAY</b> (este sim está no PDF).</li>
+    </ul></div></details>
+
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>Latência → <code>mockImplementation</code> + <code>setTimeout</code> (10 s).</li>
+      <li>Malformada → <code>mockResolvedValue({ status: null, data: 'corrompido' })</code>.</li>
+      <li>403 Forbidden (chave de API errada) → <code>mockResolvedValue({ status: 'RECUSADO', code: 403 })</code>.</li>
+    </ul>
+    <details class="qq"><summary>❓ Para simular a API demorando, qual método usar?</summary><div class="in"><code>mockImplementation</code>.</div></details>
+    <details class="qq"><summary>❓ O 403 do exemplo é injetado como exceção?</summary><div class="in">Não. É uma resposta <b>resolvida</b> (<code>mockResolvedValue</code>) com <code>code: 403</code>.</div></details>
+  </div>
+  <div class="review"><h3>🔁 Revisão do Assunto 2 (Nível 1)</h3>
+    <code>CheckoutService</code> tem 3 caminhos: PROCESSADO / FALHOU / ERRO_GATEWAY.<br>
+    Caminho feliz: <code>mockResolvedValue({status:'APROVADO'})</code>; confere com <code>mock.calls[0][0]</code>.<br>
+    Falha: <code>mockRejectedValue</code> → catch → <code>null</code> + ERRO_GATEWAY.<br>
+    Outras: latência (<code>mockImplementation</code>), malformada e 403 (<code>mockResolvedValue</code>).</div>
+  <label class="donebox"><input type="checkbox" data-done="m8"> Concluí o módulo 8</label>
+</section>
+
+<!-- ============ M9 ============ -->
+<section class="mod" id="m9">
+  <span class="badge mock">Assunto 3 · Nível 2 · Módulo 9</span> <span class="slides">slide 23</span>
+  <h2>Nível 2: Engenharia do Caos (Chaos Engineering)</h2>
+
+  <div class="step"><div class="n">1</div><div class="b">
+    <div class="lvl">Em linguagem simples</div>
+    <p>Quando saímos do código, entramos na <b>Engenharia do Caos</b>. Aqui <b>não estamos mais "mockando" o código</b>: estamos <b>"quebrando" o ambiente de verdade</b>.</p>
+    <div class="co ex"><b class="t">🐒 Comparação</b><p>Imagine um macaco solto num data center desligando cabos aleatoriamente. Se o sistema continua no ar, ele é resiliente. É daí que vem o nome <b>Chaos Monkey</b>.</p></div>
+  </div></div>
+
+  <div class="step"><div class="n">2</div><div class="b">
+    <div class="lvl">Definição (Netflix)</div>
+    <div class="co mem"><b class="t">⭐ Palavras-chave</b><p>Engenharia do Caos é a <b>disciplina de experimentar</b> em um <b>sistema distribuído</b> para <b>construir confiança</b> na capacidade do sistema de <b>suportar condições turbulentas na produção</b>.</p></div>
+    <div class="grid">
+      <div class="card mock"><h4>Onde</h4>Em <b>homologação</b> ou, <b>cuidadosamente</b>, em <b>produção</b>!</div>
+      <div class="card mock"><h4>Ferramenta clássica</h4><b>Chaos Monkey</b> (da Netflix)</div>
+      <div class="card mock"><h4>O que o Chaos Monkey faz</h4>Serviço que roda na <b>nuvem</b> e <b>desliga aleatoriamente servidores e contêineres</b> para garantir que o sistema <b>se auto-recupere</b>.</div>
+    </div>
+  </div></div>
+
+  <div class="vs">
+    <div class="card stub"><h4>🔬 Nível 1 (Mocks)</h4>Falha <b>simulada no código</b>; roda no teste automatizado.</div>
+    <div class="mid">VS</div>
+    <div class="card mock"><h4>🌐 Nível 2 (Caos)</h4>Falha <b>real no ambiente</b>; homologação ou produção.</div>
+  </div>
+
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>Nível de sistema = <b>Engenharia do Caos</b>; definição da <b>Netflix</b>.</li>
+      <li>Experimentar em <b>sistema distribuído</b> → <b>confiança</b> para suportar <b>condições turbulentas na produção</b>.</li>
+      <li>Quebra o <b>ambiente de verdade</b> (homologação ou, com cuidado, produção).</li>
+      <li><b>Chaos Monkey</b>: desliga aleatoriamente servidores e contêineres → auto-recuperação.</li>
+    </ul>
+    <details class="qq"><summary>❓ Na Engenharia do Caos, usamos mocks?</summary><div class="in">Não. O PDF diz que não estamos mais "mockando" o código; estamos quebrando o ambiente de verdade.</div></details>
+    <details class="qq"><summary>❓ Quem criou o Chaos Monkey?</summary><div class="in">A <b>Netflix</b>.</div></details>
+  </div>
+  <label class="donebox"><input type="checkbox" data-done="m9"> Concluí o módulo 9</label>
+</section>
+
+<!-- ============ M10 ============ -->
+<section class="mod" id="m10">
+  <span class="badge mock">Assunto 3 · Nível 2 · Módulo 10</span> <span class="slides">slides 24–26</span>
+  <h2>Exemplo conceitual: Toxiproxy + conclusão</h2>
+
+  <div class="step"><div class="n">1</div><div class="b">
+    <div class="lvl">O que é</div>
+    <p>Ferramenta popular para <b>testes E2E resilientes</b>. É um <b>proxy de rede</b> que fica <b>entre a aplicação e suas dependências</b> (ex.: Banco de Dados, APIs).</p>
+    <div class="flow">
+      <div class="node">Aplicação</div><div class="arr">→</div>
+      <div class="node" style="border-color:var(--mock)"><b>Toxiproxy</b><small>"envenena" a conexão</small></div><div class="arr">→</div>
+      <div class="node">Banco de Dados</div>
+    </div>
+    <div class="co ex"><b class="t">🚰 Comparação</b><p>É como um registro no meio do cano: você pode diminuir a vazão (latência) entre a aplicação e o banco quando quiser.</p></div>
+  </div></div>
+
+  <div class="step"><div class="n">2</div><div class="b">
+    <div class="lvl">O roteiro do teste E2E (Playwright/Cypress)</div>
+    <div class="flow">
+      <div class="node"><b>1. Playwright</b><small>inicia o fluxo de checkout</small></div><div class="arr">→</div>
+      <div class="node" style="border-color:var(--mock)"><b>2. API Toxiproxy</b><small>(chamada HTTP) "adicione <b>3000 ms</b> de latência na conexão com o BD"</small></div><div class="arr">→</div>
+      <div class="node"><b>3. Playwright</b><small>clica em "Finalizar Compra"</small></div><div class="arr">→</div>
+      <div class="node" style="border-color:var(--ok)"><b>4. Assert</b><small>spinner "Carregando..." aparece e o sistema <b>não quebra</b></small></div>
+    </div>
+    <div class="co why"><b class="t">🤔 Por que o spinner é o assert?</b><p>Ele <b>prova que o sistema está lidando com a latência</b> (mostra que está esperando) em vez de travar ou dar erro.</p></div>
+  </div></div>
+
+  <div class="step"><div class="n">3</div><div class="b">
+    <div class="lvl">Conclusão da aula (slide 25)</div>
+    <div class="vs">
+      <div class="card data"><h4>😀 Happy Path</h4>Prova que seu software <b>funciona</b>.</div>
+      <div class="mid">VS</div>
+      <div class="card warn"><h4>😵 Unhappy Path (Injeção de Falhas)</h4>Prova que seu software <b>não quebra</b> (é <b>Resiliente</b>).</div>
+    </div>
+    <div class="grid">
+      <div class="card stub"><h4>Nível de Integração (Mocks)</h4>Use <code>mockRejectedValue</code> e <code>mockImplementation</code> para testar <code>try...catch</code> e resiliência a falhas de <b>API</b>.</div>
+      <div class="card mock"><h4>Nível de Sistema (Chaos)</h4>Use <b>Toxiproxy, Chaos Monkey</b> para testar a resiliência da <b>arquitetura</b> a falhas de <b>rede e infraestrutura</b>.</div>
+    </div>
+  </div></div>
+
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>Toxiproxy = <b>proxy de rede</b> entre app e dependências; usado em <b>E2E</b> (Playwright/Cypress) via API HTTP.</li>
+      <li>Exemplo: <b>3000 ms</b> de latência no BD → assert: spinner "Carregando..." e não quebra.</li>
+      <li>Happy path → funciona. Unhappy path → não quebra (resiliente).</li>
+    </ul>
+    <details class="qq"><summary>❓ Como o teste E2E controla o Toxiproxy?</summary><div class="in">Por <b>chamadas HTTP</b> à API do Toxiproxy durante o teste.</div></details>
+    <details class="qq"><summary>❓ Qual latência o exemplo injeta e onde?</summary><div class="in"><b>3000 ms</b> na conexão com o <b>Banco de Dados</b>.</div></details>
+  </div>
+  <div class="review"><h3>🔁 Revisão do Assunto 3 (Nível 2)</h3>
+    Engenharia do Caos (Netflix): experimentar em sistema distribuído para ganhar confiança em condições turbulentas na produção. Quebra o ambiente real.<br>
+    <b>Chaos Monkey</b>: desliga servidores/contêineres aleatoriamente. <b>Toxiproxy</b>: proxy que injeta falhas de rede (ex.: latência) em testes E2E.</div>
+  <label class="donebox"><input type="checkbox" data-done="m10"> Concluí o módulo 10</label>
+</section>
+
+<!-- ============ REVISÃO GERAL ============ -->
+<section class="mod" id="rev">
+  <span class="badge">Reta final</span>
+  <h2>📚 Revisão geral de todo o PDF</h2>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>Tema</th><th>Em 1 frase</th></tr>
+    <tr><td>1</td><td>Conexão com Mocks</td><td>Mesmas ferramentas, agora simulando falhas (<code>mockRejectedValue</code>); próximo passo lógico dos Mocks.</td></tr>
+    <tr><td>2</td><td>Definição</td><td>Introdução deliberada de falhas no estado ou ambiente para avaliar robustez e tolerância a falhas (Arlat 2003, IEEE 1044).</td></tr>
+    <tr><td>3</td><td>Objetivo</td><td>Tradicional valida Correção; Injeção de Falhas valida Resiliência.</td></tr>
+    <tr><td>4</td><td>Frágil × Resiliente</td><td>Frágil: dependência derruba o principal. Resiliente: captura, avisa, reagenda, não interrompe.</td></tr>
+    <tr><td>5</td><td>Níveis</td><td>Micro (código: Jest/Sinon, try/catch, retries, circuit breakers) e Macro (infra: Toxiproxy/Gremlin/Chaos Monkey, failover, auto-scaling).</td></tr>
+    <tr><td>6</td><td>CheckoutService</td><td>3 caminhos: PROCESSADO, FALHOU (negócio), ERRO_GATEWAY (exceção, retorna null).</td></tr>
+    <tr><td>7</td><td>mock.calls[0][0]</td><td>1º argumento da 1ª chamada.</td></tr>
+    <tr><td>8</td><td>Teste de falha</td><td><code>mockRejectedValue</code> → espera <code>null</code> + ERRO_GATEWAY.</td></tr>
+    <tr><td>9</td><td>Outras falhas</td><td>Latência (<code>mockImplementation</code>), malformada e 403 (<code>mockResolvedValue</code>).</td></tr>
+    <tr><td>10</td><td>Engenharia do Caos</td><td>Experimentar em sistema distribuído; ambiente real; Chaos Monkey.</td></tr>
+    <tr><td>11</td><td>Toxiproxy</td><td>Proxy de rede; E2E; 3000 ms de latência → spinner.</td></tr>
+  </table></div>
+</section>
+
+<section class="mod" id="decore">
+  <span class="badge" style="background:var(--mem-soft);color:var(--mem)">Memorização</span>
+  <h2>🧠 Decore isto</h2>
+  <div class="grid">
+    <div class="card"><h4>Definição</h4>Introdução <b>deliberada</b> de falhas no <b>estado ou ambiente</b> → avaliar <b>robustez e tolerância a falhas</b>. (Arlat 2003, IEEE 1044)</div>
+    <div class="card"><h4>Correção × Resiliência</h4>Tradicional = faz a coisa certa. Injeção = reage bem quando dá errado.</div>
+    <div class="card"><h4>Frágil = Brittle</h4>Resiliente = Anti-Frágil</div>
+    <div class="card stub"><h4>Micro</h4>Função/método/API · Jest, Sinon.js · try...catch, retries, circuit breakers</div>
+    <div class="card mock"><h4>Macro</h4>Rede/hardware/serviços · Toxiproxy, Gremlin, Chaos Monkey · failover, auto-scaling</div>
+    <div class="card"><h4>3 status</h4>PROCESSADO · FALHOU · ERRO_GATEWAY</div>
+    <div class="card"><h4>Métodos Jest</h4>Resolved = sucesso/conteúdo · Rejected = exceção · Implementation = comportamento livre (latência)</div>
+    <div class="card"><h4>calls[0][0]</h4>1ª chamada → 1º argumento</div>
+    <div class="card"><h4>Asserts da falha</h4><code>toBeNull()</code> + <code>'ERRO_GATEWAY'</code></div>
+    <div class="card mock"><h4>Caos (Netflix)</h4>Experimentar em sistema distribuído · confiança · condições turbulentas na produção</div>
+    <div class="card mock"><h4>Chaos Monkey</h4>Desliga aleatoriamente servidores e contêineres</div>
+    <div class="card mock"><h4>Toxiproxy</h4>Proxy de rede · E2E · 3000 ms · spinner</div>
+  </div>
+</section>
+
+<section class="mod" id="naoconfunda">
+  <span class="badge" style="background:var(--warn-soft);color:var(--warn)">Atenção</span>
+  <h2>⚖️ Conceitos que você NÃO pode confundir</h2>
+  <div class="tbl"><table>
+    <tr><th>Isto…</th><th>…não é isto</th><th>Diferença</th></tr>
+    <tr><td><b>Correção</b></td><td><b>Resiliência</b></td><td>Correção: faz a coisa certa. Resiliência: reage bem quando a coisa errada acontece.</td></tr>
+    <tr><td><b>mockResolvedValue</b></td><td><b>mockRejectedValue</b></td><td>Resolved: a Promise dá certo (mesmo com conteúdo ruim). Rejected: a Promise falha → exceção → catch.</td></tr>
+    <tr><td><b>mockRejectedValue</b></td><td><b>mockImplementation</b></td><td>Rejected: lança erro. Implementation: você define o comportamento (ex.: demorar 10 s).</td></tr>
+    <tr><td><b>FALHOU</b></td><td><b>ERRO_GATEWAY</b></td><td>FALHOU: falha de negócio (respondeu ≠ APROVADO). ERRO_GATEWAY: falha de infra/exceção (catch).</td></tr>
+    <tr><td><code>calls[0]</code></td><td><code>calls[0][0]</code></td><td>[0]: lista de argumentos da 1ª chamada. [0][0]: o 1º argumento (o pedido).</td></tr>
+    <tr><td class="stubc"><b>Nível Micro</b></td><td class="mockc"><b>Nível Macro</b></td><td>Micro: mocka o código. Macro: quebra o ambiente de verdade.</td></tr>
+    <tr><td><b>Chaos Monkey</b></td><td><b>Toxiproxy</b></td><td>Chaos Monkey: desliga servidores/contêineres aleatoriamente. Toxiproxy: proxy de rede que injeta falhas (latência) na conexão.</td></tr>
+    <tr><td><b>Happy Path</b></td><td><b>Unhappy Path</b></td><td>Happy: prova que funciona. Unhappy: prova que não quebra.</td></tr>
+    <tr><td><b>Arlat 2003 / IEEE 1044</b></td><td><b>Netflix</b></td><td>Arlat/IEEE: definição de Injeção de Falhas. Netflix: definição de Engenharia do Caos.</td></tr>
+  </table></div>
+</section>
+
+<section class="mod" id="pegadinhas">
+  <span class="badge mock">Atenção máxima</span>
+  <h2>🪤 Possíveis pegadinhas</h2>
+  <details><summary>1. "Injeção de Falhas valida a correção do software."</summary><div class="in">❌ Valida a <b>resiliência</b>. Correção é dos testes tradicionais.</div></details>
+  <details><summary>2. "As falhas são aleatórias e não controladas."</summary><div class="in">❌ São introduzidas <b>deliberadamente</b>, em <b>ambiente controlado</b>. (Atenção: o Chaos Monkey desliga servidores <i>aleatoriamente</i>, mas é um experimento deliberado.)</div></details>
+  <details><summary>3. "Resposta malformada é simulada com mockRejectedValue."</summary><div class="in">❌ No PDF é <code>mockResolvedValue({ status: null, data: 'corrompido' })</code>.</div></details>
+  <details><summary>4. "O 403 Forbidden é simulado lançando uma exceção."</summary><div class="in">❌ <code>mockResolvedValue({ status: 'RECUSADO', code: 403 })</code>.</div></details>
+  <details><summary>5. "Latência se simula com mockRejectedValue."</summary><div class="in">❌ Com <code>mockImplementation</code> + <code>setTimeout</code>.</div></details>
+  <details><summary>6. "No catch, o CheckoutService relança o erro."</summary><div class="in">❌ Ele loga, marca ERRO_GATEWAY, salva e <b>retorna null</b> "para não quebrar o chamador".</div></details>
+  <details><summary>7. "Na falha de negócio, o pedido não é salvo."</summary><div class="in">❌ É salvo com status <b>FALHOU</b> e retorna null.</div></details>
+  <details><summary>8. "calls[0][0] é a primeira chamada."</summary><div class="in">❌ <code>calls[0]</code> é a 1ª chamada (lista de args); <code>calls[0][0]</code> é o <b>1º argumento</b>.</div></details>
+  <details><summary>9. "Engenharia do Caos usa Mocks para simular a infra."</summary><div class="in">❌ Não mocka o código; quebra o <b>ambiente de verdade</b>.</div></details>
+  <details><summary>10. "Engenharia do Caos nunca deve ser feita em produção."</summary><div class="in">❌ O PDF diz: em homologação ou, <b>cuidadosamente</b>, em produção. A própria definição fala em "condições turbulentas na <b>produção</b>".</div></details>
+  <details><summary>11. "Jest e Sinon.js são ferramentas de Engenharia do Caos."</summary><div class="in">❌ São do nível <b>Micro</b> (Mocks/Stubs). Caos: Toxiproxy, Gremlin, Chaos Monkey.</div></details>
+  <details><summary>12. "Failover de banco e auto-scaling são foco do nível de código."</summary><div class="in">❌ São foco do nível de <b>Sistema/Infraestrutura</b> (arquitetura).</div></details>
+  <details><summary>13. "Toxiproxy é usado em testes de unidade com Jest."</summary><div class="in">❌ O PDF o apresenta para testes <b>E2E</b> (Playwright/Cypress), via API HTTP.</div></details>
+  <details><summary>14. "No exemplo do Toxiproxy, o assert espera uma mensagem de erro."</summary><div class="in">❌ Espera o <b>spinner "Carregando..."</b> e que o sistema <b>não quebre</b>.</div></details>
+  <details><summary>15. "A definição de Engenharia do Caos é de Arlat (2003)."</summary><div class="in">❌ É da <b>Netflix</b>. Arlat/IEEE 1044 embasam a definição de <b>Injeção de Falhas</b>.</div></details>
+  <details><summary>16. "Injeção de falhas só se aplica ao nível de sistema."</summary><div class="in">❌ Pode ser aplicada em <b>todos os níveis</b>, assim como os testes.</div></details>
+</section>
+
+<section class="mod game" id="jogo">
+  <span class="badge">Treino</span>
+  <h2>🎮 Jogo: o que acontece / qual usar?</h2>
+  <p class="lead">Três tipos de pergunta misturados: status final do pedido, método do Jest e nível/ferramenta.</p>
+  <div id="gameBox"></div>
+  <p class="score" id="gameScore"></p>
+</section>
+
+<section class="mod quiz" id="quiz">
+  <span class="badge">Simulado</span>
+  <h2>📝 Bateria de questões prováveis de prova</h2>
+  <div id="quizBox"></div>
+  <p class="score" id="quizScore"></p>
+  <button class="btn" onclick="resetQuiz()">↺ Refazer simulado</button>
+</section>
+
+<section class="mod" id="discursivas">
+  <span class="badge">Simulado</span>
+  <h2>✍️ Questões abertas (discursivas)</h2>
+  <p class="lead">Responda no papel antes de abrir.</p>
+  <details><summary>D1. Diferencie testes tradicionais de Injeção de Falhas e explique sistema frágil × resiliente com o exemplo da API de e-mail.</summary><div class="in"><p><b>Resposta-modelo:</b> Testes tradicionais validam a <b>correção</b> (se o software faz a coisa certa); a Injeção de Falhas valida a <b>resiliência</b> (se reage bem quando algo dá errado). Num sistema <b>frágil</b>, a falha da API de e-mail causa falha catastrófica e o usuário não consegue fechar o pedido. Num sistema <b>resiliente</b>, a falha é capturada, o usuário é avisado ("Pedido realizado! O e-mail pode atrasar"), uma nova tentativa é agendada e o fluxo principal não é interrompido.</p></div></details>
+  <details><summary>D2. Escreva um teste Jest que injete uma exceção no gateway do CheckoutService e verifique a recuperação.</summary><div class="in">
+<pre class="code">it(<span class="s">'deve marcar pedido como ERRO_GATEWAY se o gateway lançar uma exceção'</span>, <span class="k">async</span> () => {
+  <span class="k">const</span> mockGateway = { cobrar: jest.fn().mockRejectedValue(<span class="k">new</span> Error(<span class="s">'Gateway Fora do Ar (Timeout)'</span>)) };
+  <span class="k">const</span> mockRepo = { salvar: jest.fn(pedido => Promise.resolve(pedido)) };
+  <span class="k">const</span> service = <span class="k">new</span> CheckoutService(mockGateway, mockRepo);
+  <span class="k">const</span> resultado = <span class="k">await</span> service.processar({ id: 2, valor: 100, status: <span class="s">'PENDENTE'</span> });
+  expect(resultado).toBeNull();
+  expect(mockRepo.salvar.mock.calls[0][0].status).toBe(<span class="s">'ERRO_GATEWAY'</span>);
+});</pre>
+    <p>Pontos-chave: <code>mockRejectedValue</code>, Act com <code>await</code>, dois asserts (null + ERRO_GATEWAY).</p></div></details>
+  <details><summary>D3. Explique o que <code>mockRepo.salvar.mock.calls[0][0]</code> retorna e por quê.</summary><div class="in"><p><b>Resposta-modelo:</b> <code>.mock.calls</code> é um array com todas as chamadas recebidas pela função mock; cada chamada é um array com seus argumentos. <code>calls[0]</code> é a lista de argumentos da 1ª chamada e <code>calls[0][0]</code> é o 1º argumento dela — o objeto <code>pedido</code> passado ao <code>salvar</code>, permitindo verificar seu status.</p></div></details>
+  <details><summary>D4. Compare os níveis Micro e Macro de Injeção de Falhas (o quê, ferramentas, foco).</summary><div class="in"><p><b>Micro (Integração/Código):</b> simula falhas em funções, métodos ou APIs, com Mocks e Stubs (Jest, Sinon.js), focando em try...catch, retries e circuit breakers. <b>Macro (Sistema/Infra):</b> simula falhas no ambiente (rede, hardware, serviços), com ferramentas de Engenharia do Caos (Toxiproxy, Gremlin, Chaos Monkey), focando na resiliência da arquitetura (failover de BD, auto-scaling de containers).</p></div></details>
+  <details><summary>D5. Defina Engenharia do Caos e descreva o exemplo com Toxiproxy.</summary><div class="in"><p><b>Resposta-modelo:</b> Segundo a Netflix, é a disciplina de experimentar em um sistema distribuído para construir confiança na sua capacidade de suportar condições turbulentas em produção; quebra-se o ambiente real (homologação ou, com cuidado, produção). No exemplo, o Toxiproxy (proxy de rede entre app e BD) é controlado por HTTP durante um teste E2E com Playwright: inicia-se o checkout, adiciona-se 3000 ms de latência ao BD, clica-se em "Finalizar Compra" e verifica-se que aparece o spinner "Carregando..." sem o sistema quebrar.</p></div></details>
+  <details><summary>D6. Como simular, com Jest, latência, resposta malformada e 403?</summary><div class="in"><p>Latência: <code>mockImplementation(() =&gt; new Promise(resolve =&gt; setTimeout(resolve, 10000)))</code>. Malformada: <code>mockResolvedValue({ status: null, data: 'corrompido' })</code>. 403: <code>mockResolvedValue({ status: 'RECUSADO', code: 403 })</code>.</p></div></details>
+</section>
+
+<section class="mod" id="flash">
+  <span class="badge">Memorização</span>
+  <h2>🃏 Flashcards</h2>
+  <p class="lead">Clique no cartão para virar.</p>
+  <div class="fcwrap" id="fcBox"></div>
+</section>
+
+<section class="mod" id="rapida">
+  <span class="badge" style="background:var(--ok-soft);color:var(--ok)">Antes da prova</span>
+  <h2>⏱️ Revisão de 5 minutos</h2>
+  <ul class="check">
+    <li>Injeção de Falhas = introdução <b>deliberada</b> de falhas (estado/ambiente) → avaliar <b>robustez e tolerância a falhas</b> (Arlat 2003, IEEE 1044).</li>
+    <li>"Quebrar coisas de propósito em ambiente controlado" · perguntas "O que acontece se…" (BD fora, API 30 s, disco cheio, rede cai).</li>
+    <li>Tradicional → <b>Correção</b>; Injeção → <b>Resiliência</b>. Frágil (Brittle) × Resiliente (Anti-Frágil).</li>
+    <li>Próximo passo lógico dos Mocks: <code>mockResolvedValue</code> → <code>mockRejectedValue</code>.</li>
+    <li><span class="pill stub">Micro</span> funções/APIs · Jest, Sinon.js · try...catch, retries, circuit breakers.</li>
+    <li><span class="pill mock">Macro</span> rede/hardware/serviços · Toxiproxy, Gremlin, Chaos Monkey · failover, auto-scaling.</li>
+    <li>CheckoutService: APROVADO → PROCESSADO · outra resposta → FALHOU (null) · exceção → ERRO_GATEWAY (null, console.error).</li>
+    <li><code>calls[0][0]</code> = 1º argumento da 1ª chamada.</li>
+    <li>Teste de falha: <code>toBeNull()</code> (não quebrou) + <code>'ERRO_GATEWAY'</code> (falha registrada).</li>
+    <li>Latência: <code>mockImplementation</code> (10 s) · Malformada e 403: <code>mockResolvedValue</code>.</li>
+    <li>Caos (Netflix): experimentar em sistema distribuído · ambiente real · Chaos Monkey desliga servidores/contêineres.</li>
+    <li>Toxiproxy: proxy de rede · E2E (Playwright/Cypress) · 3000 ms no BD · spinner "Carregando...".</li>
+    <li>Happy path prova que <b>funciona</b>; unhappy path prova que <b>não quebra</b>.</li>
+  </ul>
+  <details><summary>📖 Referências do PDF</summary><div class="in"><ul>
+    <li>ARLAT, Jean. <i>Fault injection for dependability validation</i>. DCCA-12, 2003.</li>
+    <li>BASIRI, Ali; et al. <i>Chaos engineering</i>. IEEE Software, v. 33, n. 3, 2016.</li>
+    <li>NYGARD, Michael T. <i>Release It!: Design and Deploy Production-Ready Software</i>. 2. ed., 2018.</li>
+    <li>STOECKER, Casey; et al. (Netflix). <i>Chaos Engineering</i>. principlesofchaos.org, 2018.</li>
+  </ul></div></details>
+</section>
+
+<section class="mod" id="cobertura">
+  <span class="badge">Conferência</span>
+  <h2>📋 Checklist: tudo do PDF está aqui?</h2>
+  <div class="tbl"><table>
+    <tr><th>Slides</th><th>Conteúdo</th><th>Onde estudar</th></tr>
+    <tr><td>1</td><td>Capa</td><td>—</td></tr>
+    <tr><td>2</td><td>Objetivos da aula</td><td><a href="#m1">Módulo 1</a></td></tr>
+    <tr><td>3</td><td>A conexão com Test Doubles</td><td><a href="#m1">Módulo 1</a></td></tr>
+    <tr><td>4–5</td><td>Definição + "O que acontece se..."</td><td><a href="#m2">Módulo 2</a></td></tr>
+    <tr><td>6</td><td>Correção → Resiliência; frágil × resiliente</td><td><a href="#m3">Módulo 3</a></td></tr>
+    <tr><td>7</td><td>Níveis (pirâmide)</td><td><a href="#m4">Módulo 4</a></td></tr>
+    <tr><td>8–12</td><td>CheckoutService (código)</td><td><a href="#m5">Módulo 5</a></td></tr>
+    <tr><td>13–17</td><td>Caminho feliz + mock.calls</td><td><a href="#m6">Módulo 6</a></td></tr>
+    <tr><td>18–20</td><td>Injetando a exceção</td><td><a href="#m7">Módulo 7</a></td></tr>
+    <tr><td>21–22</td><td>Latência, malformada, 403</td><td><a href="#m8">Módulo 8</a></td></tr>
+    <tr><td>23</td><td>Engenharia do Caos, Chaos Monkey</td><td><a href="#m9">Módulo 9</a></td></tr>
+    <tr><td>24</td><td>Toxiproxy</td><td><a href="#m10">Módulo 10</a></td></tr>
+    <tr><td>25</td><td>Conclusão</td><td><a href="#m10">Módulo 10</a></td></tr>
+    <tr><td>26</td><td>Referências</td><td><a href="#rapida">Revisão rápida</a></td></tr>
+    <tr><td>27–28</td><td>"?" e "Obrigado"</td><td>—</td></tr>
+  </table></div>
+  <p class="legend">O PDF só cita retries, circuit breakers, Gremlin, failover e auto-scaling, sem explicá-los; por isso o material não inventa detalhes sobre eles. Onde há dedução a partir do código (em qual caminho caem latência, malformada e 403), isso está sinalizado.</p>
+</section>
+
+</main>
+</div>
+
+<script>
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function toggleDark(){document.body.classList.toggle('dark');store.set('if_dark',document.body.classList.contains('dark'))}
+if(store.get('if_dark'))document.body.classList.add('dark');
+const done=store.get('if_done')||{};
+const boxes=document.querySelectorAll('[data-done]');
+function updProg(){let n=0;boxes.forEach(b=>{if(done[b.dataset.done])n++});const p=Math.round(n/boxes.length*100);
+  document.getElementById('progBar').style.width=p+'%';document.getElementById('progTxt').textContent=p+'% ('+n+'/'+boxes.length+')';
+  document.querySelectorAll('nav.side a[data-mod]').forEach(a=>a.classList.toggle('done',!!done[a.dataset.mod]));}
+boxes.forEach(b=>{b.checked=!!done[b.dataset.done];b.addEventListener('change',()=>{done[b.dataset.done]=b.checked;store.set('if_done',done);updProg()})});
+updProg();
+document.querySelectorAll('[data-tabs]').forEach(g=>{const id=g.dataset.tabs;
+  g.querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>{
+    g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));btn.classList.add('on');
+    document.querySelectorAll('[data-p^="'+id+'-"]').forEach(p=>p.classList.toggle('on',p.dataset.p===id+'-'+btn.dataset.t));}));});
+const links=[...document.querySelectorAll('nav.side a')];const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+window.addEventListener('scroll',()=>{let i=0;secs.forEach((s,k)=>{if(s&&s.getBoundingClientRect().top<120)i=k});links.forEach((a,k)=>a.classList.toggle('active',k===i));},{passive:true});
+links.forEach(a=>a.addEventListener('click',()=>document.querySelector('nav.side').classList.remove('open')));
+
+/* jogo */
+const ST=["PROCESSADO","FALHOU","ERRO_GATEWAY"], JM=["mockResolvedValue","mockRejectedValue","mockImplementation"], LV=["Micro (código/Mocks)","Macro (infra/Caos)"];
+const game=[
+ {s:"[Status] cobrar → mockResolvedValue({ status: 'APROVADO' }). Status final do pedido?",o:ST,a:"PROCESSADO",e:"Caminho feliz: status === 'APROVADO' → PROCESSADO."},
+ {s:"[Status] cobrar → mockRejectedValue(new Error('500')). Status final?",o:ST,a:"ERRO_GATEWAY",e:"Rejeição vira exceção no await → catch → ERRO_GATEWAY, retorna null."},
+ {s:"[Status] cobrar → mockResolvedValue({ status: 'RECUSADO', code: 403 }). Status final?",o:ST,a:"FALHOU",e:"A Promise resolveu; status ≠ 'APROVADO' → else (falha de negócio) → FALHOU. (Dedução a partir do código.)"},
+ {s:"[Status] cobrar → mockResolvedValue({ status: null, data: 'corrompido' }). Status final?",o:ST,a:"FALHOU",e:"null !== 'APROVADO' → else → FALHOU. (Dedução a partir do código.)"},
+ {s:"[Jest] Quero simular a API demorando 10 segundos.",o:JM,a:"mockImplementation",e:"mockImplementation(() => new Promise(resolve => setTimeout(resolve, 10000)))."},
+ {s:"[Jest] Quero simular o gateway fora do ar lançando exceção.",o:JM,a:"mockRejectedValue",e:"mockRejectedValue(new Error(...)) → testa o catch."},
+ {s:"[Jest] Quero simular um JSON com campos faltando.",o:JM,a:"mockResolvedValue",e:"Resposta malformada: mockResolvedValue({ status: null, data: 'corrompido' })."},
+ {s:"[Nível] Testar se o failover do banco de dados funciona quando o servidor principal cai.",o:LV,a:"Macro (infra/Caos)",e:"Failover de BD = resiliência da arquitetura → nível de sistema."},
+ {s:"[Nível] Testar a lógica de retries de uma função com Sinon.js.",o:LV,a:"Micro (código/Mocks)",e:"Sinon.js e retries → nível de integração/código."},
+ {s:"[Nível] Usar o Gremlin para derrubar a rede entre serviços.",o:LV,a:"Macro (infra/Caos)",e:"Gremlin é ferramenta de Engenharia do Caos."}
+];
+let gScore=0,gAns=0;const gb=document.getElementById('gameBox');
+game.forEach((g,i)=>{const d=document.createElement('div');d.className='sc';
+  d.innerHTML='<b>'+(i+1)+'.</b> '+g.s+'<div class="opts"></div><div class="fb"></div>';
+  const o=d.querySelector('.opts'),fb=d.querySelector('.fb');
+  g.o.forEach(op=>{const b=document.createElement('button');b.className='btn';b.textContent=op;
+    b.onclick=()=>{if(d.dataset.done)return;d.dataset.done=1;gAns++;const ok=op===g.a;if(ok)gScore++;
+      fb.style.display='block';fb.innerHTML=(ok?'<span class="right">✔ Correto!</span> ':'<span class="wrong">✘ Era '+g.a+'.</span> ')+g.e;b.classList.add('primary');
+      document.getElementById('gameScore').textContent='Placar: '+gScore+' / '+gAns+(gAns===game.length?' — fim!':'');};
+    o.appendChild(b)});gb.appendChild(d);});
+
+/* quiz */
+const Q=[
+ {q:"Injeção de Falhas é uma técnica para avaliar principalmente:",o:["A performance sob carga","A robustez e a tolerância a falhas","A usabilidade da interface","A cobertura de código"],c:1,e:"Definição baseada em Arlat (2003) e IEEE 1044."},
+ {q:"Na definição, as falhas são introduzidas:",o:["Por acaso, em produção","Deliberadamente, no estado do sistema ou no ambiente","Apenas no código-fonte","Pelos usuários finais"],c:1,e:"\"Introdução deliberada de falhas ou erros no estado do sistema ou no seu ambiente\"."},
+ {q:"A definição de Injeção de Falhas do PDF é baseada em:",o:["Netflix e Gremlin","Arlat (2003) e IEEE 1044","Meszaros (2007)","Fowler (2007)"],c:1,e:"Arlat, 2003 e IEEE 1044."},
+ {q:"Testes tradicionais validam ___; Injeção de Falhas valida ___.",o:["Resiliência; Correção","Correção; Resiliência","Performance; Segurança","Correção; Performance"],c:1,e:"Correção = faz a coisa certa; Resiliência = reage bem à coisa errada."},
+ {q:"Qual comportamento caracteriza um sistema RESILIENTE no exemplo da API de e-mail?",o:["Impedir o fechamento do pedido até o e-mail funcionar","Capturar a falha, avisar o usuário, agendar nova tentativa e não interromper o fluxo","Mostrar erro 500 ao usuário","Reiniciar o servidor"],c:1,e:"Os 4 comportamentos do slide 6."},
+ {q:"No PDF, o sistema frágil é chamado de ___ e o resiliente de ___:",o:["Brittle; Anti-Frágil","Robusto; Frágil","Brittle; Robusto","Anti-Frágil; Brittle"],c:0,e:"Frágil (Brittle) × Resiliente (Anti-Frágil)."},
+ {q:"Segundo o PDF, Injeção de Falhas no nível de integração é:",o:["Substituta dos Mocks","O próximo passo lógico no uso de Mocks","Incompatível com Test Doubles","Exclusiva de produção"],c:1,e:"Usa as mesmas ferramentas para simular falhas."},
+ {q:"Ferramentas do nível de Integração/Código citadas:",o:["Toxiproxy e Gremlin","Jest e Sinon.js","Chaos Monkey e Playwright","Cypress e Gremlin"],c:1,e:"Mocks e Stubs: Jest, Sinon.js."},
+ {q:"O foco do nível Micro é testar:",o:["Failover de BD","Auto-scaling de containers","try...catch, retries e circuit breakers","Latência de rede real"],c:2,e:"Lógica de tratamento de falhas no código."},
+ {q:"Qual NÃO é ferramenta de Engenharia do Caos citada?",o:["Toxiproxy","Gremlin","Chaos Monkey","Sinon.js"],c:3,e:"Sinon.js é do nível Micro."},
+ {q:"No CheckoutService, se cobrar() lança exceção, o status do pedido fica:",o:["PROCESSADO","FALHOU","ERRO_GATEWAY","PENDENTE"],c:2,e:"Cai no catch → ERRO_GATEWAY."},
+ {q:"Se o gateway responde com status diferente de 'APROVADO' (sem exceção):",o:["ERRO_GATEWAY","FALHOU, e retorna null","PROCESSADO","A exceção é relançada"],c:1,e:"Caminho infeliz de negócio (else)."},
+ {q:"Por que o catch retorna null?",o:["Para relançar o erro","Para não quebrar o chamador","Porque o repositório exige","Para repetir a cobrança"],c:1,e:"Comentário no código: \"Retorna nulo para não quebrar o chamador\"."},
+ {q:"mockRepo.salvar.mock.calls[0][0] retorna:",o:["O número de chamadas","A lista de argumentos da 1ª chamada","O 1º argumento da 1ª chamada (o pedido)","O retorno da 1ª chamada"],c:2,e:"calls[0] = args da 1ª chamada; [0][0] = 1º argumento."},
+ {q:"mockRepo.salvar.mock.calls[0] retorna:",o:["O objeto pedido","Um array com os argumentos da 1ª chamada","undefined","O status do pedido"],c:1,e:"Ainda é um array!"},
+ {q:"No teste de injeção de falha, qual método injeta a exceção?",o:["mockResolvedValue","mockReturnValue","mockRejectedValue","mockClear"],c:2,e:"cobrar: jest.fn().mockRejectedValue(erroGateway)."},
+ {q:"No teste de falha, expect(resultado).toBeNull() prova que:",o:["O pedido foi aprovado","O método tratou o erro e não quebrou","O e-mail foi enviado","O gateway foi chamado 2 vezes"],c:1,e:"Comentário do slide 20."},
+ {q:"Para simular a API demorando 10 segundos, o PDF usa:",o:["mockRejectedValue","mockResolvedValue","mockImplementation com setTimeout","jest.useFakeTimers"],c:2,e:"mockImplementation(() => new Promise(resolve => setTimeout(resolve, 10000)))."},
+ {q:"O 403 Forbidden (chave de API errada) é simulado com:",o:["mockRejectedValue(new Error('403'))","mockResolvedValue({ status: 'RECUSADO', code: 403 })","mockImplementation(() => 403)","Toxiproxy"],c:1,e:"Resposta resolvida com code 403."},
+ {q:"Resposta malformada no PDF:",o:["mockResolvedValue({ status: null, data: 'corrompido' })","mockRejectedValue('corrompido')","mockImplementation(() => null)","mockResolvedValue({ status: 'APROVADO' })"],c:0,e:"Simula JSON inválido/campos faltando."},
+ {q:"A definição de Engenharia do Caos citada é de:",o:["Arlat","IEEE 1044","Netflix","Jest"],c:2,e:"Definição (Netflix)."},
+ {q:"Engenharia do Caos é a disciplina de experimentar em um ___ para construir confiança em suportar condições turbulentas na ___:",o:["sistema monolítico; homologação","sistema distribuído; produção","banco de dados; nuvem","código; integração"],c:1,e:"Definição da Netflix."},
+ {q:"Na Engenharia do Caos:",o:["Mocamos o código com Jest","Quebramos o ambiente de verdade (homologação ou, com cuidado, produção)","Nunca se toca em produção","Só se testa a interface"],c:1,e:"\"Não estamos mais mockando o código.\""},
+ {q:"O Chaos Monkey:",o:["É um proxy de rede","Desliga aleatoriamente servidores e contêineres na nuvem","Gera mocks automaticamente","Executa testes E2E"],c:1,e:"Para garantir que o sistema se auto-recupere."},
+ {q:"O Toxiproxy é:",o:["Um framework de mocks","Um proxy de rede entre a aplicação e suas dependências","Um banco de dados","Uma ferramenta de cobertura"],c:1,e:"Usado em testes E2E resilientes."},
+ {q:"No exemplo do Toxiproxy, o assert do Playwright espera:",o:["Uma mensagem de erro 500","Um spinner 'Carregando...' e que o sistema não quebre","Que o pedido seja cancelado","Que o BD seja reiniciado"],c:1,e:"Prova que o sistema lida com a latência de 3000 ms."},
+ {q:"Segundo a conclusão, testar o Unhappy Path prova que o software:",o:["Funciona","Não quebra (é resiliente)","É rápido","Tem boa cobertura"],c:1,e:"Happy path → funciona; unhappy → não quebra."}
+];
+let qScore=0,qAns=0;
+function renderQuiz(){const box=document.getElementById('quizBox');box.innerHTML='';qScore=0;qAns=0;document.getElementById('quizScore').textContent='';
+  Q.forEach((it,i)=>{const d=document.createElement('div');d.className='q';d.innerHTML='<b>'+(i+1)+'.</b> ';d.appendChild(document.createTextNode(it.q));
+    const fb=document.createElement('div');fb.className='fb';
+    it.o.forEach((op,j)=>{const b=document.createElement('button');b.className='btn opt';b.textContent=String.fromCharCode(97+j)+') '+op;
+      b.onclick=()=>{if(d.dataset.done)return;d.dataset.done=1;qAns++;d.querySelectorAll('.opt')[it.c].classList.add('ok');
+        if(j===it.c)qScore++;else b.classList.add('no');fb.style.display='block';
+        fb.innerHTML=(j===it.c?'<span class="right">✔ Correto.</span> ':'<span class="wrong">✘ Resposta: '+String.fromCharCode(97+it.c)+'.</span> ');fb.appendChild(document.createTextNode(it.e));
+        document.getElementById('quizScore').textContent='Acertos: '+qScore+' / '+qAns+(qAns===Q.length?'  —  Resultado final: '+Math.round(qScore/Q.length*100)+'%':'');};
+      d.appendChild(b)});d.appendChild(fb);box.appendChild(d);});}
+function resetQuiz(){renderQuiz();document.getElementById('quiz').scrollIntoView()}
+renderQuiz();
+
+/* flashcards */
+const F=[
+ ["Injeção de Falhas","Introdução deliberada de falhas no estado/ambiente para avaliar robustez e tolerância a falhas."],
+ ["Correção × Resiliência","Tradicional: faz a coisa certa. Injeção: reage bem à coisa errada."],
+ ["Sistema Frágil (Brittle)","Falha na dependência causa falha catastrófica no sistema principal."],
+ ["Sistema Resiliente (Anti-Frágil)","Captura, avisa o usuário, agenda nova tentativa, não interrompe o fluxo."],
+ ["Nível Micro","Funções/métodos/APIs · Jest, Sinon.js · try...catch, retries, circuit breakers."],
+ ["Nível Macro","Rede/hardware/serviços · Toxiproxy, Gremlin, Chaos Monkey · failover, auto-scaling."],
+ ["mockRejectedValue","Injeta exceção → testa o catch."],
+ ["mockImplementation","Comportamento livre; ex.: latência com setTimeout(10000)."],
+ ["mockResolvedValue","Resposta resolvida: sucesso, malformada ou 403."],
+ ["calls[0][0]","1º argumento da 1ª chamada do mock."],
+ ["Status no catch","ERRO_GATEWAY, retorna null."],
+ ["Status no else","FALHOU, retorna null."],
+ ["Engenharia do Caos","(Netflix) Experimentar em sistema distribuído para ter confiança em condições turbulentas na produção."],
+ ["Chaos Monkey","Desliga aleatoriamente servidores e contêineres na nuvem."],
+ ["Toxiproxy","Proxy de rede entre app e dependências; injeta falhas em testes E2E."],
+ ["Happy × Unhappy Path","Happy: funciona. Unhappy: não quebra."]
+];
+const fcb=document.getElementById('fcBox');
+F.forEach(([a,b])=>{const d=document.createElement('div');d.className='fc';d.innerHTML='<div class="inner"><div class="f"></div><div class="bk"></div></div>';
+  d.querySelector('.f').textContent=a;d.querySelector('.bk').textContent=b;d.onclick=()=>d.classList.toggle('flip');fcb.appendChild(d)});
+</script>
+</body>
+</html>

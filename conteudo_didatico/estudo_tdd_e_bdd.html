@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TDD e BDD — Material de Estudo</title>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#ffffff; --ink:#1d2433; --muted:#5b6478; --line:#e3e6ee;
+  --brand:#3b5bdb; --brand-soft:#e8edff;
+  --data:#0f9d76; --data-soft:#e3f6ef;      /* criação de dados */
+  --dbl:#7c3aed; --dbl-soft:#f1eafe;        /* test doubles */
+  --stub:#0b7fbf; --stub-soft:#e3f2fb;
+  --mock:#d9480f; --mock-soft:#fff0e6;
+  --warn:#c92a2a; --warn-soft:#fff0f0;
+  --mem:#b07d00; --mem-soft:#fff7d6;
+  --ok:#2b8a3e; --ok-soft:#e9f7ec;
+  --code:#1e2330; --codeink:#e6e9f2;
+  --radius:14px; --shadow:0 2px 10px rgba(20,30,60,.06);
+}
+body.dark{
+  --bg:#12151c; --card:#1b1f29; --ink:#e7eaf2; --muted:#9aa3b8; --line:#2c3240;
+  --brand-soft:#232b48; --data-soft:#14302a; --dbl-soft:#2a2140; --stub-soft:#14293a; --mock-soft:#3a2418;
+  --warn-soft:#3a1c1c; --mem-soft:#3a3115; --ok-soft:#18301f; --code:#0d1017;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:16.5px}
+a{color:var(--brand)}
+code,.mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.92em}
+p code, li code, td code, .card code{background:var(--brand-soft);padding:1px 6px;border-radius:6px}
+
+/* layout */
+.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 18px}
+.top h1{font-size:1.05rem;margin:0;flex:1}
+.top .bar{height:6px;background:var(--line);border-radius:99px;width:180px;overflow:hidden}
+.top .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.top small{color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 12px;cursor:pointer;font:inherit;font-size:.9rem}
+.btn:hover{border-color:var(--brand)}
+.btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+.wrap{display:grid;grid-template-columns:260px 1fr;gap:0;max-width:1280px;margin:0 auto}
+nav.side{position:sticky;top:57px;height:calc(100vh - 57px);overflow:auto;padding:18px 12px;border-right:1px solid var(--line)}
+nav.side a{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:.92rem}
+nav.side a:hover,nav.side a.active{background:var(--brand-soft)}
+nav.side .grp{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 10px 4px}
+nav.side .dot{width:9px;height:9px;border-radius:50%;border:2px solid var(--muted);flex:none}
+nav.side a.done .dot{background:var(--ok);border-color:var(--ok)}
+main{padding:24px 28px 80px;min-width:0}
+@media (max-width:900px){.wrap{grid-template-columns:1fr} nav.side{display:none} nav.side.open{display:block;position:fixed;top:57px;left:0;right:0;background:var(--card);z-index:30;height:calc(100vh - 57px)} .top .bar{width:90px} main{padding:16px 14px 80px}}
+#menuBtn{display:none}
+@media (max-width:900px){#menuBtn{display:inline-block}}
+
+section.mod{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px 26px;margin:0 0 26px;scroll-margin-top:70px}
+@media (max-width:600px){section.mod{padding:18px 14px}}
+.mod-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:6px}
+.badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--brand-soft);color:var(--brand)}
+.badge.data{background:var(--data-soft);color:var(--data)}
+.badge.dbl{background:var(--dbl-soft);color:var(--dbl)}
+.badge.stub{background:var(--stub-soft);color:var(--stub)}
+.badge.mock{background:var(--mock-soft);color:var(--mock)}
+h2{margin:.2em 0 .3em;font-size:1.55rem;line-height:1.25}
+h3{margin:1.4em 0 .5em;font-size:1.15rem}
+.lead{color:var(--muted);margin-top:0}
+.slides{font-size:.78rem;color:var(--muted)}
+
+/* step blocks */
+.step{display:flex;gap:12px;margin:16px 0}
+.step .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.step .b{flex:1;min-width:0}
+.lvl{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+
+/* callouts */
+.co{border-radius:12px;padding:12px 16px;margin:14px 0;border-left:5px solid}
+.co b.t{display:block;margin-bottom:2px}
+.co.mem{background:var(--mem-soft);border-color:var(--mem)}
+.co.warn{background:var(--warn-soft);border-color:var(--warn)}
+.co.why{background:var(--brand-soft);border-color:var(--brand)}
+.co.ex{background:var(--ok-soft);border-color:var(--ok)}
+.co.trap{background:var(--mock-soft);border-color:var(--mock)}
+.co p{margin:.3em 0}
+
+/* cards grid */
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:14px 0}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card)}
+.card h4{margin:0 0 6px;font-size:1rem}
+.card.data{border-top:4px solid var(--data)}
+.card.dbl{border-top:4px solid var(--dbl)}
+.card.stub{border-top:4px solid var(--stub)}
+.card.mock{border-top:4px solid var(--mock)}
+.card.warn{border-top:4px solid var(--warn)}
+.card .ico{font-size:1.6rem}
+
+/* flow */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:16px 0}
+.flow .node{flex:1 1 150px;border-radius:12px;padding:12px;text-align:center;border:2px solid var(--line);background:var(--card)}
+.flow .node small{display:block;color:var(--muted)}
+.flow .arr{align-self:center;font-size:1.4rem;color:var(--muted)}
+@media (max-width:600px){.flow{flex-direction:column}.flow .arr{transform:rotate(90deg);text-align:center}}
+
+/* tables */
+.tbl{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:var(--brand-soft)}
+td.stubc{background:var(--stub-soft)} td.mockc{background:var(--mock-soft)}
+
+/* code */
+pre.code{background:var(--code);color:var(--codeink);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:.86rem;line-height:1.55;margin:12px 0}
+pre.code .c{color:#8b95ad;font-style:italic}
+pre.code .k{color:#c792ea}
+pre.code .s{color:#c3e88d}
+pre.code .hl{background:rgba(255,213,79,.18);display:inline-block;width:100%;border-left:3px solid #ffd54f;margin-left:-16px;padding-left:13px}
+pre.code .bad{background:rgba(255,82,82,.16);display:inline-block;width:100%;border-left:3px solid #ff5252;margin-left:-16px;padding-left:13px}
+pre.code .good{background:rgba(105,240,174,.13);display:inline-block;width:100%;border-left:3px solid #69f0ae;margin-left:-16px;padding-left:13px}
+.legend{font-size:.8rem;color:var(--muted)}
+
+/* details/accordion */
+details{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:var(--card)}
+details>summary{cursor:pointer;padding:11px 14px;font-weight:600;list-style:none;display:flex;gap:8px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";transition:transform .2s;color:var(--brand)}
+details[open]>summary::before{transform:rotate(90deg)}
+details .in{padding:0 16px 14px}
+
+/* need to know */
+.need{border:2px dashed var(--ok);border-radius:14px;padding:14px 18px;margin:22px 0 8px;background:var(--ok-soft)}
+.need h3{margin:0 0 8px;color:var(--ok)}
+.need ul{margin:.2em 0 .6em;padding-left:1.2em}
+.qq{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0}
+.qq summary{font-weight:500}
+.qq .in{color:var(--ink)}
+
+.review{background:linear-gradient(135deg,var(--brand-soft),var(--dbl-soft));border-radius:14px;padding:14px 18px;margin-top:18px}
+.review h3{margin-top:0}
+.donebox{margin-top:16px;display:flex;align-items:center;gap:10px;font-weight:600}
+.donebox input{width:20px;height:20px}
+
+/* concept map svg */
+.map{width:100%;height:auto;display:block;margin:10px 0}
+
+/* mini game & quiz */
+.game .sc{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.game .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.game .fb,.quiz .fb{margin-top:8px;font-size:.93rem;display:none}
+.right{color:var(--ok);font-weight:700}.wrong{color:var(--warn);font-weight:700}
+.quiz .q{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.quiz .q .opt{display:block;width:100%;text-align:left;margin:6px 0;padding:9px 12px}
+.quiz .q .opt.ok{background:var(--ok-soft);border-color:var(--ok)}
+.quiz .q .opt.no{background:var(--warn-soft);border-color:var(--warn)}
+.score{font-weight:700;font-size:1.05rem}
+
+/* flashcards */
+.fcwrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.fc{perspective:900px;height:170px;cursor:pointer}
+.fc .inner{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.fc.flip .inner{transform:rotateY(180deg)}
+.fc .f,.fc .bk{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px;padding:14px;display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line)}
+.fc .f{background:var(--card);font-weight:700}
+.fc .bk{background:var(--brand-soft);transform:rotateY(180deg);font-size:.9rem}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tabs .btn.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tabpane{display:none}.tabpane.on{display:block}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.8rem;font-weight:600}
+.pill.stub{background:var(--stub-soft);color:var(--stub)}.pill.mock{background:var(--mock-soft);color:var(--mock)}
+.pill.data{background:var(--data-soft);color:var(--data)}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch;margin:14px 0}
+.vs .mid{align-self:center;font-weight:800;color:var(--muted)}
+@media (max-width:640px){.vs{grid-template-columns:1fr}.vs .mid{text-align:center}}
+ul.check{list-style:none;padding-left:0}
+ul.check li::before{content:"✔ ";color:var(--ok);font-weight:700}
+.hero{background:linear-gradient(135deg,#3b5bdb,#7c3aed);color:#fff;border-radius:var(--radius);padding:26px;margin-bottom:26px}
+.hero h2{color:#fff;margin-top:0}
+.hero p{opacity:.95}
+.hero .btn{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.35)}
+@media print{nav.side,.top{display:none}.wrap{display:block}details{break-inside:avoid}details:not([open]) .in{display:block}}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="btn" id="menuBtn" onclick="document.querySelector('nav.side').classList.toggle('open')">☰</button>
+  <h1>🔴🟢🔄 TDD e BDD — Estudo guiado</h1>
+  <small id="progTxt">0%</small>
+  <div class="bar"><i id="progBar"></i></div>
+  <button class="btn" onclick="toggleDark()" title="Modo escuro">🌓</button>
+</header>
+
+<div class="wrap">
+<nav class="side" id="side">
+  <div class="grp">Começo</div>
+  <a href="#inicio"><span class="dot"></span>Como usar + mapa</a>
+  <div class="grp">Assunto 1 · Base</div>
+  <a href="#m1" data-mod="m1"><span class="dot"></span>1. Por que testar?</a>
+  <a href="#m2" data-mod="m2"><span class="dot"></span>2. F.I.R.S.T</a>
+  <a href="#m3" data-mod="m3"><span class="dot"></span>3. Test First × TDD</a>
+  <div class="grp">Assunto 2 · TDD</div>
+  <a href="#m4" data-mod="m4"><span class="dot"></span>4. Ciclo Vermelho-Verde-Refatore</a>
+  <a href="#m5" data-mod="m5"><span class="dot"></span>5. 3 Leis e 8 Estágios</a>
+  <a href="#m6" data-mod="m6"><span class="dot"></span>6. Exemplo: Calculadora</a>
+  <a href="#m7" data-mod="m7"><span class="dot"></span>7. Baby Steps</a>
+  <div class="grp">Assunto 3 · BDD</div>
+  <a href="#m8" data-mod="m8"><span class="dot"></span>8. O que é BDD</a>
+  <a href="#m9" data-mod="m9"><span class="dot"></span>9. Gherkin (Dado-Quando-Então)</a>
+  <a href="#m10" data-mod="m10"><span class="dot"></span>10. Exemplo: Login com Cucumber</a>
+  <div class="grp">Assunto 4 · Fechamento</div>
+  <a href="#m11" data-mod="m11"><span class="dot"></span>11. TDD × BDD + Desafio</a>
+  <div class="grp">Reta final</div>
+  <a href="#rev"><span class="dot"></span>Revisão geral</a>
+  <a href="#decore"><span class="dot"></span>Decore isto</a>
+  <a href="#naoconfunda"><span class="dot"></span>Não confunda</a>
+  <a href="#pegadinhas"><span class="dot"></span>Pegadinhas</a>
+  <a href="#jogo"><span class="dot"></span>Jogo: classifique</a>
+  <a href="#ordem"><span class="dot"></span>Exercício: ordene os estágios</a>
+  <a href="#quiz"><span class="dot"></span>Bateria de questões</a>
+  <a href="#discursivas"><span class="dot"></span>Questões abertas</a>
+  <a href="#flash"><span class="dot"></span>Flashcards</a>
+  <a href="#rapida"><span class="dot"></span>Revisão de 5 min</a>
+  <a href="#cobertura"><span class="dot"></span>Checklist do PDF</a>
+</nav>
+
+<main>
+
+<div class="hero" id="inicio">
+  <span class="slides" style="color:#dfe4ff">Baseado em: "Teste de Software — TDD e BDD", Prof. Cleiton Tavares, PUC Minas (26 slides)</span>
+  <h2>Do zero até resolver questão de prova</h2>
+  <p style="font-size:1.1rem"><b>TDD</b>: escreva o teste <b>antes</b> do código, em ciclos curtos de 🔴 Vermelho → 🟢 Verde → 🔄 Refatore.<br><b>BDD</b>: evolução do TDD que descreve o <b>comportamento</b> do sistema do ponto de vista do <b>usuário</b>, em linguagem que todo mundo entende (Dado → Quando → Então).</p>
+  <p style="font-size:.92rem">Como estudar: um módulo por vez → "Eu preciso saber isso" → marque como concluído. Clique nos blocos com ▸ para abrir.</p>
+</div>
+
+<section class="mod">
+  <h2>🗺️ Mapa da matéria</h2>
+  <svg class="map" viewBox="0 0 900 380" role="img" aria-label="Mapa conceitual">
+    <defs><marker id="ah" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b95ad"/></marker></defs>
+    <rect x="300" y="10" width="300" height="56" rx="12" fill="#3b5bdb"/>
+    <text x="450" y="35" text-anchor="middle" fill="#fff" font-weight="700" font-size="17">Por que testar? + F.I.R.S.T</text>
+    <text x="450" y="55" text-anchor="middle" fill="#dfe4ff" font-size="12">Timely → Test First</text>
+    <line x1="450" y1="66" x2="450" y2="94" stroke="#8b95ad" stroke-width="2" marker-end="url(#ah)"/>
+    <rect x="300" y="96" width="300" height="50" rx="12" fill="#fff7d6" stroke="#b07d00" stroke-width="2"/>
+    <text x="450" y="118" text-anchor="middle" fill="#7a5600" font-weight="700">Test First</text>
+    <text x="450" y="136" text-anchor="middle" fill="#7a5600" font-size="12">TDD é test-first (mas não o contrário)</text>
+    <line x1="400" y1="146" x2="220" y2="182" stroke="#8b95ad" stroke-width="2" marker-end="url(#ah)"/>
+    <line x1="500" y1="146" x2="680" y2="182" stroke="#8b95ad" stroke-width="2" marker-end="url(#ah)"/>
+    <rect x="40" y="184" width="360" height="180" rx="12" fill="#fff0f0" stroke="#c92a2a" stroke-width="2"/>
+    <text x="220" y="210" text-anchor="middle" fill="#a51d1d" font-weight="700" font-size="16">TDD (devs · baixo nível)</text>
+    <text x="220" y="236" text-anchor="middle" fill="#a51d1d" font-size="13">🔴 Vermelho → 🟢 Verde → 🔄 Refatore</text>
+    <text x="220" y="260" text-anchor="middle" fill="#a51d1d" font-size="13">3 Leis · 8 Estágios · Baby Steps</text>
+    <text x="220" y="284" text-anchor="middle" fill="#a51d1d" font-size="13">Exemplo: somar(2, 3) = 5</text>
+    <text x="220" y="308" text-anchor="middle" fill="#a51d1d" font-size="13">Jest, Mocha, Chai, Node:test</text>
+    <text x="220" y="338" text-anchor="middle" fill="#a51d1d" font-size="12">"O que o código precisa fazer?"</text>
+    <line x1="400" y1="274" x2="498" y2="274" stroke="#8b95ad" stroke-width="2" marker-end="url(#ah)"/>
+    <text x="450" y="266" text-anchor="middle" fill="#8b95ad" font-size="11">evolução</text>
+    <rect x="500" y="184" width="360" height="180" rx="12" fill="#e9f7ec" stroke="#2b8a3e" stroke-width="2"/>
+    <text x="680" y="210" text-anchor="middle" fill="#1f6b30" font-weight="700" font-size="16">BDD (toda a equipe · alto nível)</text>
+    <text x="680" y="236" text-anchor="middle" fill="#1f6b30" font-size="13">Colaboração + Linguagem Ubíqua</text>
+    <text x="680" y="260" text-anchor="middle" fill="#1f6b30" font-size="13">Gherkin: Dado → Quando → Então</text>
+    <text x="680" y="284" text-anchor="middle" fill="#1f6b30" font-size="13">Exemplo: login.feature + steps</text>
+    <text x="680" y="308" text-anchor="middle" fill="#1f6b30" font-size="13">Cucumber.js, Gauge, CodeceptJS</text>
+    <text x="680" y="338" text-anchor="middle" fill="#1f6b30" font-size="12">"O que o usuário precisa fazer?"</text>
+  </svg>
+</section>
+
+<!-- M1 -->
+<section class="mod" id="m1">
+  <span class="badge">Assunto 1 · Módulo 1</span> <span class="slides">slide 2</span>
+  <h2>Por que testar? A motivação</h2>
+  <p class="lead">"Antes dos acrônimos chiques", o básico: os 4 motivos do PDF.</p>
+  <div class="grid">
+    <div class="card"><div class="ico">✅</div><h4>Garantia de Qualidade</h4>Garantir que o software <b>funcione como esperado</b>.</div>
+    <div class="card"><div class="ico">📖</div><h4>Documentação Viva</h4>Um bom teste <b>mostra como o código deve ser usado</b>.</div>
+    <div class="card"><div class="ico">🛡️</div><h4>Refatoração Segura</h4>O <b>fator medo some</b>: você muda a estrutura interna e, se algo quebrar, <b>os testes avisam</b>.</div>
+    <div class="card"><div class="ico">🐞</div><h4>Menos Bugs em Produção</h4>Focar na qualidade <b>desde o início</b> reduz drasticamente os problemas que chegam ao usuário.</div>
+  </div>
+  <div class="co ex"><b class="t">🧗 Comparação</b><p>Testes são como a corda de segurança do escalador: com ela, você ousa mudar de caminho (refatorar) sem medo de cair.</p></div>
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul><li>4 motivos: Garantia de Qualidade · Documentação Viva · Refatoração Segura · Menos Bugs em Produção.</li></ul>
+    <details class="qq"><summary>❓ Por que um teste é "documentação viva"?</summary><div class="in">Porque mostra <b>como o código deve ser usado</b> — e, por rodar sempre, não fica desatualizado como um documento comum.</div></details>
+    <details class="qq"><summary>❓ Qual motivo está ligado ao "fator medo"?</summary><div class="in"><b>Refatoração Segura</b>.</div></details>
+  </div>
+  <label class="donebox"><input type="checkbox" data-done="m1"> Concluí o módulo 1</label>
+</section>
+
+<!-- M2 -->
+<section class="mod" id="m2">
+  <span class="badge">Assunto 1 · Módulo 2</span> <span class="slides">slide 3</span>
+  <h2>F.I.R.S.T: características desejadas dos testes de unidade</h2>
+  <div class="grid">
+    <div class="card"><div class="ico">⚡</div><h4><b>F</b>ast — Rápidos</h4>Testam <b>apenas uma unidade</b>.</div>
+    <div class="card"><div class="ico">🧩</div><h4><b>I</b>solated — Isolados</h4>Testam cada unidade <b>individualmente</b>, e <b>não a integração</b> delas.</div>
+    <div class="card"><div class="ico">🔁</div><h4><b>R</b>epeatable — Repetíveis</h4>Resultados <b>não mudam</b> a cada execução.</div>
+    <div class="card"><div class="ico">🤖</div><h4><b>S</b>elf-verifying — Auto-verificáveis</h4>A verificação é <b>automática</b> (<code>assertTrue</code>, <code>assertEquals</code>…).</div>
+    <div class="card warn"><div class="ico">⏰</div><h4><b>T</b>imely — Oportunos</h4>Devem ser escritos <b>antes da implementação</b>. ⭐ É a ponte para o TDD.</div>
+  </div>
+  <div class="co mem"><b class="t">🧠 Lembre</b><p><b>F</b>ast · <b>I</b>solated · <b>R</b>epeatable · <b>S</b>elf-verifying · <b>T</b>imely → "<b>FIRST</b>": teste bom vem <b>primeiro</b> (o T!).</p></div>
+  <div class="co trap"><b class="t">⚠️ Pegadinha</b><p>"Auto-verificável" não é "o teste se escreve sozinho": é que o <b>resultado é conferido automaticamente</b> por asserts, sem alguém olhar a saída na tela.</p></div>
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul><li>Cada letra + significado. Timely = escrito <b>antes</b> da implementação.</li></ul>
+    <details class="qq"><summary>❓ Um teste que às vezes passa e às vezes falha sem mudar o código viola qual letra?</summary><div class="in"><b>R</b> — Repeatable.</div></details>
+    <details class="qq"><summary>❓ Um teste que precisa de alguém lendo o console para saber se passou viola qual letra?</summary><div class="in"><b>S</b> — Self-verifying.</div></details>
+  </div>
+  <label class="donebox"><input type="checkbox" data-done="m2"> Concluí o módulo 2</label>
+</section>
+
+<!-- M3 -->
+<section class="mod" id="m3">
+  <span class="badge">Assunto 1 · Módulo 3</span> <span class="slides">slides 4–5</span>
+  <h2>Timely: Test First × TDD</h2>
+  <div class="step"><div class="n">1</div><div class="b">
+    <div class="lvl">Test First</div>
+    <p><b>Test-First = escrever o teste primeiro</b>: o caso de teste antes do código a que ele se refere. Lema: <b>entender e projetar primeiro, implementar depois!</b></p>
+    <div class="grid">
+      <div class="card"><h4>🧠 Ajuda na compreensão</h4>e na <b>especificação do comportamento</b>.</div>
+      <div class="card"><h4>🔌 Define a interface</h4>Implicitamente, ajuda a definir a <b>interface</b> para a qual o teste está sendo criado.</div>
+      <div class="card"><h4>🛠️ Facilita o código</h4>É <b>mais fácil criar o código</b> se o teste estiver pronto.</div>
+    </div>
+    <div class="co ex"><b class="t">🔑 Comparação</b><p>Desenhar a fechadura antes de fazer a chave: você sabe exatamente que formato a chave precisa ter.</p></div>
+  </div></div>
+  <div class="step"><div class="n">2</div><div class="b">
+    <div class="lvl">TDD — Desenvolvimento Guiado por Testes</div>
+    <div class="co mem"><b class="t">⭐ Frase de Ron Jeffries sobre TDD</b><p>"<b>Código limpo que funciona</b>".</p></div>
+    <div class="co warn"><b class="t">🚨 A frase-pegadinha do slide 5</b><p><b>TDD é test-first</b>, mas falar de test-first <b>não é necessariamente</b> igual a falar de TDD.</p></div>
+    <svg class="map" viewBox="0 0 500 200" role="img" aria-label="TDD dentro de Test First">
+      <ellipse cx="250" cy="100" rx="230" ry="90" fill="#fff7d6" stroke="#b07d00" stroke-width="2"/>
+      <text x="250" y="35" text-anchor="middle" fill="#7a5600" font-weight="700">Test First (escrever o teste antes)</text>
+      <ellipse cx="250" cy="115" rx="120" ry="50" fill="#fff0f0" stroke="#c92a2a" stroke-width="2"/>
+      <text x="250" y="112" text-anchor="middle" fill="#a51d1d" font-weight="700">TDD</text>
+      <text x="250" y="132" text-anchor="middle" fill="#a51d1d" font-size="12">test first + ciclo + refatoração</text>
+    </svg>
+    <p class="legend">Todo TDD está dentro de test-first; nem todo test-first é TDD. (O que "a mais" o TDD tem — ciclo, leis, refatoração — vem nos próximos módulos.)</p>
+  </div></div>
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>Test-first: teste antes do código; entender/projetar antes de implementar; ajuda a definir a interface.</li>
+      <li>TDD = "código limpo que funciona" (Ron Jeffries).</li>
+      <li>TDD é test-first, mas test-first não é necessariamente TDD.</li>
+    </ul>
+    <details class="qq"><summary>❓ "Todo test-first é TDD." Certo ou errado?</summary><div class="in"><b>Errado.</b> O contrário é que vale: todo TDD é test-first.</div></details>
+    <details class="qq"><summary>❓ Qual o benefício "implícito" do test-first?</summary><div class="in">Ajuda a definir a <b>interface</b> do código que será testado.</div></details>
+  </div>
+  <div class="review"><h3>🔁 Revisão do Assunto 1</h3>Testamos por qualidade, documentação viva, refatoração segura e menos bugs. Bons testes de unidade são F.I.R.S.T; o <b>T (Timely)</b> leva ao test-first, e o TDD é um jeito específico de fazer test-first.</div>
+  <label class="donebox"><input type="checkbox" data-done="m3"> Concluí o módulo 3</label>
+</section>
+
+<!-- M4 -->
+<section class="mod" id="m4">
+  <span class="badge" style="background:var(--warn-soft);color:var(--warn)">Assunto 2 · TDD · Módulo 4 · ⭐ MUITO COBRADO</span> <span class="slides">slides 5–6</span>
+  <h2>O ciclo Vermelho-Verde-Refatore 🔴🟢🔄</h2>
+  <svg class="map" viewBox="0 0 600 330" role="img" aria-label="Ciclo red green refactor">
+    <defs><marker id="ah2" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b95ad"/></marker></defs>
+    <circle cx="150" cy="90" r="70" fill="#fff0f0" stroke="#c92a2a" stroke-width="3"/><text x="150" y="85" text-anchor="middle" fill="#a51d1d" font-weight="700">🔴 Vermelho</text><text x="150" y="105" text-anchor="middle" fill="#a51d1d" font-size="12">teste que falha</text>
+    <circle cx="450" cy="90" r="70" fill="#e9f7ec" stroke="#2b8a3e" stroke-width="3"/><text x="450" y="85" text-anchor="middle" fill="#1f6b30" font-weight="700">🟢 Verde</text><text x="450" y="105" text-anchor="middle" fill="#1f6b30" font-size="12">mínimo p/ passar</text>
+    <circle cx="300" cy="225" r="70" fill="#e8edff" stroke="#3b5bdb" stroke-width="3"/><text x="300" y="220" text-anchor="middle" fill="#2a3f9e" font-weight="700">🔄 Refatore</text><text x="300" y="240" text-anchor="middle" fill="#2a3f9e" font-size="12">limpa, teste verde</text>
+    <path d="M225,70 Q300,30 375,70" fill="none" stroke="#8b95ad" stroke-width="2" marker-end="url(#ah2)"/>
+    <path d="M440,165 Q420,210 375,220" fill="none" stroke="#8b95ad" stroke-width="2" marker-end="url(#ah2)"/>
+    <path d="M225,220 Q180,210 160,165" fill="none" stroke="#8b95ad" stroke-width="2" marker-end="url(#ah2)"/>
+    <text x="300" y="320" text-anchor="middle" fill="#8b95ad" font-size="12">Write a failing test → Make the test pass → Refactor → (repete)</text>
+  </svg>
+  <div class="tabs" data-tabs="rg">
+    <button class="btn on" data-t="0">🔴 Vermelho</button>
+    <button class="btn" data-t="1">🟢 Verde</button>
+    <button class="btn" data-t="2">🔄 Refatore</button>
+  </div>
+  <div class="tabpane on" data-p="rg-0">
+    <p><b>Escreva um teste que falha.</b></p>
+    <ul>
+      <li>Pense na <b>menor parte</b> da funcionalidade que você precisa.</li>
+      <li>Escreva um teste que invoque um código <b>que ainda não existe</b>.</li>
+      <li>Execute e <b>veja ele falhar</b> (erro de compilação ou falha na asserção).</li>
+    </ul>
+    <div class="co why"><b class="t">🤔 Por que ver falhar?</b><p>Isso <b>garante que o teste está funcionando corretamente</b>. Um teste que nunca falhou pode estar passando "de graça" (testando nada).</p></div>
+  </div>
+  <div class="tabpane" data-p="rg-1">
+    <p><b>Escreva o mínimo de código para o teste passar.</b></p>
+    <ul>
+      <li>O objetivo aqui é a <b>velocidade</b>: o código <b>mais simples possível</b> que faça o teste passar.</li>
+      <li><b>Não</b> se preocupe com elegância, otimização ou estrutura perfeita <b>ainda</b>.</li>
+    </ul>
+    <div class="co trap"><b class="t">⚠️ Pegadinha</b><p>No verde, código "feio" é <b>permitido</b>. Arrumar é trabalho do passo seguinte.</p></div>
+  </div>
+  <div class="tabpane" data-p="rg-2">
+    <p><b>Limpe o código, mantendo o teste verde.</b></p>
+    <ul>
+      <li>Melhore a estrutura: <b>remova duplicação</b>, <b>melhore nomes</b> de variáveis, <b>otimize a lógica</b>.</li>
+      <li><b>Execute os testes novamente</b> para garantir que nada quebrou.</li>
+      <li>Volte ao passo 1 para a <b>próxima pequena funcionalidade</b>.</li>
+    </ul>
+  </div>
+  <div class="co ex"><b class="t">✍️ Comparação</b><p>Escrever uma redação: 🔴 definir a pergunta que o texto deve responder · 🟢 escrever um rascunho que responde, mesmo bagunçado · 🔄 revisar o texto sem mudar a resposta.</p></div>
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>🔴 teste que falha (menor parte; código inexistente; ver falhar garante que o teste funciona).</li>
+      <li>🟢 mínimo código, velocidade, sem elegância.</li>
+      <li>🔄 melhorar estrutura mantendo verde; rodar de novo; voltar ao 1.</li>
+    </ul>
+    <details class="qq"><summary>❓ Em qual fase removemos duplicação?</summary><div class="in">🔄 <b>Refatore</b>.</div></details>
+    <details class="qq"><summary>❓ Em qual fase o objetivo é velocidade?</summary><div class="in">🟢 <b>Verde</b>.</div></details>
+  </div>
+  <label class="donebox"><input type="checkbox" data-done="m4"> Concluí o módulo 4</label>
+</section>
+
+<!-- M5 -->
+<section class="mod" id="m5">
+  <span class="badge" style="background:var(--warn-soft);color:var(--warn)">Assunto 2 · TDD · Módulo 5</span> <span class="slides">slides 7–8</span>
+  <h2>As 3 Leis do TDD e os 8 Estágios</h2>
+  <h3>⚖️ Três Leis de TDD</h3>
+  <div class="grid">
+    <div class="card warn"><h4>1ª Lei</h4>Você <b>não deve escrever qualquer implementação funcional</b> antes de ter escrito <b>um teste que falhe</b>.</div>
+    <div class="card warn"><h4>2ª Lei</h4>Você <b>não deve escrever mais que um teste unitário</b> para demonstrar uma falha.</div>
+    <div class="card warn"><h4>3ª Lei</h4>Você <b>não deve escrever mais do que o necessário</b> para passar por um teste que está falhando.</div>
+  </div>
+  <div class="co mem"><b class="t">🧠 Resumindo as leis</b><p>1ª: <b>teste antes</b>. 2ª: <b>um teste de cada vez</b>. 3ª: <b>só o necessário</b> para passar.</p></div>
+  <h3>🪜 8 Estágios de TDD</h3>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>Estágio</th><th>Fase do ciclo*</th></tr>
+    <tr><td>1</td><td>Escreva um teste simples</td><td class="mockc">🔴</td></tr>
+    <tr><td>2</td><td>Compile. Não há implementação, então <b>falhará</b></td><td class="mockc">🔴</td></tr>
+    <tr><td>3</td><td>Implemente <b>apenas</b> o código necessário para fazer o teste <b>compilar</b></td><td class="mockc">🔴</td></tr>
+    <tr><td>4</td><td>Execute o teste e veja que ele vai <b>falhar</b></td><td class="mockc">🔴</td></tr>
+    <tr><td>5</td><td>Implemente <b>apenas</b> o código necessário para fazer o teste <b>passar</b></td><td style="background:var(--ok-soft)">🟢</td></tr>
+    <tr><td>6</td><td>Execute e veja o teste <b>passar</b></td><td style="background:var(--ok-soft)">🟢</td></tr>
+    <tr><td>7</td><td><b>Refatore</b> o código para torná-lo mais claro</td><td style="background:var(--brand-soft)">🔄</td></tr>
+    <tr><td>8</td><td><b>Repita</b> a partir do estágio 1</td><td>↺</td></tr>
+  </table></div>
+  <p class="legend">* A coluna "fase do ciclo" é uma associação didática minha; o PDF lista os estágios sem fazer essa ligação.</p>
+  <div class="co trap"><b class="t">⚠️ Detalhe fácil de errar</b><p>Há <b>duas falhas</b> nos estágios: a de <b>compilação</b> (estágio 2) e a de <b>execução/asserção</b> (estágio 4). O estágio 3 só faz <b>compilar</b>, não passar.</p></div>
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>3 leis: teste que falha antes · no máximo um teste para demonstrar falha · só o necessário para passar.</li>
+      <li>8 estágios na ordem; compilar (3) ≠ passar (5).</li>
+    </ul>
+    <details class="qq"><summary>❓ Qual estágio é "implemente apenas o necessário para compilar"?</summary><div class="in">Estágio <b>3</b>.</div></details>
+    <details class="qq"><summary>❓ Escrever 5 testes falhando de uma vez antes de implementar viola qual lei?</summary><div class="in">A <b>2ª lei</b> (não escrever mais que um teste unitário para demonstrar uma falha).</div></details>
+  </div>
+  <label class="donebox"><input type="checkbox" data-done="m5"> Concluí o módulo 5</label>
+</section>
+
+<!-- M6 -->
+<section class="mod" id="m6">
+  <span class="badge" style="background:var(--warn-soft);color:var(--warn)">Assunto 2 · TDD · Módulo 6</span> <span class="slides">slides 9–13</span>
+  <h2>Exemplo prático de TDD: Calculadora Simples (Jest)</h2>
+  <p><b>Objetivo:</b> eu quero que <code>somar(2, 3)</code> retorne <b>5</b>.</p>
+  <div class="tabs" data-tabs="cal">
+    <button class="btn on" data-t="0">🔴 1. Vermelho</button>
+    <button class="btn" data-t="1">🟢 2. Verde</button>
+    <button class="btn" data-t="2">🔄 3. Refatore</button>
+  </div>
+  <div class="tabpane on" data-p="cal-0">
+    <p>Arquivo: <code>calculadora.test.js</code></p>
+<pre class="code"><span class="c">// Importamos a função, que ainda não existe!</span>
+<span class="k">const</span> { somar } = require(<span class="s">'./calculadora'</span>);
+
+describe(<span class="s">'Calculadora'</span>, () =&gt; {
+  test(<span class="s">'deve somar dois números corretamente'</span>, () =&gt; {
+    <span class="c">// A função 'somar' vai falhar no require ou na execução!</span>
+<span class="bad">    expect(somar(2, 3)).toBe(5);</span>
+  });
+});
+
+<span class="c">// Resultado da execução do Jest: Falha! (Erro: 'somar' não está definido no módulo)</span></pre>
+    <div class="co why"><b class="t">🖥️ O print do terminal (slide 10)</b><p>O Jest mostra <b>FAIL</b>, "Test suite failed to run" e <b>Cannot find module './calculadora'</b> — o arquivo nem existe ainda. Exatamente o "vermelho" esperado.</p></div>
+  </div>
+  <div class="tabpane" data-p="cal-1">
+    <p>Escrevo o <b>mínimo</b> de código no arquivo <code>calculadora.js</code> para o teste passar:</p>
+<pre class="code"><span class="k">const</span> somar = (a, b) =&gt; {
+<span class="good">  <span class="k">return</span> a + b; <span class="c">// O código mais simples possível</span></span>
+};
+
+module.exports = { somar };
+
+<span class="c">// Resultado da execução do Jest: Passa! (Green)</span></pre>
+    <div class="co why"><b class="t">🖥️ O print do terminal (slide 12)</b><p><b>PASS</b> tdd/calculadora.test.js · ✓ deve somar dois números corretamente (3 ms) · Test Suites: 1 passed · Tests: 1 passed.</p></div>
+  </div>
+  <div class="tabpane" data-p="cal-2">
+    <p>Neste caso simples, <b>o código já está limpo</b>. Podemos <b>adicionar mais testes</b> (subtrair, multiplicar) e, se o código ficar complexo, <b>refatorá-lo com segurança</b>.</p>
+    <div class="co trap"><b class="t">⚠️ Pegadinha</b><p>Refatorar <b>não é obrigatório mudar código</b> a cada ciclo: se já está limpo, segue para o próximo teste.</p></div>
+  </div>
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>🔴 <code>expect(somar(2, 3)).toBe(5)</code> falha porque <code>calculadora</code> não existe.</li>
+      <li>🟢 <code>return a + b</code> — o mais simples possível — e exporta com <code>module.exports</code>.</li>
+      <li>🔄 código já limpo; próximo passo: mais testes (subtrair, multiplicar).</li>
+    </ul>
+    <details class="qq"><summary>❓ Qual o nome dos dois arquivos do exemplo?</summary><div class="in"><code>calculadora.test.js</code> (teste) e <code>calculadora.js</code> (implementação).</div></details>
+    <details class="qq"><summary>❓ Por que o teste falha na fase vermelha?</summary><div class="in">Porque a função/módulo <code>somar</code> ainda não existe (erro no require/execução).</div></details>
+  </div>
+  <label class="donebox"><input type="checkbox" data-done="m6"> Concluí o módulo 6</label>
+</section>
+
+<!-- M7 -->
+<section class="mod" id="m7">
+  <span class="badge" style="background:var(--warn-soft);color:var(--warn)">Assunto 2 · TDD · Módulo 7</span> <span class="slides">slides 14–15</span>
+  <h2>Passos de Bebê (Baby Steps)</h2>
+  <div class="co ex"><b class="t">👶 A imagem do slide</b><p>Um bebê subindo uma escada degrau por degrau: ninguém pula 5 degraus de uma vez.</p></div>
+  <div class="grid">
+    <div class="card"><h4>1️⃣ Um de cada vez</h4>Preocupar-se com <b>um caso de teste de cada vez</b> e <b>um método de cada vez</b>. Quando um ciclo termina, <b>tudo está bem compreendido</b>.</div>
+    <div class="card"><h4>💪 Confiança</h4>Baby steps dão <b>confiança</b> para escrever determinados códigos.</div>
+    <div class="card"><h4>🏎️ Pode acelerar</h4>Se estiver <b>seguro o bastante</b>, pode acelerar. <b>Se der errado, volte atrás e desacelere.</b></div>
+  </div>
+  <div class="co trap"><b class="t">⚠️ Pegadinha</b><p>Baby steps <b>não proíbem</b> passos maiores: o PDF diz que você <b>pode acelerar</b> quando está seguro — e desacelerar se der errado.</p></div>
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul><li>Um teste e um método de cada vez · dá confiança · pode acelerar se seguro, desacelerar se der errado.</li></ul>
+    <details class="qq"><summary>❓ É proibido acelerar no TDD?</summary><div class="in">Não. Se estiver seguro, pode acelerar; se der errado, volta e desacelera.</div></details>
+  </div>
+  <div class="review"><h3>🔁 Revisão do Assunto 2 (TDD)</h3>Ciclo 🔴→🟢→🔄. 3 leis (teste antes · um teste de cada vez · só o necessário). 8 estágios (compila e falha, compila, falha, passa, refatora, repete). Exemplo <code>somar(2,3)=5</code>. Baby steps.</div>
+  <label class="donebox"><input type="checkbox" data-done="m7"> Concluí o módulo 7</label>
+</section>
+
+<!-- M8 -->
+<section class="mod" id="m8">
+  <span class="badge" style="background:var(--ok-soft);color:var(--ok)">Assunto 3 · BDD · Módulo 8</span> <span class="slides">slide 16</span>
+  <h2>BDD: do teste ao comportamento</h2>
+  <p>O <b>BDD (Desenvolvimento Orientado ao Comportamento)</b> é uma <b>evolução do TDD</b>. Não se concentra apenas nos testes, mas no <b>comportamento do sistema sob a perspectiva do usuário</b>.</p>
+  <div class="grid">
+    <div class="card" style="border-top:4px solid var(--ok)"><div class="ico">🌉</div><h4>Colaboração</h4><b>Ponte de comunicação</b> entre <b>desenvolvedores</b>, <b>testadores (QA)</b> e <b>stakeholders de negócio</b> (analistas, donos de produto).</div>
+    <div class="card" style="border-top:4px solid var(--ok)"><div class="ico">🗣️</div><h4>Linguagem Ubíqua</h4>Linguagem <b>simples e estruturada</b> que <b>todos podem entender</b>, <b>eliminando a ambiguidade</b>.</div>
+  </div>
+  <svg class="map" viewBox="0 0 520 260" role="img" aria-label="Diagrama de Venn do Cucumber">
+    <circle cx="260" cy="95" r="80" fill="#fff59d" fill-opacity=".7" stroke="#b07d00"/>
+    <circle cx="200" cy="170" r="80" fill="#80deea" fill-opacity=".6" stroke="#0b7fbf"/>
+    <circle cx="320" cy="170" r="80" fill="#f48fb1" fill-opacity=".6" stroke="#c2185b"/>
+    <text x="260" y="45" text-anchor="middle" font-weight="700" font-size="13" fill="#5a4300">Automated Tests</text>
+    <text x="150" y="215" text-anchor="middle" font-weight="700" font-size="13" fill="#0b4f6f">Executable</text>
+    <text x="150" y="231" text-anchor="middle" font-weight="700" font-size="13" fill="#0b4f6f">Specifications</text>
+    <text x="370" y="215" text-anchor="middle" font-weight="700" font-size="13" fill="#7a0f3d">Living</text>
+    <text x="370" y="231" text-anchor="middle" font-weight="700" font-size="13" fill="#7a0f3d">Documentation</text>
+    <text x="260" y="148" text-anchor="middle" font-size="26">🥒</text>
+  </svg>
+  <p class="legend">Redesenho da figura do slide 16: no centro, o logo do Cucumber, na interseção de <b>Testes Automatizados</b>, <b>Especificações Executáveis</b> e <b>Documentação Viva</b>. O PDF não comenta a figura.</p>
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>BDD = <b>evolução do TDD</b>, foco no <b>comportamento</b> sob a perspectiva do <b>usuário</b>.</li>
+      <li>Por quê: <b>Colaboração</b> (devs, QA, negócio) e <b>Linguagem Ubíqua</b> (sem ambiguidade).</li>
+    </ul>
+    <details class="qq"><summary>❓ Quem participa do BDD?</summary><div class="in">Desenvolvedores, testadores (QA) e stakeholders de negócio (analistas, donos de produto).</div></details>
+  </div>
+  <label class="donebox"><input type="checkbox" data-done="m8"> Concluí o módulo 8</label>
+</section>
+
+<!-- M9 -->
+<section class="mod" id="m9">
+  <span class="badge" style="background:var(--ok-soft);color:var(--ok)">Assunto 3 · BDD · Módulo 9 · ⭐ MUITO COBRADO</span> <span class="slides">slide 17</span>
+  <h2>A estrutura Gherkin (Given-When-Then)</h2>
+  <p>O BDD usa uma sintaxe de <b>linguagem natural</b> chamada <b>Gherkin</b> para descrever os cenários de comportamento.</p>
+  <div class="flow">
+    <div class="node" style="border-color:var(--stub)"><b>Dado (Given)</b><small>o <b>contexto inicial</b> ou o <b>estado</b> do sistema</small></div><div class="arr">→</div>
+    <div class="node" style="border-color:var(--mock)"><b>Quando (When)</b><small>a <b>ação</b> que o usuário ou o sistema realiza</small></div><div class="arr">→</div>
+    <div class="node" style="border-color:var(--ok)"><b>Então (Then)</b><small>o <b>resultado esperado</b> ou a <b>mudança de estado</b></small></div>
+  </div>
+  <div class="co ex"><b class="t">☕ Comparação</b><p><b>Dado</b> que a máquina de café está ligada e tem água · <b>Quando</b> aperto o botão "expresso" · <b>Então</b> sai um café expresso.</p></div>
+  <div class="co mem"><b class="t">🧠 Ligação com o que você já sabe</b><p>Dado → Quando → Então lembra o <b>Arrange → Act → Assert</b> dos testes de unidade (associação didática; o PDF não faz essa comparação).</p></div>
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul><li>Gherkin = linguagem natural do BDD. Dado = contexto/estado · Quando = ação · Então = resultado/mudança de estado.</li></ul>
+    <details class="qq"><summary>❓ "E clico no botão Entrar" é Dado, Quando ou Então?</summary><div class="in"><b>Quando</b> — é uma ação do usuário.</div></details>
+    <details class="qq"><summary>❓ "Então devo ver a mensagem Olá Maria!" descreve o quê?</summary><div class="in">O <b>resultado esperado</b>.</div></details>
+  </div>
+  <label class="donebox"><input type="checkbox" data-done="m9"> Concluí o módulo 9</label>
+</section>
+
+<!-- M10 -->
+<section class="mod" id="m10">
+  <span class="badge" style="background:var(--ok-soft);color:var(--ok)">Assunto 3 · BDD · Módulo 10</span> <span class="slides">slides 18–21</span>
+  <h2>Exemplo prático de BDD: Login no Sistema (Cucumber.js)</h2>
+  <div class="flow">
+    <div class="node" style="border-color:var(--ok)"><b>1. login.feature</b><small>especificação em Gherkin</small></div><div class="arr">→</div>
+    <div class="node"><b>2. login.steps.js</b><small>step definitions</small></div><div class="arr">→</div>
+    <div class="node"><b>loginService.js</b><small>a lógica real</small></div><div class="arr">→</div>
+    <div class="node" style="border-color:var(--ok)"><b>cucumber-js</b><small>executa e reporta</small></div>
+  </div>
+  <div class="tabs" data-tabs="bd">
+    <button class="btn on" data-t="0">1. Feature (Gherkin)</button>
+    <button class="btn" data-t="1">2. Step Definitions</button>
+    <button class="btn" data-t="2">LoginService</button>
+    <button class="btn" data-t="3">Execução</button>
+  </div>
+  <div class="tabpane on" data-p="bd-0">
+<pre class="code"><span class="k">Funcionalidade:</span> Login no Sistema
+  Como um usuário registrado
+  Eu quero me logar no sistema
+  Para acessar minhas funcionalidades
+
+  <span class="k">Cenário:</span> Login bem-sucedido com credenciais válidas
+<span class="hl">    <span class="k">Dado</span> que estou na página de login</span>
+<span class="hl">    <span class="k">E</span> que o usuário <span class="s">"maria@exemplo.com"</span> está registrado com a senha <span class="s">"123456"</span></span>
+<span class="bad">    <span class="k">Quando</span> eu preencho o campo de email com <span class="s">"maria@exemplo.com"</span></span>
+<span class="bad">    <span class="k">E</span> preencho o campo de senha com <span class="s">"123456"</span></span>
+<span class="bad">    <span class="k">E</span> clico no botão <span class="s">"Entrar"</span></span>
+<span class="good">    <span class="k">Então</span> eu devo ser redirecionado para a página inicial</span>
+<span class="good">    <span class="k">E</span> eu devo ver a mensagem de boas-vindas <span class="s">"Olá Maria!"</span></span></pre>
+    <p class="legend">🟨 Dado (contexto) · 🟥 Quando (ações) · 🟩 Então (resultados). O <b>E</b> continua o tipo do passo anterior.</p>
+    <div class="co why"><b class="t">🔍 Lendo a feature</b><p>O cabeçalho (Como um… / Eu quero… / Para…) diz <b>quem</b> quer, <b>o quê</b> e <b>para quê</b>. Depois vem o <b>Cenário</b> com 7 passos. Qualquer pessoa — inclusive o PO — consegue ler e validar.</p></div>
+  </div>
+  <div class="tabpane" data-p="bd-1">
+    <p>O <b>Cucumber.js executa o Gherkin mapeando cada linha para uma função</b> no seu código.</p>
+<pre class="code"><span class="k">const</span> assert = require(<span class="s">'assert'</span>);
+<span class="c">// Importa as funções do Cucumber</span>
+<span class="k">const</span> { Given, When, Then } = require(<span class="s">'@cucumber/cucumber'</span>);
+<span class="c">// Importa o serviço que implementa a lógica</span>
+<span class="k">const</span> { LoginService } = require(<span class="s">'../../src/loginService'</span>);
+
+<span class="c">// Variáveis de escopo para compartilhar dados entre os passos de um cenário</span>
+<span class="k">let</span> loginService;
+<span class="k">let</span> resultadoLogin;
+<span class="c">// Variáveis para simular o estado da tela</span>
+<span class="k">let</span> paginaAtual = <span class="s">'login'</span>;
+
+<span class="c">// --- GIVENS (DADOS) ---</span>
+<span class="hl">Given(<span class="s">'que estou na página de login'</span>, <span class="k">function</span> () {</span>
+  loginService = <span class="k">new</span> LoginService();
+  paginaAtual = <span class="s">'login'</span>;
+});
+<span class="hl">Given(<span class="s">'que o usuário {string} está registrado com a senha {string}'</span>, <span class="k">function</span> (email, senha) {</span>
+  loginService.adicionarUsuario(email, senha);
+});
+
+<span class="c">// --- WHENS (QUANDOS) ---</span>
+<span class="bad">When(<span class="s">'eu preencho o campo de email com {string}'</span>, <span class="k">function</span> (email) {</span>
+  <span class="c">// Salvamos o email no 'this' (contexto do cenário)</span>
+  <span class="k">this</span>.email = email;
+});
+<span class="bad">When(<span class="s">'preencho o campo de senha com {string}'</span>, <span class="k">function</span> (senha) {</span>
+  <span class="k">this</span>.senha = senha;
+});
+<span class="bad">When(<span class="s">'clico no botão {string}'</span>, <span class="k">function</span> (botao) {</span>
+  <span class="c">// Executa a lógica de login usando os dados salvos no contexto</span>
+  resultadoLogin = loginService.entrar(<span class="k">this</span>.email, <span class="k">this</span>.senha);
+  <span class="k">if</span> (resultadoLogin.success) {
+    paginaAtual = <span class="s">'inicial'</span>; <span class="c">// Simula o redirecionamento</span>
+  }
+});
+
+<span class="c">// --- THENS (ENTÃOS) ---</span>
+<span class="good">Then(<span class="s">'eu devo ser redirecionado para a página inicial'</span>, <span class="k">function</span> () {</span>
+  assert.strictEqual(paginaAtual, <span class="s">'inicial'</span>, <span class="s">'Não foi redirecionado para a página inicial.'</span>);
+});
+<span class="good">Then(<span class="s">'eu devo ver a mensagem de boas-vindas {string}'</span>, <span class="k">function</span> (mensagem) {</span>
+  assert.strictEqual(resultadoLogin.message, mensagem, <span class="s">'Mensagem de boas-vindas incorreta.'</span>);
+});
+<span class="good">Then(<span class="s">'eu devo permanecer na página de login'</span>, <span class="k">function</span> () {</span>
+  assert.strictEqual(paginaAtual, <span class="s">'login'</span>, <span class="s">'Deveria ter permanecido na página de login.'</span>);
+});
+<span class="good">Then(<span class="s">'eu devo ver a mensagem de erro {string}'</span>, <span class="k">function</span> (mensagem) {</span>
+  assert.strictEqual(resultadoLogin.message, mensagem, <span class="s">'Mensagem de erro incorreta.'</span>);
+  assert.strictEqual(resultadoLogin.success, <span class="k">false</span>, <span class="s">'Login não deveria ter sido bem-sucedido.'</span>);
+});</pre>
+    <div class="grid">
+      <div class="card"><h4><code>{string}</code></h4>Captura o texto entre aspas da feature e passa como <b>parâmetro</b> da função (ex.: <code>"maria@exemplo.com"</code> → <code>email</code>).</div>
+      <div class="card"><h4><code>this</code></h4><b>Contexto do cenário</b>: guarda dados entre passos (email, senha).</div>
+      <div class="card"><h4><code>assert.strictEqual</code></h4>As verificações ficam nos <b>Then</b>.</div>
+    </div>
+    <div class="co trap"><b class="t">⚠️ Repare</b><p>A frase do <code>Given/When/Then</code> no código precisa <b>bater com o texto da feature</b> (sem a palavra-chave "Dado/Quando/Então/E"). O "E" da feature é mapeado para o tipo do passo anterior (ex.: "E preencho o campo de senha…" vira um <code>When</code>).</p></div>
+  </div>
+  <div class="tabpane" data-p="bd-2">
+<pre class="code"><span class="k">class</span> LoginService {
+  <span class="k">constructor</span>() {
+    <span class="c">// Simulação de um "banco de dados" de usuários</span>
+    <span class="k">this</span>.usuarios = {};
+  }
+  adicionarUsuario(email, senha) {
+    <span class="c">// Apenas para fins de teste</span>
+<span class="hl">    <span class="k">this</span>.usuarios[email] = { email, senha, nome: email.split(<span class="s">'@'</span>)[0].charAt(0).toUpperCase() + email.split(<span class="s">'@'</span>)[0].slice(1) };</span>
+  }
+  entrar(email, senha) {
+    <span class="k">const</span> usuario = <span class="k">this</span>.usuarios[email];
+    <span class="k">if</span> (!usuario) {
+      <span class="k">return</span> { success: <span class="k">false</span>, message: <span class="s">"Email ou senha inválidos."</span> };
+    }
+    <span class="k">if</span> (usuario.senha === senha) {
+<span class="good">      <span class="k">return</span> { success: <span class="k">true</span>, message: <span class="s">`Olá ${usuario.nome}!`</span> };</span>
+    } <span class="k">else</span> {
+      <span class="k">return</span> { success: <span class="k">false</span>, message: <span class="s">"Email ou senha inválidos."</span> };
+    }
+  }
+}
+module.exports = { LoginService };</pre>
+    <div class="co why"><b class="t">🔍 De onde vem "Olá Maria!"?</b><p><code>"maria@exemplo.com"</code> → parte antes do @ = <code>"maria"</code> → primeira letra maiúscula + resto = <code>"Maria"</code> → mensagem <code>`Olá Maria!`</code>.</p></div>
+    <div class="tbl"><table>
+      <tr><th>Situação</th><th>success</th><th>message</th></tr>
+      <tr><td>Usuário não existe</td><td>false</td><td>"Email ou senha inválidos."</td></tr>
+      <tr><td>Senha correta</td><td>true</td><td>"Olá {nome}!"</td></tr>
+      <tr><td>Senha errada</td><td>false</td><td>"Email ou senha inválidos."</td></tr>
+    </table></div>
+  </div>
+  <div class="tabpane" data-p="bd-3">
+<pre class="code">&gt; tdd-e-bdd@1.0.0 test:bdd
+&gt; cucumber-js
+
+..............
+
+<span class="good">2 scenarios (2 passed)</span>
+<span class="good">14 steps (14 passed)</span>
+0m00.031s (executing steps: 0m00.003s)</pre>
+    <div class="co trap"><b class="t">⚠️ Detalhe que a prova pode explorar</b><p>A execução mostra <b>2 cenários e 14 passos</b>, mas o slide da feature só mostra <b>1 cenário (7 passos)</b>. Os steps "devo <b>permanecer na página de login</b>" e "devo ver a <b>mensagem de erro</b>" indicam que existe um <b>2º cenário de falha</b> (login inválido) que o PDF não mostra. <span class="legend">(Dedução minha; o texto desse cenário não aparece no PDF.)</span></p></div>
+  </div>
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>Arquivos: <code>login.feature</code> (Gherkin) e <code>login.steps.js</code> (step definitions).</li>
+      <li>Cucumber.js mapeia cada linha do Gherkin para uma função (<code>Given/When/Then</code>).</li>
+      <li><code>{string}</code> vira parâmetro; <code>this</code> guarda dados entre passos; asserts nos Then.</li>
+      <li>Resultado: 2 cenários, 14 passos, todos passaram.</li>
+    </ul>
+    <details class="qq"><summary>❓ Em qual passo a lógica de login é realmente executada?</summary><div class="in">No <code>When('clico no botão {string}')</code>, que chama <code>loginService.entrar(this.email, this.senha)</code>.</div></details>
+    <details class="qq"><summary>❓ Como o código "simula o redirecionamento"?</summary><div class="in">Mudando <code>paginaAtual</code> para <code>'inicial'</code> quando <code>resultadoLogin.success</code> é verdadeiro.</div></details>
+  </div>
+  <div class="review"><h3>🔁 Revisão do Assunto 3 (BDD)</h3>BDD = evolução do TDD, foco no comportamento do usuário, colaboração e linguagem ubíqua. Gherkin: Dado (contexto) → Quando (ação) → Então (resultado). Cucumber.js liga a feature às step definitions.</div>
+  <label class="donebox"><input type="checkbox" data-done="m10"> Concluí o módulo 10</label>
+</section>
+
+<!-- M11 -->
+<section class="mod" id="m11">
+  <span class="badge">Assunto 4 · Módulo 11 · ⭐ TABELA MUITO COBRADA</span> <span class="slides">slides 22–23</span>
+  <h2>TDD × BDD: qual usar? + Desafio</h2>
+  <div class="tbl"><table>
+    <tr><th>Característica</th><th style="background:var(--warn-soft)">🔴 TDD (Test-Driven Development)</th><th style="background:var(--ok-soft)">🥒 BDD (Behavior-Driven Development)</th></tr>
+    <tr><td><b>Foco principal</b></td><td>Testes Unitários e <b>Design de Código</b></td><td><b>Comportamento do Usuário</b> e <b>Colaboração</b></td></tr>
+    <tr><td><b>Público</b></td><td><b>Desenvolvedores</b></td><td><b>Toda a equipe</b> (Devs, QA, Negócio)</td></tr>
+    <tr><td><b>Nível</b></td><td><b>Baixo nível</b> (Unidades/Classes)</td><td><b>Alto nível</b> (Funcionalidades/End-to-End)</td></tr>
+    <tr><td><b>Ferramentas Node.js</b></td><td><b>Jest, Mocha, Chai, Node:test</b></td><td><b>Cucumber.js, Gauge, CodeceptJS</b></td></tr>
+    <tr><td><b>Pergunta-chave</b></td><td>O que o <b>código</b> precisa fazer?</td><td>O que o <b>usuário</b> precisa fazer?</td></tr>
+  </table></div>
+  <div class="co mem"><b class="t">🧠 Truque</b><p><b>T</b>DD → <b>T</b>écnico (código, devs, baixo nível). <b>B</b>DD → <b>B</b>usiness / comportamento (usuário, equipe toda, alto nível).</p></div>
+  <h3>🚀 Desafio e Inspiração</h3>
+  <div class="co why"><b class="t">Mensagem central</b><p>Adoção de TDD/BDD <b>não é apenas sobre testes</b>; é sobre <b>disciplina, design e comunicação</b>.</p></div>
+  <div class="grid">
+    <div class="card"><div class="ico">🌱</div><h4>Comecem Pequeno</h4>Escolham uma <b>nova feature</b> e usem o ciclo 🔴🟢🔄.</div>
+    <div class="card"><div class="ico">📣</div><h4>Sejam Defensores</h4>Levem a especificação <b>Gherkin</b> à <b>reunião de refinamento</b> e peçam ao <b>Product Owner (PO)</b> para validar o comportamento <b>antes de codar</b> — isso força o alinhamento antes de gastar tempo com código errado.</div>
+    <div class="card"><div class="ico">🔄</div><h4>Viciem-se na Refatoração</h4>Melhorem o design <b>sem medo</b>: os testes (unitários, TDD) e as especificações (de comportamento, BDD) estão lá para proteger.</div>
+  </div>
+  <div class="need">
+    <h3>✅ Eu preciso saber isso</h3>
+    <ul>
+      <li>Tabela inteira (foco, público, nível, ferramentas, pergunta-chave).</li>
+      <li>Desafio: disciplina, design e comunicação; comecem pequeno; Gherkin validado pelo PO; refatorar sem medo.</li>
+    </ul>
+    <details class="qq"><summary>❓ Gauge e CodeceptJS são ferramentas de TDD ou BDD?</summary><div class="in"><b>BDD</b>.</div></details>
+    <details class="qq"><summary>❓ "O que o usuário precisa fazer?" é a pergunta-chave de qual?</summary><div class="in"><b>BDD</b>.</div></details>
+  </div>
+  <label class="donebox"><input type="checkbox" data-done="m11"> Concluí o módulo 11</label>
+</section>
+
+<section class="mod" id="rev">
+  <span class="badge">Reta final</span>
+  <h2>📚 Revisão geral de todo o PDF</h2>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>Tema</th><th>Em 1 frase</th></tr>
+    <tr><td>1</td><td>Por que testar</td><td>Qualidade, documentação viva, refatoração segura, menos bugs em produção.</td></tr>
+    <tr><td>2</td><td>F.I.R.S.T</td><td>Fast, Isolated, Repeatable, Self-verifying, Timely (escrito antes).</td></tr>
+    <tr><td>3</td><td>Test First</td><td>Teste antes do código; ajuda a especificar e definir a interface.</td></tr>
+    <tr><td>4</td><td>TDD</td><td>"Código limpo que funciona" (Ron Jeffries); é test-first, mas não o contrário.</td></tr>
+    <tr><td>5</td><td>Ciclo</td><td>🔴 teste que falha → 🟢 mínimo para passar → 🔄 refatora mantendo verde.</td></tr>
+    <tr><td>6</td><td>3 Leis</td><td>Teste falhando antes · um teste por falha · só o necessário para passar.</td></tr>
+    <tr><td>7</td><td>8 Estágios</td><td>Teste → compila/falha → compila → falha → passa → vê passar → refatora → repete.</td></tr>
+    <tr><td>8</td><td>Calculadora</td><td>somar(2,3)=5: falha (módulo não existe) → return a + b → já limpo.</td></tr>
+    <tr><td>9</td><td>Baby steps</td><td>Um teste/método de cada vez; acelera se seguro, desacelera se errar.</td></tr>
+    <tr><td>10</td><td>BDD</td><td>Evolução do TDD; comportamento do usuário; colaboração; linguagem ubíqua.</td></tr>
+    <tr><td>11</td><td>Gherkin</td><td>Dado (contexto) · Quando (ação) · Então (resultado).</td></tr>
+    <tr><td>12</td><td>Login</td><td>login.feature + login.steps.js + LoginService; Cucumber: 2 cenários, 14 passos.</td></tr>
+    <tr><td>13</td><td>TDD × BDD</td><td>Código/devs/baixo nível × usuário/equipe/alto nível.</td></tr>
+  </table></div>
+</section>
+
+<section class="mod" id="decore">
+  <span class="badge" style="background:var(--mem-soft);color:var(--mem)">Memorização</span>
+  <h2>🧠 Decore isto</h2>
+  <div class="grid">
+    <div class="card"><h4>4 motivos</h4>Qualidade · Documentação Viva · Refatoração Segura · Menos Bugs</div>
+    <div class="card"><h4>F.I.R.S.T</h4>Fast · Isolated · Repeatable · Self-verifying · Timely</div>
+    <div class="card"><h4>Ron Jeffries</h4>"Código limpo que funciona"</div>
+    <div class="card warn"><h4>Ciclo</h4>🔴 falha → 🟢 mínimo → 🔄 refatora</div>
+    <div class="card warn"><h4>3 Leis</h4>teste antes · 1 teste por falha · só o necessário</div>
+    <div class="card warn"><h4>8 Estágios</h4>escreve · compila(falha) · faz compilar · executa(falha) · faz passar · vê passar · refatora · repete</div>
+    <div class="card" style="border-top:4px solid var(--ok)"><h4>BDD</h4>evolução do TDD · usuário · colaboração · linguagem ubíqua</div>
+    <div class="card" style="border-top:4px solid var(--ok)"><h4>Gherkin</h4>Dado = contexto · Quando = ação · Então = resultado</div>
+    <div class="card" style="border-top:4px solid var(--ok)"><h4>Arquivos BDD</h4>.feature (Gherkin) · .steps.js (step definitions)</div>
+    <div class="card"><h4>Ferramentas TDD</h4>Jest, Mocha, Chai, Node:test</div>
+    <div class="card"><h4>Ferramentas BDD</h4>Cucumber.js, Gauge, CodeceptJS</div>
+    <div class="card"><h4>Perguntas-chave</h4>TDD: o que o código precisa fazer? · BDD: o que o usuário precisa fazer?</div>
+  </div>
+</section>
+
+<section class="mod" id="naoconfunda">
+  <span class="badge" style="background:var(--warn-soft);color:var(--warn)">Atenção</span>
+  <h2>⚖️ Conceitos que você NÃO pode confundir</h2>
+  <div class="tbl"><table>
+    <tr><th>Isto…</th><th>…não é isto</th><th>Diferença</th></tr>
+    <tr><td><b>Test First</b></td><td><b>TDD</b></td><td>Todo TDD é test-first; nem todo test-first é TDD.</td></tr>
+    <tr><td><b>🟢 Verde</b></td><td><b>🔄 Refatore</b></td><td>Verde: código mínimo, rápido, pode ser feio. Refatore: melhora a estrutura mantendo os testes verdes.</td></tr>
+    <tr><td><b>Fazer compilar</b> (estágio 3)</td><td><b>Fazer passar</b> (estágio 5)</td><td>Compilar só remove o erro de compilação; o teste ainda falha na execução.</td></tr>
+    <tr><td><b>1ª Lei</b></td><td><b>3ª Lei</b></td><td>1ª: não implementar antes de um teste falhando. 3ª: não implementar mais que o necessário para passar.</td></tr>
+    <tr><td><b>Isolated</b></td><td><b>Repeatable</b></td><td>Isolated: testa unidade sozinha, não a integração. Repeatable: mesmo resultado a cada execução.</td></tr>
+    <tr><td><b>TDD</b></td><td><b>BDD</b></td><td>TDD: código, devs, baixo nível. BDD: comportamento, equipe toda, alto nível.</td></tr>
+    <tr><td><b>Dado</b></td><td><b>Quando</b></td><td>Dado: contexto/estado inicial. Quando: ação.</td></tr>
+    <tr><td><b>Gherkin</b></td><td><b>Cucumber</b></td><td>Gherkin é a <b>linguagem</b> (sintaxe). Cucumber.js é a <b>ferramenta</b> que a executa.</td></tr>
+    <tr><td><b>.feature</b></td><td><b>.steps.js</b></td><td>.feature: cenário em linguagem natural. .steps.js: código que implementa cada passo.</td></tr>
+    <tr><td><b>Jest/Mocha/Chai</b></td><td><b>Cucumber/Gauge/CodeceptJS</b></td><td>Ferramentas de TDD × de BDD (Node.js).</td></tr>
+  </table></div>
+</section>
+
+<section class="mod" id="pegadinhas">
+  <span class="badge mock">Atenção máxima</span>
+  <h2>🪤 Possíveis pegadinhas</h2>
+  <details><summary>1. "Todo test-first é TDD."</summary><div class="in">❌ TDD é test-first, mas test-first não é necessariamente TDD.</div></details>
+  <details><summary>2. "No passo Verde, o código deve ser elegante e otimizado."</summary><div class="in">❌ No verde vale o código <b>mais simples possível</b>; elegância é no Refatore.</div></details>
+  <details><summary>3. "Ver o teste falhar no Vermelho é perda de tempo."</summary><div class="in">❌ Ver falhar <b>garante que o teste está funcionando corretamente</b>.</div></details>
+  <details><summary>4. "Na refatoração, é normal alguns testes ficarem vermelhos."</summary><div class="in">❌ Refatora-se <b>mantendo o teste verde</b> e rodando os testes de novo.</div></details>
+  <details><summary>5. "A 2ª lei permite escrever vários testes falhando antes de implementar."</summary><div class="in">❌ Não escreva mais que <b>um</b> teste unitário para demonstrar uma falha.</div></details>
+  <details><summary>6. "No estágio 3, implementa-se o código para o teste passar."</summary><div class="in">❌ No 3, só para <b>compilar</b>. Para passar é o 5.</div></details>
+  <details><summary>7. "Timely significa que os testes devem ser rápidos."</summary><div class="in">❌ Rápido = Fast. Timely = escritos <b>antes</b> da implementação.</div></details>
+  <details><summary>8. "Isolated significa testar a integração entre unidades."</summary><div class="in">❌ É testar cada unidade individualmente, <b>não a integração</b>.</div></details>
+  <details><summary>9. "Baby steps proíbem acelerar."</summary><div class="in">❌ Se estiver seguro, pode acelerar; se der errado, desacelere.</div></details>
+  <details><summary>10. "BDD substitui e é independente do TDD."</summary><div class="in">❌ O PDF diz que BDD é uma <b>evolução</b> do TDD.</div></details>
+  <details><summary>11. "BDD é voltado apenas para desenvolvedores."</summary><div class="in">❌ É para <b>toda a equipe</b>: devs, QA e negócio.</div></details>
+  <details><summary>12. "O Given descreve a ação do usuário."</summary><div class="in">❌ Given = contexto/estado. Ação = When.</div></details>
+  <details><summary>13. "Gherkin é uma ferramenta de testes."</summary><div class="in">❌ Gherkin é a <b>sintaxe de linguagem natural</b>; quem executa é o Cucumber.js.</div></details>
+  <details><summary>14. "TDD atua em alto nível (end-to-end)."</summary><div class="in">❌ TDD = baixo nível (unidades/classes). BDD = alto nível.</div></details>
+  <details><summary>15. "Jest é ferramenta de BDD."</summary><div class="in">❌ Na tabela do PDF, Jest está em <b>TDD</b> (com Mocha, Chai, Node:test).</div></details>
+  <details><summary>16. "No exemplo da calculadora, a refatoração mudou o código."</summary><div class="in">❌ O código já estava limpo; a sugestão é adicionar mais testes.</div></details>
+  <details><summary>17. "A especificação Gherkin deve ser validada pelo PO depois do código pronto."</summary><div class="in">❌ <b>Antes</b> de codar, na reunião de refinamento.</div></details>
+</section>
+
+<section class="mod game" id="jogo">
+  <span class="badge">Treino</span>
+  <h2>🎮 Jogo: classifique</h2>
+  <p class="lead">F.I.R.S.T, fase do ciclo, Gherkin e TDD × BDD.</p>
+  <div id="gameBox"></div>
+  <p class="score" id="gameScore"></p>
+</section>
+
+<section class="mod" id="ordem">
+  <span class="badge">Treino</span>
+  <h2>🧩 Exercício: coloque os 8 estágios na ordem</h2>
+  <p class="lead">Clique nos estágios na ordem correta (1 → 8). Se errar, o exercício mostra onde.</p>
+  <div id="ordBox" class="grid"></div>
+  <p class="score" id="ordMsg"></p>
+  <button class="btn" onclick="initOrd()">↺ Recomeçar</button>
+</section>
+
+<section class="mod quiz" id="quiz">
+  <span class="badge">Simulado</span>
+  <h2>📝 Bateria de questões prováveis de prova</h2>
+  <div id="quizBox"></div>
+  <p class="score" id="quizScore"></p>
+  <button class="btn" onclick="resetQuiz()">↺ Refazer simulado</button>
+</section>
+
+<section class="mod" id="discursivas">
+  <span class="badge">Simulado</span>
+  <h2>✍️ Questões abertas (discursivas)</h2>
+  <p class="lead">Responda no papel antes de abrir.</p>
+  <details><summary>D1. Explique o ciclo Vermelho-Verde-Refatore.</summary><div class="in"><p><b>Resposta-modelo:</b> 🔴 <b>Vermelho</b>: escreve-se um teste para a menor parte da funcionalidade, invocando código que ainda não existe, e executa-se para vê-lo falhar (compilação ou asserção) — isso garante que o teste funciona. 🟢 <b>Verde</b>: escreve-se o código mais simples possível para o teste passar, priorizando velocidade, sem se preocupar com elegância. 🔄 <b>Refatore</b>: com o teste passando, melhora-se a estrutura (remove duplicação, melhora nomes, otimiza), roda-se os testes de novo e volta-se ao passo 1.</p></div></details>
+  <details><summary>D2. Enuncie as Três Leis do TDD.</summary><div class="in"><p>1) Não escrever qualquer implementação funcional antes de ter escrito um teste que falhe. 2) Não escrever mais que um teste unitário para demonstrar uma falha. 3) Não escrever mais do que o necessário para passar um teste que está falhando.</p></div></details>
+  <details><summary>D3. Diferencie TDD e BDD (foco, público, nível, ferramentas, pergunta-chave).</summary><div class="in"><p><b>TDD</b>: foco em testes unitários e design de código; público: desenvolvedores; baixo nível (unidades/classes); Jest, Mocha, Chai, Node:test; "o que o código precisa fazer?". <b>BDD</b>: evolução do TDD, foco no comportamento do usuário e colaboração; toda a equipe (devs, QA, negócio); alto nível (funcionalidades/E2E); Cucumber.js, Gauge, CodeceptJS; "o que o usuário precisa fazer?".</p></div></details>
+  <details><summary>D4. Escreva um cenário Gherkin para "sacar dinheiro" e identifique Dado/Quando/Então.</summary><div class="in">
+<pre class="code"><span class="k">Cenário:</span> Saque com saldo suficiente
+  <span class="k">Dado</span> que tenho R$ 100 de saldo         <span class="c"># contexto/estado</span>
+  <span class="k">Quando</span> eu saco R$ 30                    <span class="c"># ação</span>
+  <span class="k">Então</span> meu saldo deve ser R$ 70           <span class="c"># resultado/mudança de estado</span></pre>
+    <p class="legend">Exemplo meu, para treinar a estrutura do slide 17.</p></div></details>
+  <details><summary>D5. Explique o que é F.I.R.S.T e como o "T" se relaciona com o TDD.</summary><div class="in"><p>Características de bons testes de unidade: Fast (testam só uma unidade), Isolated (individualmente, não a integração), Repeatable (mesmo resultado a cada execução), Self-verifying (verificação automática com asserts) e Timely (escritos antes da implementação). O Timely leva ao test-first, e o TDD é test-first — escreve o teste antes do código no ciclo vermelho-verde-refatore.</p></div></details>
+  <details><summary>D6. No exemplo de login, como o Cucumber liga a feature ao código?</summary><div class="in"><p>O Cucumber.js lê o <code>login.feature</code> e mapeia cada linha para uma função no <code>login.steps.js</code> registrada com <code>Given</code>, <code>When</code> ou <code>Then</code> cujo texto corresponde à frase. Trechos entre aspas são capturados por <code>{string}</code> e passados como parâmetros; dados são compartilhados entre passos via <code>this</code> e variáveis de escopo; os <code>Then</code> fazem <code>assert.strictEqual</code>. A lógica real fica no <code>LoginService</code>.</p></div></details>
+</section>
+
+<section class="mod" id="flash">
+  <span class="badge">Memorização</span>
+  <h2>🃏 Flashcards</h2>
+  <p class="lead">Clique no cartão para virar.</p>
+  <div class="fcwrap" id="fcBox"></div>
+</section>
+
+<section class="mod" id="rapida">
+  <span class="badge" style="background:var(--ok-soft);color:var(--ok)">Antes da prova</span>
+  <h2>⏱️ Revisão de 5 minutos</h2>
+  <ul class="check">
+    <li>Testar: qualidade · documentação viva · refatoração segura · menos bugs.</li>
+    <li>F.I.R.S.T: Fast · Isolated (não integração) · Repeatable · Self-verifying (asserts) · Timely (antes).</li>
+    <li>Test First: teste antes; especifica comportamento; define a interface. <b>TDD é test-first, não o contrário.</b></li>
+    <li>TDD = "código limpo que funciona" (Ron Jeffries).</li>
+    <li>🔴 teste que falha (ver falhar) → 🟢 mínimo, velocidade → 🔄 melhora mantendo verde → repete.</li>
+    <li>3 Leis: teste falhando antes · 1 teste por falha · só o necessário.</li>
+    <li>8 Estágios: escreve · compila (falha) · faz compilar · executa (falha) · faz passar · vê passar · refatora · repete.</li>
+    <li>Calculadora: <code>expect(somar(2,3)).toBe(5)</code> → <code>return a + b</code>.</li>
+    <li>Baby steps: um teste/método de cada vez; acelera se seguro.</li>
+    <li>BDD: evolução do TDD; comportamento do usuário; colaboração (devs, QA, negócio); linguagem ubíqua.</li>
+    <li>Gherkin: Dado (contexto) → Quando (ação) → Então (resultado).</li>
+    <li>Login: .feature + .steps.js; Cucumber mapeia linhas → funções; <code>{string}</code>, <code>this</code>; 2 cenários/14 passos.</li>
+    <li>TDD (código, devs, baixo nível, Jest/Mocha/Chai/Node:test) × BDD (usuário, equipe, alto nível, Cucumber/Gauge/CodeceptJS).</li>
+    <li>Desafio: disciplina, design e comunicação · comecem pequeno · Gherkin validado pelo PO antes · refatorem sem medo.</li>
+  </ul>
+  <details><summary>📖 Referências do PDF</summary><div class="in"><ul>
+    <li>SOMMERVILLE, Ian. <i>Engenharia de Software</i>, 9ª ed.</li>
+    <li>PRESSMAN, Roger. <i>Engenharia de Software</i>, 8ª ed.</li>
+    <li>BECK, Kent. <i>TDD: desenvolvimento guiado por testes</i>. Bookman, 2009.</li>
+    <li>Test First — extremeprogramming.org.</li>
+    <li>CARAM, João. Notas de aula, PUC Minas.</li>
+    <li>NORTH, Dan. <i>Introducing BDD</i>, 2006.</li>
+    <li>WYNNE, M.; HELLESØY, A. <i>The Cucumber Book</i>, 2012.</li>
+    <li>MARTIN, Robert C. <i>Clean Code</i>, 2009.</li>
+    <li>FOWLER, Martin. <i>Refactoring</i>, 2ª ed., 2018.</li>
+    <li>Documentação do Jest e do Cucumber.js.</li>
+  </ul></div></details>
+</section>
+
+<section class="mod" id="cobertura">
+  <span class="badge">Conferência</span>
+  <h2>📋 Checklist: tudo do PDF está aqui?</h2>
+  <div class="tbl"><table>
+    <tr><th>Slides</th><th>Conteúdo</th><th>Onde estudar</th></tr>
+    <tr><td>1</td><td>Capa</td><td>—</td></tr>
+    <tr><td>2</td><td>Por que testar</td><td><a href="#m1">Módulo 1</a></td></tr>
+    <tr><td>3</td><td>F.I.R.S.T</td><td><a href="#m2">Módulo 2</a></td></tr>
+    <tr><td>4–5</td><td>Test First; TDD (Ron Jeffries) + figura do ciclo</td><td><a href="#m3">Módulo 3</a> / <a href="#m4">4</a></td></tr>
+    <tr><td>6</td><td>Ciclo Vermelho-Verde-Refatore</td><td><a href="#m4">Módulo 4</a></td></tr>
+    <tr><td>7–8</td><td>3 Leis e 8 Estágios</td><td><a href="#m5">Módulo 5</a></td></tr>
+    <tr><td>9–13</td><td>Exemplo Calculadora (código e prints em imagem)</td><td><a href="#m6">Módulo 6</a></td></tr>
+    <tr><td>14–15</td><td>Baby Steps (+ imagem)</td><td><a href="#m7">Módulo 7</a></td></tr>
+    <tr><td>16</td><td>BDD (+ figura do Cucumber)</td><td><a href="#m8">Módulo 8</a></td></tr>
+    <tr><td>17</td><td>Gherkin</td><td><a href="#m9">Módulo 9</a></td></tr>
+    <tr><td>18–21</td><td>Exemplo Login (feature, steps, LoginService, execução — em imagem)</td><td><a href="#m10">Módulo 10</a></td></tr>
+    <tr><td>22</td><td>Tabela TDD × BDD</td><td><a href="#m11">Módulo 11</a></td></tr>
+    <tr><td>23</td><td>Desafio e Inspiração</td><td><a href="#m11">Módulo 11</a></td></tr>
+    <tr><td>24</td><td>Referências</td><td><a href="#rapida">Revisão rápida</a></td></tr>
+    <tr><td>25–26</td><td>"?" e "Obrigado"</td><td>—</td></tr>
+  </table></div>
+  <p class="legend">Os códigos dos slides 9–12 e 18–21 estavam só em imagem e foram transcritos. Associações didáticas minhas (estágios × fases do ciclo, Gherkin × AAA, exemplo de saque, dedução do 2º cenário de login) estão sinalizadas.</p>
+</section>
+
+</main>
+</div>
+
+<script>
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function toggleDark(){document.body.classList.toggle('dark');store.set('tb_dark',document.body.classList.contains('dark'))}
+if(store.get('tb_dark'))document.body.classList.add('dark');
+const done=store.get('tb_done')||{};
+const boxes=document.querySelectorAll('[data-done]');
+function updProg(){let n=0;boxes.forEach(b=>{if(done[b.dataset.done])n++});const p=Math.round(n/boxes.length*100);
+  document.getElementById('progBar').style.width=p+'%';document.getElementById('progTxt').textContent=p+'% ('+n+'/'+boxes.length+')';
+  document.querySelectorAll('nav.side a[data-mod]').forEach(a=>a.classList.toggle('done',!!done[a.dataset.mod]));}
+boxes.forEach(b=>{b.checked=!!done[b.dataset.done];b.addEventListener('change',()=>{done[b.dataset.done]=b.checked;store.set('tb_done',done);updProg()})});
+updProg();
+document.querySelectorAll('[data-tabs]').forEach(g=>{const id=g.dataset.tabs;
+  g.querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>{
+    g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));btn.classList.add('on');
+    document.querySelectorAll('[data-p^="'+id+'-"]').forEach(p=>p.classList.toggle('on',p.dataset.p===id+'-'+btn.dataset.t));}));});
+const links=[...document.querySelectorAll('nav.side a')];const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+window.addEventListener('scroll',()=>{let i=0;secs.forEach((s,k)=>{if(s&&s.getBoundingClientRect().top<120)i=k});links.forEach((a,k)=>a.classList.toggle('active',k===i));},{passive:true});
+links.forEach(a=>a.addEventListener('click',()=>document.querySelector('nav.side').classList.remove('open')));
+
+const FI=["Fast","Isolated","Repeatable","Self-verifying","Timely"],RG=["🔴 Vermelho","🟢 Verde","🔄 Refatore"],GW=["Dado (Given)","Quando (When)","Então (Then)"],TB=["TDD","BDD"];
+const game=[
+ {s:"O teste usa assertEquals e diz sozinho se passou.",o:FI,a:"Self-verifying",e:"Verificação automática."},
+ {s:"O teste é escrito antes da implementação.",o:FI,a:"Timely",e:"Oportuno = antes."},
+ {s:"O teste dá o mesmo resultado em todas as execuções.",o:FI,a:"Repeatable",e:"Resultados não mudam."},
+ {s:"O teste verifica uma unidade sozinha, não a integração.",o:FI,a:"Isolated",e:"Individualmente."},
+ {s:"Escrevo expect(somar(2,3)).toBe(5) e o Jest acusa que o módulo não existe.",o:RG,a:"🔴 Vermelho",e:"Teste que falha."},
+ {s:"Escrevo return a + b só para o teste passar.",o:RG,a:"🟢 Verde",e:"Código mínimo."},
+ {s:"Renomeio variáveis e removo duplicação, rodando os testes de novo.",o:RG,a:"🔄 Refatore",e:"Melhora estrutura mantendo verde."},
+ {s:"\"que estou na página de login\"",o:GW,a:"Dado (Given)",e:"Contexto inicial."},
+ {s:"\"clico no botão Entrar\"",o:GW,a:"Quando (When)",e:"Ação do usuário."},
+ {s:"\"eu devo ser redirecionado para a página inicial\"",o:GW,a:"Então (Then)",e:"Resultado esperado."},
+ {s:"Foco em comportamento do usuário e colaboração com o PO.",o:TB,a:"BDD",e:"Alto nível, toda a equipe."},
+ {s:"Ferramentas Jest, Mocha, Chai, Node:test.",o:TB,a:"TDD",e:"Tabela do slide 22."},
+ {s:"Pergunta-chave: o que o código precisa fazer?",o:TB,a:"TDD",e:"Baixo nível, devs."},
+ {s:"Usa Cucumber.js e arquivos .feature.",o:TB,a:"BDD",e:"Gherkin executado pelo Cucumber."}
+];
+let gScore=0,gAns=0;const gb=document.getElementById('gameBox');
+game.forEach((g,i)=>{const d=document.createElement('div');d.className='sc';
+  d.innerHTML='<b>'+(i+1)+'.</b> <span></span><div class="opts"></div><div class="fb"></div>';d.querySelector('span').textContent=g.s;
+  const o=d.querySelector('.opts'),fb=d.querySelector('.fb');
+  g.o.forEach(op=>{const b=document.createElement('button');b.className='btn';b.textContent=op;
+    b.onclick=()=>{if(d.dataset.done)return;d.dataset.done=1;gAns++;const ok=op===g.a;if(ok)gScore++;
+      fb.style.display='block';fb.innerHTML=(ok?'<span class="right">✔ Correto!</span> ':'<span class="wrong">✘ Era '+g.a+'.</span> ');fb.appendChild(document.createTextNode(g.e));b.classList.add('primary');
+      document.getElementById('gameScore').textContent='Placar: '+gScore+' / '+gAns+(gAns===game.length?' — fim!':'');};
+    o.appendChild(b)});gb.appendChild(d);});
+
+/* ordenar estágios */
+const ST=["Escreva um teste simples","Compile. Não há implementação, então falhará","Implemente apenas o código necessário para fazer o teste compilar","Execute o teste e veja que ele vai falhar","Implemente apenas o código necessário para fazer o teste passar","Execute e veja o teste passar","Refatore o código para torná-lo mais claro","Repita a partir do estágio 1"];
+let ordNext=0;
+function initOrd(){ordNext=0;const box=document.getElementById('ordBox');box.innerHTML='';document.getElementById('ordMsg').textContent='Próximo: estágio 1';
+  const idx=ST.map((_,i)=>i).sort(()=>Math.random()-.5);
+  idx.forEach(i=>{const b=document.createElement('button');b.className='btn';b.style.textAlign='left';b.style.padding='12px';b.textContent=ST[i];
+    b.onclick=()=>{if(b.disabled)return;if(i===ordNext){b.disabled=true;b.classList.add('primary');b.textContent=(i+1)+'. '+ST[i];ordNext++;
+        document.getElementById('ordMsg').textContent=ordNext===ST.length?'🎉 Perfeito! Ordem completa.':'✔ Certo! Próximo: estágio '+(ordNext+1);}
+      else{document.getElementById('ordMsg').textContent='✘ Esse é o estágio '+(i+1)+'. Procure o estágio '+(ordNext+1)+'.';}};
+    box.appendChild(b)});}
+initOrd();
+
+const Q=[
+ {q:"Qual NÃO é um dos motivos para testar citados no PDF?",o:["Garantia de Qualidade","Documentação Viva","Refatoração Segura","Eliminar a necessidade de requisitos"],c:3,e:"Os 4: qualidade, documentação viva, refatoração segura, menos bugs."},
+ {q:"\"Um bom teste mostra como o código deve ser usado\" se refere a:",o:["Refatoração Segura","Documentação Viva","Garantia de Qualidade","Baby steps"],c:1,e:"Slide 2."},
+ {q:"No F.I.R.S.T, o \"T\" (Timely) significa:",o:["Testes rápidos","Testes escritos antes da implementação","Testes com timeout","Testes temporários"],c:1,e:"Oportunos."},
+ {q:"No F.I.R.S.T, \"Isolated\" significa:",o:["Rodar em máquina isolada","Testar cada unidade individualmente, não a integração","Não usar asserts","Rodar uma única vez"],c:1,e:"Slide 3."},
+ {q:"\"Self-verifying\" quer dizer que:",o:["O teste se escreve sozinho","A verificação dos resultados é automática (assertTrue, assertEquals)","O teste corrige o código","O teste é revisado por outra pessoa"],c:1,e:"Auto-verificáveis."},
+ {q:"Test-First é:",o:["Testar primeiro em produção","Escrever o caso de teste antes do código a que ele se refere","Rodar os testes antes do build","Escrever primeiro os testes de integração"],c:1,e:"Entender e projetar primeiro, implementar depois."},
+ {q:"Implicitamente, o test-first ajuda a:",o:["Definir a interface para a qual o teste é criado","Eliminar a refatoração","Aumentar o tempo de compilação","Dispensar a documentação"],c:0,e:"Slide 4."},
+ {q:"Sobre Test-First e TDD, é correto:",o:["Test-first e TDD são sinônimos","TDD é test-first, mas test-first não é necessariamente TDD","Test-first é um tipo de TDD","TDD não escreve testes antes"],c:1,e:"Slide 5."},
+ {q:"\"Código limpo que funciona\" é uma frase sobre TDD atribuída a:",o:["Kent Beck","Ron Jeffries","Dan North","Martin Fowler"],c:1,e:"Slide 5."},
+ {q:"A ordem do ciclo do TDD é:",o:["Verde → Vermelho → Refatore","Vermelho → Verde → Refatore","Refatore → Vermelho → Verde","Vermelho → Refatore → Verde"],c:1,e:"Red-Green-Refactor."},
+ {q:"Na fase Vermelha:",o:["Escreve-se o código de produção completo","Escreve-se um teste que falha, invocando código que ainda não existe","Refatora-se o código","Faz-se deploy"],c:1,e:"E executa-se para vê-lo falhar."},
+ {q:"Por que é importante ver o teste falhar?",o:["Para aumentar a cobertura","Para garantir que o teste está funcionando corretamente","Para medir desempenho","Porque o Jest exige"],c:1,e:"Slide 6."},
+ {q:"Na fase Verde, o objetivo é:",o:["Elegância e otimização","Velocidade: o código mais simples possível que faça o teste passar","Remover duplicação","Escrever mais testes"],c:1,e:"Sem se preocupar com estrutura perfeita ainda."},
+ {q:"Na fase de Refatoração:",o:["Os testes podem ficar vermelhos","Melhora-se a estrutura mantendo os testes verdes","Escreve-se um novo teste que falha","Adiciona-se funcionalidade nova"],c:1,e:"Remove duplicação, melhora nomes, otimiza."},
+ {q:"A 1ª Lei do TDD diz:",o:["Não escrever mais que um teste por falha","Não escrever implementação funcional antes de um teste que falhe","Não escrever mais que o necessário para passar","Sempre refatorar"],c:1,e:"Slide 7."},
+ {q:"A 2ª Lei do TDD diz:",o:["Não escrever mais que um teste unitário para demonstrar uma falha","Testar só depois de implementar","Refatorar a cada 2 testes","Escrever dois testes por função"],c:0,e:"Slide 7."},
+ {q:"A 3ª Lei do TDD diz:",o:["Não escrever mais do que o necessário para passar um teste que está falhando","Escrever todos os testes antes","Rodar os testes 3 vezes","Refatorar antes de passar"],c:0,e:"Slide 7."},
+ {q:"Nos 8 estágios, o estágio 3 é:",o:["Execute e veja o teste passar","Implemente apenas o código necessário para fazer o teste compilar","Refatore","Escreva um teste simples"],c:1,e:"Compilar, não passar."},
+ {q:"Nos 8 estágios, o que acontece no estágio 4?",o:["O teste passa","Executa-se o teste e vê-se que ele falha","Refatora-se","Repete-se do início"],c:1,e:"Compila, mas falha na execução."},
+ {q:"Qual é o último estágio?",o:["Refatore","Execute e veja passar","Repita a partir do estágio 1","Faça deploy"],c:2,e:"Estágio 8."},
+ {q:"No exemplo da calculadora, o teste vermelho é:",o:["expect(somar(2, 3)).toBe(5)","expect(somar(2, 3)).toBe(6)","assert(somar)","expect(5).toBe(somar)"],c:0,e:"Eu quero que somar(2, 3) retorne 5."},
+ {q:"Por que o teste da calculadora falha na fase vermelha?",o:["Erro de lógica na soma","A função/módulo somar ainda não existe","O Jest não está instalado","O resultado é 6"],c:1,e:"Cannot find module './calculadora'."},
+ {q:"Na fase verde da calculadora, o código escrito foi:",o:["Uma classe Calculadora completa","return a + b (o mais simples possível)","return 5","Um switch com todas as operações"],c:1,e:"Slide 11."},
+ {q:"Na refatoração da calculadora:",o:["O código foi reescrito com classes","O código já estava limpo; pode-se adicionar mais testes (subtrair, multiplicar)","Os testes foram apagados","Trocou-se Jest por Mocha"],c:1,e:"Slide 13."},
+ {q:"Sobre Baby Steps, é correto:",o:["É proibido acelerar","Um caso de teste e um método de cada vez; pode acelerar se seguro e desacelerar se der errado","Escrever todos os testes de uma vez","Só serve para iniciantes"],c:1,e:"Slide 15."},
+ {q:"O BDD é descrito no PDF como:",o:["Uma alternativa sem relação com TDD","Uma evolução do TDD com foco no comportamento sob a perspectiva do usuário","Um framework de testes","Um tipo de teste de carga"],c:1,e:"Slide 16."},
+ {q:"Os dois motivos para usar BDD no PDF são:",o:["Velocidade e custo","Colaboração e Linguagem Ubíqua","Cobertura e performance","Segurança e escalabilidade"],c:1,e:"Ponte entre devs, QA e negócio; linguagem sem ambiguidade."},
+ {q:"Gherkin é:",o:["Uma ferramenta de execução de testes","A sintaxe de linguagem natural usada pelo BDD para descrever cenários","Uma biblioteca de asserts","Um tipo de mock"],c:1,e:"Slide 17."},
+ {q:"No Gherkin, \"Dado (Given)\" define:",o:["A ação do usuário","O contexto inicial ou o estado do sistema","O resultado esperado","O nome da funcionalidade"],c:1,e:"Slide 17."},
+ {q:"No Gherkin, \"Então (Then)\" define:",o:["O contexto","A ação","O resultado esperado ou a mudança de estado","O cenário"],c:2,e:"Slide 17."},
+ {q:"No exemplo de login, a especificação Gherkin fica no arquivo:",o:["login.steps.js","login.feature","loginService.js","login.test.js"],c:1,e:"Slide 18."},
+ {q:"O Cucumber.js executa o Gherkin:",o:["Compilando-o para Java","Mapeando cada linha para uma função no código (step definitions)","Gerando testes de carga","Convertendo para Jest automaticamente"],c:1,e:"Slide 19."},
+ {q:"Nas step definitions, o {string} serve para:",o:["Declarar uma variável global","Capturar o texto entre aspas da feature como parâmetro","Comentar o código","Definir o tipo de retorno"],c:1,e:"Ex.: email, senha, mensagem."},
+ {q:"O resultado da execução do Cucumber no exemplo foi:",o:["1 cenário, 7 passos","2 cenários (2 passed), 14 passos (14 passed)","2 cenários, 1 falhou","14 cenários"],c:1,e:"Slide 21."},
+ {q:"Na tabela TDD × BDD, o público do BDD é:",o:["Apenas desenvolvedores","Toda a equipe (Devs, QA, Negócio)","Apenas QA","Apenas clientes"],c:1,e:"Slide 22."},
+ {q:"Na tabela, o nível do TDD é:",o:["Alto nível (end-to-end)","Baixo nível (unidades/classes)","Nível de sistema","Nível de aceitação"],c:1,e:"Slide 22."},
+ {q:"Qual conjunto lista ferramentas de BDD em Node.js segundo o PDF?",o:["Jest, Mocha, Chai","Cucumber.js, Gauge, CodeceptJS","k6, Artillery","Selenium, JUnit"],c:1,e:"Slide 22."},
+ {q:"A pergunta-chave do TDD é:",o:["O que o usuário precisa fazer?","O que o código precisa fazer?","Quanto custa?","Quem vai testar?"],c:1,e:"BDD: o que o usuário precisa fazer?"},
+ {q:"O PDF recomenda levar a especificação Gherkin para:",o:["A reunião de refinamento, para o PO validar antes de codar","O deploy","A retrospectiva, após a entrega","O cliente final, depois do lançamento"],c:0,e:"Força o alinhamento antes de gastar tempo com código errado."}
+];
+let qScore=0,qAns=0;
+function renderQuiz(){const box=document.getElementById('quizBox');box.innerHTML='';qScore=0;qAns=0;document.getElementById('quizScore').textContent='';
+  Q.forEach((it,i)=>{const d=document.createElement('div');d.className='q';d.innerHTML='<b>'+(i+1)+'.</b> ';d.appendChild(document.createTextNode(it.q));
+    const fb=document.createElement('div');fb.className='fb';
+    it.o.forEach((op,j)=>{const b=document.createElement('button');b.className='btn opt';b.textContent=String.fromCharCode(97+j)+') '+op;
+      b.onclick=()=>{if(d.dataset.done)return;d.dataset.done=1;qAns++;d.querySelectorAll('.opt')[it.c].classList.add('ok');
+        if(j===it.c)qScore++;else b.classList.add('no');fb.style.display='block';
+        fb.innerHTML=(j===it.c?'<span class="right">✔ Correto.</span> ':'<span class="wrong">✘ Resposta: '+String.fromCharCode(97+it.c)+'.</span> ');fb.appendChild(document.createTextNode(it.e));
+        document.getElementById('quizScore').textContent='Acertos: '+qScore+' / '+qAns+(qAns===Q.length?'  —  Resultado final: '+Math.round(qScore/Q.length*100)+'%':'');};
+      d.appendChild(b)});d.appendChild(fb);box.appendChild(d);});}
+function resetQuiz(){renderQuiz();document.getElementById('quiz').scrollIntoView()}
+renderQuiz();
+
+const F=[
+ ["4 motivos para testar","Qualidade · Documentação Viva · Refatoração Segura · Menos Bugs."],
+ ["F.I.R.S.T","Fast · Isolated · Repeatable · Self-verifying · Timely."],
+ ["Timely","Testes escritos antes da implementação."],
+ ["Test First","Escrever o teste antes do código; ajuda a definir a interface."],
+ ["TDD × Test First","TDD é test-first; test-first não é necessariamente TDD."],
+ ["Ron Jeffries","TDD = \"Código limpo que funciona\"."],
+ ["🔴 Vermelho","Teste que falha (ver falhar garante que o teste funciona)."],
+ ["🟢 Verde","Código mínimo para passar; velocidade."],
+ ["🔄 Refatore","Melhora a estrutura mantendo os testes verdes."],
+ ["3 Leis","Teste falhando antes · 1 teste por falha · só o necessário."],
+ ["Baby Steps","Um teste e um método de cada vez."],
+ ["BDD","Evolução do TDD: comportamento sob a perspectiva do usuário."],
+ ["Gherkin","Dado (contexto) · Quando (ação) · Então (resultado)."],
+ ["Cucumber.js","Executa o Gherkin mapeando cada linha para uma função."],
+ ["TDD × BDD (nível)","TDD: baixo nível (unidades). BDD: alto nível (funcionalidades/E2E)."],
+ ["Ferramentas","TDD: Jest, Mocha, Chai, Node:test · BDD: Cucumber.js, Gauge, CodeceptJS."]
+];
+const fcb=document.getElementById('fcBox');
+F.forEach(([a,b])=>{const d=document.createElement('div');d.className='fc';d.innerHTML='<div class="inner"><div class="f"></div><div class="bk"></div></div>';
+  d.querySelector('.f').textContent=a;d.querySelector('.bk').textContent=b;d.onclick=()=>d.classList.toggle('flip');fcb.appendChild(d)});
+</script>
+</body>
+</html>

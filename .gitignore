@@ -8,6 +8,3 @@ data/
 desempenho/resultados/*
 !desempenho/resultados/.gitkeep
 
-# Materiais da disciplina (não publicar no repositório público)
-conteudo_didatico/
-Trabalho_Final_Teste_de_Software.pdf

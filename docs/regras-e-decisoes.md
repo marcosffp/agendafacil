@@ -34,4 +34,16 @@ Fonte: enunciado do trabalho (RF01 a RF05, RN01 a RN07) e decisões tomadas no p
 | RN03 ("agora" do `Clock`) | `config/ClockConfig.java` | `config/ClockConfigTest.java` |
 | Status e "ativo" | `domain/AppointmentStatus.java` | — |
 
-As demais regras (RN01, RN02, RN05 a RN07, decisões 5 a 7) são implementadas no M3.
+## Onde cada regra está no código (M2 - consultas)
+
+| Item | Arquivo | Teste |
+| --- | --- | --- |
+| RN04 na disponibilidade (só ativos ocupam; encostar não é conflito) | `agenda/GradeDeHorarios.java`, `agenda/ConsultaDeConflitos.java` | `agenda/GradeDeHorariosTest.java`, `web/AvailabilityTest.java` |
+| RN06 (cancelado volta a aparecer na disponibilidade) | `ConsultaDeConflitos` filtra `status <> CANCELLED` | `web/AvailabilityTest.canceladoNaoOcupa` |
+| Decisão 1 (agenda única) na disponibilidade | `ConsultaDeAgendamentos.disponibilidade` busca ativos de qualquer serviço | `web/AvailabilityTest.outroServicoOcupa` |
+| Decisão 2 (08:00 às 18:00) na grade | `agenda/GradeDeHorarios.java` | `agenda/GradeDeHorariosTest.java` |
+| RN02 na disponibilidade (404) | `agenda/ConsultaDeAgendamentos.java` | `web/AvailabilityTest.servicoInexistente` |
+| RN03 na disponibilidade (data passada, 400) | `agenda/ConsultaDeAgendamentos.java` | `web/AvailabilityTest.dataPassada` |
+| Nenhum erro de entrada devolve 500 | `error/GlobalExceptionHandler.java` | `web/ConsultasErrosDeEntradaTest.java` |
+
+As demais regras (RN01, RN05, RN07, decisões 5 a 7) e o uso de RN02 a RN04 na criação são implementados no M3.
