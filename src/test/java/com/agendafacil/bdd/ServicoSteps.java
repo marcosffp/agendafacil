@@ -21,7 +21,7 @@ import io.cucumber.java.pt.E;
 import io.cucumber.java.pt.Entao;
 import io.cucumber.java.pt.Quando;
 
-/** Steps do cenário de exemplo do M1. O passo "Dado que existe o serviço..." será reusado no M4. */
+/** Steps do cenário de exemplo do M1. O passo "Dado que existe o serviço..." e o hook de limpeza também servem aos cenários do M4. */
 public class ServicoSteps {
 
     @Autowired

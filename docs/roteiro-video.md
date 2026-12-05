@@ -29,3 +29,12 @@ Pré-condição: aplicação no ar com o banco zerado (`docker compose down -v` 
 3. Um erro de entrada rápido: corpo sem `clientContact` → 400 `VALIDATION_ERROR` com o campo na mensagem (RN01).
 4. `PATCH /appointments/{id}/cancel` no agendamento das 11:00: 200, `CANCELLED` com `cancelledAt` (RF04). Repetir o PATCH: 409 `ALREADY_CANCELLED` (RN05).
 5. Fechar mostrando no terminal o teste de concorrência (`docker compose run --rm test test -Dtest=ConcorrenciaTest`): 10 requisições simultâneas, 1 aceita e 9 rejeitadas, 5 rodadas seguidas. Citar em uma frase que, sem o lock, o mesmo teste aceitou até 10 (`evidencias/api/m3-concorrencia.md`).
+
+## BDD (45 s) - escrito no M4
+
+Pré-condição: terminal na pasta do projeto e `evidencias/bdd/cucumber-report.html` (ou `target/cucumber-report.html` depois da execução) pronto para abrir no navegador.
+
+1. Abrir `src/test/resources/features/agendamento.feature`: mostrar o `Contexto` e o esquema C2 (conflito exato, começa durante e termina durante) lendo um cenário em voz alta. Citar que são 7 cenários, cobrindo RN01, RN03 a RN07 e a decisão 3 (`docs/bdd.md`).
+2. Mostrar rapidamente um step em `AgendamentoSteps.java`: a ação vai pela API real e o "Então" confere status, código, mensagem e o banco. "Amanhã" vem do `Clock` fixo, não da data do computador.
+3. Rodar `docker compose run --rm test test -Dtest=RunCucumberTest` e mostrar os passos com ✔ e `Tests run: 11, Failures: 0`.
+4. Abrir o relatório HTML do Cucumber e expandir C4 "Cancelar libera o horário".
