@@ -2,7 +2,7 @@
 
 API REST de agendamento de serviços, desenvolvida para o Trabalho Final de Teste de Software (BDD, Fault Injection e Teste de Desempenho).
 
-> Estado atual: **Macro 3 (Agendar, cancelar e concorrência) concluído**. Este README cresce a cada macro e é finalizado no M8.
+> Estado atual: **Macro 4 (BDD) concluído**. Este README cresce a cada macro e é finalizado no M8.
 
 ## Funcionalidades
 
@@ -115,7 +115,7 @@ Sem Docker, o banco fica em `./data/agendafacil.mv.db`. Apagar a pasta `data/` z
 | Integração (consultas RF01, RF03, RF05 e erros de entrada) | `src/test/java/com/agendafacil/web` | `docker compose run --rm test test -Dtest='ServiceControllerTest,AppointmentQueryTest,AvailabilityTest,ConsultasErrosDeEntradaTest'` |
 | Integração (criação RF02 e cancelamento RF04) | `src/test/java/com/agendafacil/web` | `docker compose run --rm test test -Dtest='AppointmentCreationTest,AppointmentCancelTest'` |
 | Concorrência (10 threads, 5 rodadas por cenário) | `src/test/java/com/agendafacil/web/ConcorrenciaTest.java` | `docker compose run --rm test test -Dtest=ConcorrenciaTest` |
-| BDD (Cucumber) | `src/test/resources/features`, `src/test/java/com/agendafacil/bdd` | `docker compose run --rm test test -Dtest=RunCucumberTest` |
+| BDD (Cucumber, 7 cenários de criação e cancelamento) | `src/test/resources/features`, `src/test/java/com/agendafacil/bdd` | `docker compose run --rm test test -Dtest=RunCucumberTest` |
 
 Relatório do Cucumber: `target/cucumber-report.html`, gerado a cada execução.
 
@@ -125,6 +125,7 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 
 - [docs/contrato.md](docs/contrato.md): rotas, campos, formato de datas, códigos de erro e mapeamento das exceções
 - [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md): RN01 a RN07 e decisões da equipe
+- [docs/bdd.md](docs/bdd.md): os 7 cenários BDD, a regra que cada um cobre e como os steps funcionam
 - [docs/roteiro-video.md](docs/roteiro-video.md): roteiro dos trechos do vídeo
 
 ## Evidências
@@ -132,7 +133,8 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 - [evidencias/fundacao/](evidencias/fundacao/): persistência entre reinícios, Swagger no ar, k6 mínimo e execução dos testes
 - [evidencias/api/m2-consultas.md](evidencias/api/m2-consultas.md): rotas de consulta na aplicação real (serviços, agendamentos, disponibilidade com ativo, cancelado e outro serviço, erros e Swagger); [prints-m2/](evidencias/api/prints-m2/): prints do Swagger com as requisições executadas; [m2-testes.log](evidencias/api/m2-testes.log): 89 testes passando no Docker
 - [evidencias/api/m3-agendar-cancelar.md](evidencias/api/m3-agendar-cancelar.md): criação e cancelamento na aplicação real (201 com `Location`, conflitos, encostado, todos os erros, RN06 e 10 requisições paralelas); [prints-m3/](evidencias/api/prints-m3/): prints do Swagger com POST e PATCH; [m3-concorrencia.md](evidencias/api/m3-concorrencia.md): teste de concorrência sem o lock (falha) e com o lock (5 execuções seguidas); [m3-testes.log](evidencias/api/m3-testes.log): 152 testes passando no Docker
-- `evidencias/bdd/`, `evidencias/falhas/`, `evidencias/desempenho/`: preenchidas nos próximos macros
+- [evidencias/bdd/](evidencias/bdd/): relatório HTML do Cucumber, saída do terminal com os 7 cenários aprovados e a suíte completa com 162 testes passando
+- `evidencias/falhas/`, `evidencias/desempenho/`: preenchidas nos próximos macros
 
 ## Vídeo
 
