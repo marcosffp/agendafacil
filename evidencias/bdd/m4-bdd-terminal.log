@@ -1,4 +1,5 @@
-# ./mvnw -B test -Dtest=RunCucumberTest (branch m4-bdd, 2026-12-05) - saída do Cucumber (plugin pretty) e resumo do Surefire
+# docker compose run --rm test test (branch m4-bdd, 2026-12-05) - saída do Cucumber (plugin pretty) e resumo do Surefire
+[INFO] Running com.agendafacil.bdd.RunCucumberTest
 Cenário: Agendamento com sucesso                                                                       # classpath:features/agendamento.feature:14
   ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos                              # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
   ✔ Quando o cliente "Ana Souza" com contato "ana@email.com" solicita um agendamento amanhã às "10:00" # com.agendafacil.bdd.AgendamentoSteps.oClienteSolicita(java.lang.String,java.lang.String,java.time.LocalDate,java.lang.String)
@@ -78,6 +79,4 @@ Cenário: Consultar os serviços cadastrados                                    
   ✔ Quando o cliente consulta a lista de serviços                               # com.agendafacil.bdd.ServicoSteps.oClienteConsultaAListaDeServicos()
   ✔ Então o sistema deve responder com status 200                               # com.agendafacil.bdd.ServicoSteps.oSistemaDeveResponderComStatus(int)
   ✔ E a lista deve conter o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.aListaDeveConterOServico(java.lang.String,int)
-[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.521 s -- in com.agendafacil.bdd.RunCucumberTest
-[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
-[INFO] BUILD SUCCESS
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.569 s -- in com.agendafacil.bdd.RunCucumberTest
