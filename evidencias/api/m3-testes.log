@@ -1,0 +1,17 @@
+# docker compose run --rm test test (branch m3-agendar-cancelar) - linhas de resumo do Maven Surefire e do Cucumber
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.090 s -- in com.agendafacil.config.ClockConfigTest
+[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.498 s -- in com.agendafacil.web.ConcorrenciaTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.140 s -- in com.agendafacil.web.AppointmentCancelTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.109 s -- in com.agendafacil.web.AvailabilityTest
+[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.343 s -- in com.agendafacil.web.AppointmentCreationTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.060 s -- in com.agendafacil.web.AppointmentQueryTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in com.agendafacil.web.ServiceControllerTest
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.121 s -- in com.agendafacil.web.ConsultasErrosDeEntradaTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.agendafacil.agenda.HorarioDeFuncionamentoTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in com.agendafacil.agenda.PeriodoTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.agendafacil.agenda.GradeDeHorariosTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.125 s -- in com.agendafacil.error.GlobalExceptionHandlerTest
+Cenário: Consultar os serviços cadastrados                                      # classpath:features/exemplo.feature:6
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.266 s -- in com.agendafacil.bdd.RunCucumberTest
+[INFO] Tests run: 152, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

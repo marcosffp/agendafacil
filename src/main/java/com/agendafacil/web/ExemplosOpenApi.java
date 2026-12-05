@@ -41,6 +41,22 @@ final class ExemplosOpenApi {
             {"code": "SERVICE_NOT_FOUND", "message": "Serviço 99 não encontrado"}""";
     static final String ERRO_AGENDAMENTO = """
             {"code": "APPOINTMENT_NOT_FOUND", "message": "Agendamento 99 não encontrado"}""";
+    static final String CORPO_CRIACAO = """
+            {"clientName": "Ana Souza", "clientContact": "ana@email.com", "serviceId": 1, "startAt": "2027-03-10T10:00"}""";
+    static final String AGENDAMENTO_CANCELADO = """
+            {"id": 1, "clientName": "Ana Souza", "clientContact": "ana@email.com", "serviceId": 1,
+             "startAt": "2027-03-10T10:00", "endAt": "2027-03-10T11:00", "status": "CANCELLED",
+             "createdAt": "2027-03-01T09:00", "cancelledAt": "2027-03-02T08:00"}""";
+    static final String ERRO_CAMPO_OBRIGATORIO = """
+            {"code": "VALIDATION_ERROR", "message": "clientContact: é obrigatório"}""";
+    static final String ERRO_HORARIO_PASSADO = """
+            {"code": "PAST_DATE", "message": "Horário no passado: 2020-01-01T10:00"}""";
+    static final String ERRO_FORA_DO_HORARIO = """
+            {"code": "OUTSIDE_BUSINESS_HOURS", "message": "Fora do horário de funcionamento (08:00 às 18:00): 2027-03-10T17:30 a 2027-03-10T18:30"}""";
+    static final String ERRO_CONFLITO = """
+            {"code": "TIME_CONFLICT", "message": "Horário não está disponível"}""";
+    static final String ERRO_JA_CANCELADO = """
+            {"code": "ALREADY_CANCELLED", "message": "Agendamento 1 já está cancelado"}""";
     static final String ERRO_BANCO = """
             {"code": "SERVICE_UNAVAILABLE", "message": "Serviço temporariamente indisponível; tente novamente"}""";
 

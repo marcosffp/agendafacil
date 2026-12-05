@@ -13,9 +13,19 @@ A gravação acontece só no M8, a partir da tag `v1.0`. Cada macro acrescenta a
 
 ## Consultas (45 s) - escrito no M2
 
-Pré-condição: aplicação no ar e alguns agendamentos criados pelo POST (M3), incluindo um cancelado, em 2027-03-10.
+Pré-condição: aplicação no ar e alguns agendamentos criados pelo POST, incluindo um cancelado, em 2027-03-10 (o trecho "Agendar e cancelar" deixa esse estado pronto).
 
 1. Swagger, `GET /services`: mostrar nome, descrição, preço com duas casas e duração (RF01).
 2. `GET /appointments`: lista com um `CONFIRMED` e um `CANCELLED` (com `cancelledAt`); `GET /appointments/{id}` de um deles (RF03).
 3. `GET /appointments/availability?serviceId=1&date=2027-03-10` (RF05): apontar que o horário ocupado e os vizinhos que se sobrepõem somem, que os encostados (09:00 e 11:00) continuam, e que o horário do cancelado aparece (RN06).
 4. Um erro rápido: `date=2020-01-01` → 400 `PAST_DATE` no formato `{code, message}`.
+
+## Agendar e cancelar (45 s) - escrito no M3
+
+Pré-condição: aplicação no ar com o banco zerado (`docker compose down -v` e `docker compose up -d app`). Este trecho pode ser gravado **antes** do trecho "Consultas", porque cria os dados que ele usa.
+
+1. Swagger, `POST /appointments` com Ana às `2027-03-10T10:00` (Corte, 60 min): 201, status `CONFIRMED`, `endAt` calculado e cabeçalho `location` (RF02, RN07).
+2. Mesmo corpo com `10:30`: 409 `TIME_CONFLICT` (RN04). Logo depois `11:00`: 201, encostar não é conflito (decisão 3).
+3. Um erro de entrada rápido: corpo sem `clientContact` → 400 `VALIDATION_ERROR` com o campo na mensagem (RN01).
+4. `PATCH /appointments/{id}/cancel` no agendamento das 11:00: 200, `CANCELLED` com `cancelledAt` (RF04). Repetir o PATCH: 409 `ALREADY_CANCELLED` (RN05).
+5. Fechar mostrando no terminal o teste de concorrência (`docker compose run --rm test test -Dtest=ConcorrenciaTest`): 10 requisições simultâneas, 1 aceita e 9 rejeitadas, 5 rodadas seguidas. Citar em uma frase que, sem o lock, o mesmo teste aceitou até 10 (`evidencias/api/m3-concorrencia.md`).

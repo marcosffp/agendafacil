@@ -127,7 +127,13 @@ Critério 503 × 500: 503 significa que uma dependência (o banco) falhou e a op
 | Consulta de conflitos (ponto de injeção do FI3) | `agenda/ConsultaDeConflitos.java` |
 | Cálculo dos horários livres | `agenda/GradeDeHorarios.java` |
 | Consultas RF03 e RF05 (somente leitura) | `agenda/ConsultaDeAgendamentos.java` |
-| Rotas | `web/ServiceController.java` (RF01), `web/AppointmentController.java` (RF03, RF05) |
+| Rotas | `web/ServiceController.java` (RF01), `web/AppointmentController.java` (RF02 a RF05) |
+| Corpo de `POST /appointments` | `web/CreateAppointmentRequest.java` |
+| Criação RF02 (transacional) | `agenda/CriacaoDeAgendamento.java` |
+| Proteção contra concorrência (decisão 7) | `agenda/ReservaDeHorario.java` |
+| Confirmação `PENDING` → `CONFIRMED` (ponto de injeção do FI1) | `agenda/ConfirmacaoDeAgendamento.java` |
+| Cancelamento RF04 (transacional) | `agenda/CancelamentoDeAgendamento.java` |
+| Mudança para `CANCELLED` (ponto de injeção do FI2) | `agenda/AtualizacaoDeStatus.java` |
 | Formato das respostas | `web/ServiceResponse.java`, `web/AppointmentResponse.java`, `web/AvailabilityResponse.java` |
 | Horário de funcionamento | `agenda/HorarioDeFuncionamento.java` |
 | `Clock` | `config/ClockConfig.java` (propriedade `agendafacil.clock.fixed`) |
@@ -136,3 +142,7 @@ Critério 503 × 500: 503 significa que uma dependência (o banco) falhou e a op
 
 - Acrescentado `415 UNSUPPORTED_MEDIA_TYPE`. Sem ele, um `POST` com `Content-Type: text/plain` cairia no tratador genérico e devolveria 500, violando a regra "nenhum erro de entrada devolve 500".
 - M2: detalhes da disponibilidade e das listagens registrados logo abaixo da regra de cálculo (instante "agora" incluído, agenda única, ordem das verificações, cancelados na listagem). Nenhum deles muda rota, campo ou código de erro.
+- M3: `clientName` e `clientContact` aceitam no máximo 120 caracteres (tamanho da coluna). Sem o limite, um texto maior chegaria ao banco e voltaria como 503, quando é erro de entrada (400 `VALIDATION_ERROR`). Espaços nas pontas são removidos antes de gravar.
+- M3: `startAt` com segundos (`2027-03-10T10:00:00`) é rejeitado com 400 `VALIDATION_ERROR`, porque o formato do contrato é sem segundos. Um início exatamente igual ao "agora" do `Clock` não é passado e é aceito.
+- M3: o cabeçalho `Location` do 201 traz a URL absoluta (`http://host:porta/appointments/{id}`).
+- M3: ordem das verificações da criação registrada em `docs/regras-e-decisoes.md`. Nenhuma rota, campo ou código de erro mudou.

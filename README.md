@@ -2,7 +2,7 @@
 
 API REST de agendamento de serviços, desenvolvida para o Trabalho Final de Teste de Software (BDD, Fault Injection e Teste de Desempenho).
 
-> Estado atual: **Macro 2 (Consultas) concluído**. Este README cresce a cada macro e é finalizado no M8.
+> Estado atual: **Macro 3 (Agendar, cancelar e concorrência) concluído**. Este README cresce a cada macro e é finalizado no M8.
 
 ## Funcionalidades
 
@@ -14,8 +14,8 @@ RF01 a RF05 e RN01 a RN07 (detalhes em [docs/regras-e-decisoes.md](docs/regras-e
 | `GET /appointments` | RF03 | pronta (M2) |
 | `GET /appointments/{id}` | RF03 | pronta (M2) |
 | `GET /appointments/availability?serviceId=&date=` | RF05 | pronta (M2) |
-| `POST /appointments` | RF02 | M3 |
-| `PATCH /appointments/{id}/cancel` | RF04 | M3 |
+| `POST /appointments` | RF02 | pronta (M3) |
+| `PATCH /appointments/{id}/cancel` | RF04 | pronta (M3) |
 
 Exemplos (com a aplicação rodando):
 
@@ -23,7 +23,16 @@ Exemplos (com a aplicação rodando):
 curl -s localhost:8080/services
 curl -s localhost:8080/appointments
 curl -s "localhost:8080/appointments/availability?serviceId=1&date=2027-03-10"
+
+# criar (201 + cabeçalho Location) e cancelar (200)
+curl -si -X POST localhost:8080/appointments -H 'Content-Type: application/json' \
+  -d '{"clientName":"Ana Souza","clientContact":"ana@email.com","serviceId":1,"startAt":"2027-03-10T10:00"}'
+curl -s -X PATCH localhost:8080/appointments/1/cancel
 ```
+
+No Windows (PowerShell), use `curl.exe` e aspas duplas escapadas no `-d`, ou faça as requisições pelo Swagger.
+
+Duas requisições simultâneas para o mesmo horário nunca são aceitas juntas: a criação passa por um lock único (decisão 7 em [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md)).
 
 ## Tecnologias e versões
 
@@ -104,6 +113,8 @@ Sem Docker, o banco fica em `./data/agendafacil.mv.db`. Apagar a pasta `data/` z
 | Unitários (conflito, horário, grade de horários, relógio) | `src/test/java/com/agendafacil/agenda`, `config` | `docker compose run --rm test test -Dtest='PeriodoTest,HorarioDeFuncionamentoTest,GradeDeHorariosTest,ClockConfigTest'` |
 | Integração (tratador de erros) | `src/test/java/com/agendafacil/error` | `docker compose run --rm test test -Dtest=GlobalExceptionHandlerTest` |
 | Integração (consultas RF01, RF03, RF05 e erros de entrada) | `src/test/java/com/agendafacil/web` | `docker compose run --rm test test -Dtest='ServiceControllerTest,AppointmentQueryTest,AvailabilityTest,ConsultasErrosDeEntradaTest'` |
+| Integração (criação RF02 e cancelamento RF04) | `src/test/java/com/agendafacil/web` | `docker compose run --rm test test -Dtest='AppointmentCreationTest,AppointmentCancelTest'` |
+| Concorrência (10 threads, 5 rodadas por cenário) | `src/test/java/com/agendafacil/web/ConcorrenciaTest.java` | `docker compose run --rm test test -Dtest=ConcorrenciaTest` |
 | BDD (Cucumber) | `src/test/resources/features`, `src/test/java/com/agendafacil/bdd` | `docker compose run --rm test test -Dtest=RunCucumberTest` |
 
 Relatório do Cucumber: `target/cucumber-report.html`, gerado a cada execução.
@@ -120,6 +131,7 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 
 - [evidencias/fundacao/](evidencias/fundacao/): persistência entre reinícios, Swagger no ar, k6 mínimo e execução dos testes
 - [evidencias/api/m2-consultas.md](evidencias/api/m2-consultas.md): rotas de consulta na aplicação real (serviços, agendamentos, disponibilidade com ativo, cancelado e outro serviço, erros e Swagger); [prints-m2/](evidencias/api/prints-m2/): prints do Swagger com as requisições executadas; [m2-testes.log](evidencias/api/m2-testes.log): 89 testes passando no Docker
+- [evidencias/api/m3-agendar-cancelar.md](evidencias/api/m3-agendar-cancelar.md): criação e cancelamento na aplicação real (201 com `Location`, conflitos, encostado, todos os erros, RN06 e 10 requisições paralelas); [prints-m3/](evidencias/api/prints-m3/): prints do Swagger com POST e PATCH; [m3-concorrencia.md](evidencias/api/m3-concorrencia.md): teste de concorrência sem o lock (falha) e com o lock (5 execuções seguidas); [m3-testes.log](evidencias/api/m3-testes.log): 152 testes passando no Docker
 - `evidencias/bdd/`, `evidencias/falhas/`, `evidencias/desempenho/`: preenchidas nos próximos macros
 
 ## Vídeo
