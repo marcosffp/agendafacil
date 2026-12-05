@@ -2,11 +2,28 @@
 
 API REST de agendamento de serviços, desenvolvida para o Trabalho Final de Teste de Software (BDD, Fault Injection e Teste de Desempenho).
 
-> Estado atual: **Macro 1 (Fundação) concluído**. Este README cresce a cada macro e é finalizado no M8.
+> Estado atual: **Macro 2 (Consultas) concluído**. Este README cresce a cada macro e é finalizado no M8.
 
 ## Funcionalidades
 
-RF01 a RF05 e RN01 a RN07 (detalhes em [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md)). No M1 só existe `GET /services` (versão mínima para validar a pilha); as demais rotas entram no M2 e no M3.
+RF01 a RF05 e RN01 a RN07 (detalhes em [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md)).
+
+| Rota | RF | Estado |
+| --- | --- | --- |
+| `GET /services` | RF01 | pronta (M2) |
+| `GET /appointments` | RF03 | pronta (M2) |
+| `GET /appointments/{id}` | RF03 | pronta (M2) |
+| `GET /appointments/availability?serviceId=&date=` | RF05 | pronta (M2) |
+| `POST /appointments` | RF02 | M3 |
+| `PATCH /appointments/{id}/cancel` | RF04 | M3 |
+
+Exemplos (com a aplicação rodando):
+
+```bash
+curl -s localhost:8080/services
+curl -s localhost:8080/appointments
+curl -s "localhost:8080/appointments/availability?serviceId=1&date=2027-03-10"
+```
 
 ## Tecnologias e versões
 
@@ -57,6 +74,7 @@ Endereços com a aplicação rodando:
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - OpenAPI JSON: http://localhost:8080/v3/api-docs
 - Serviços: http://localhost:8080/services
+- Disponibilidade: http://localhost:8080/appointments/availability?serviceId=1&date=2027-03-10
 
 No Windows os mesmos comandos funcionam no PowerShell ou no Prompt de Comando.
 
@@ -83,8 +101,9 @@ Sem Docker, o banco fica em `./data/agendafacil.mv.db`. Apagar a pasta `data/` z
 
 | Tipo | Onde | Comando |
 | --- | --- | --- |
-| Unitários (conflito, horário, relógio) | `src/test/java/com/agendafacil/agenda`, `config` | `docker compose run --rm test test -Dtest='PeriodoTest,HorarioDeFuncionamentoTest,ClockConfigTest'` |
+| Unitários (conflito, horário, grade de horários, relógio) | `src/test/java/com/agendafacil/agenda`, `config` | `docker compose run --rm test test -Dtest='PeriodoTest,HorarioDeFuncionamentoTest,GradeDeHorariosTest,ClockConfigTest'` |
 | Integração (tratador de erros) | `src/test/java/com/agendafacil/error` | `docker compose run --rm test test -Dtest=GlobalExceptionHandlerTest` |
+| Integração (consultas RF01, RF03, RF05 e erros de entrada) | `src/test/java/com/agendafacil/web` | `docker compose run --rm test test -Dtest='ServiceControllerTest,AppointmentQueryTest,AvailabilityTest,ConsultasErrosDeEntradaTest'` |
 | BDD (Cucumber) | `src/test/resources/features`, `src/test/java/com/agendafacil/bdd` | `docker compose run --rm test test -Dtest=RunCucumberTest` |
 
 Relatório do Cucumber: `target/cucumber-report.html`, gerado a cada execução.
@@ -100,7 +119,8 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 ## Evidências
 
 - [evidencias/fundacao/](evidencias/fundacao/): persistência entre reinícios, Swagger no ar, k6 mínimo e execução dos testes
-- `evidencias/api/`, `evidencias/bdd/`, `evidencias/falhas/`, `evidencias/desempenho/`: preenchidas nos próximos macros
+- [evidencias/api/m2-consultas.md](evidencias/api/m2-consultas.md): rotas de consulta na aplicação real (serviços, agendamentos, disponibilidade com ativo, cancelado e outro serviço, erros e Swagger); [prints-m2/](evidencias/api/prints-m2/): prints do Swagger com as requisições executadas; [m2-testes.log](evidencias/api/m2-testes.log): 89 testes passando no Docker
+- `evidencias/bdd/`, `evidencias/falhas/`, `evidencias/desempenho/`: preenchidas nos próximos macros
 
 ## Vídeo
 
