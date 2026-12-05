@@ -1,0 +1,123 @@
+# Contrato da API - AgendaFácil
+
+Fechado no Macro 1. Vale para todos os macros: os steps do BDD, os testes de Fault Injection e o script k6 são escritos só a partir deste arquivo.
+
+Swagger (com a aplicação rodando): http://localhost:8080/swagger-ui.html · OpenAPI JSON: http://localhost:8080/v3/api-docs
+
+## Convenções
+
+- Datas e horários no formato ISO-8601 sem fuso e sem segundos: `2027-03-10T10:00`. Datas sozinhas: `2027-03-10`. Os campos de data e hora usam `@JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm")`, para que a resposta saia exatamente nesse formato.
+- Fuso de referência: `America/Sao_Paulo`, fornecido por um bean `Clock`. Toda regra que depende do "agora" usa esse `Clock`.
+- Preço em reais, com duas casas decimais (`BigDecimal`).
+- Todo erro devolve o mesmo formato, sem stack trace:
+
+```json
+{ "code": "TIME_CONFLICT", "message": "Horário não está disponível" }
+```
+
+## Entidades
+
+| Entidade | Campos |
+| --- | --- |
+| Serviço (`Service`) | `id`, `name`, `description`, `price`, `durationMinutes` |
+| Agendamento (`Appointment`) | `id`, `clientName`, `clientContact`, `serviceId`, `startAt`, `endAt` (calculado: início + duração), `status`, `createdAt`, `cancelledAt` |
+
+Status do agendamento:
+
+| Status | Significado |
+| --- | --- |
+| `PENDING` | Gravado e ainda não confirmado. Existe só dentro da transação de criação e nunca fica visível depois de um commit |
+| `CONFIRMED` | Agendamento ativo |
+| `CANCELLED` | Cancelado. Não conta para conflito |
+
+"Ativo" significa qualquer status diferente de `CANCELLED`.
+
+## Rotas
+
+| Rota | RF | Entrada | Sucesso | Erros |
+| --- | --- | --- | --- | --- |
+| `GET /services` | RF01 | — | 200, lista de serviços com todos os campos | 503 |
+| `POST /appointments` | RF02 | corpo abaixo | 201, agendamento com status `CONFIRMED` e cabeçalho `Location` | 400 `VALIDATION_ERROR`, 400 `PAST_DATE`, 400 `OUTSIDE_BUSINESS_HOURS`, 404 `SERVICE_NOT_FOUND`, 409 `TIME_CONFLICT`, 503 |
+| `GET /appointments` | RF03 | — | 200, lista de agendamentos | 503 |
+| `GET /appointments/{id}` | RF03 | — | 200, agendamento | 400 `VALIDATION_ERROR` (id não numérico), 404 `APPOINTMENT_NOT_FOUND`, 503 |
+| `PATCH /appointments/{id}/cancel` | RF04 | — | 200, agendamento com status `CANCELLED` e `cancelledAt` | 400 `VALIDATION_ERROR` (id não numérico), 404 `APPOINTMENT_NOT_FOUND`, 409 `ALREADY_CANCELLED`, 503 |
+| `GET /appointments/availability?serviceId=&date=` | RF05 | parâmetros obrigatórios | 200, corpo abaixo | 400 `VALIDATION_ERROR`, 400 `PAST_DATE`, 404 `SERVICE_NOT_FOUND`, 503 |
+
+Corpo de `POST /appointments`:
+
+```json
+{
+  "clientName": "Ana Souza",
+  "clientContact": "ana@email.com",
+  "serviceId": 1,
+  "startAt": "2027-03-10T10:00"
+}
+```
+
+Resposta de `GET /appointments/availability?serviceId=1&date=2027-03-10`:
+
+```json
+{
+  "serviceId": 1,
+  "date": "2027-03-10",
+  "durationMinutes": 60,
+  "slots": [
+    { "startAt": "2027-03-10T08:00", "endAt": "2027-03-10T09:00" },
+    { "startAt": "2027-03-10T11:00", "endAt": "2027-03-10T12:00" }
+  ]
+}
+```
+
+Regra de cálculo dos horários livres: candidatos a cada 30 minutos, das 08:00 até o último início cujo fim seja no máximo 18:00. Um candidato aparece se não conflita (RN04) com nenhum agendamento ativo. Para a data de hoje, só aparecem candidatos depois do "agora" do `Clock`.
+
+## Códigos de erro
+
+| Código | HTTP | Quando |
+| --- | --- | --- |
+| `VALIDATION_ERROR` | 400 | Campo obrigatório ausente ou inválido (RN01), parâmetro ausente, JSON malformado, tipo errado (ex.: `id=abc`, data em formato inválido) |
+| `PAST_DATE` | 400 | Data ou horário no passado (RN03) |
+| `OUTSIDE_BUSINESS_HOURS` | 400 | Começa antes das 08:00 ou termina depois das 18:00 |
+| `SERVICE_NOT_FOUND` | 404 | Serviço inexistente (RN02) |
+| `APPOINTMENT_NOT_FOUND` | 404 | Agendamento inexistente (RN05) |
+| `ROUTE_NOT_FOUND` | 404 | Rota inexistente |
+| `METHOD_NOT_ALLOWED` | 405 | Método HTTP não suportado na rota |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | Corpo enviado com `Content-Type` diferente de `application/json` |
+| `TIME_CONFLICT` | 409 | Conflito com agendamento ativo (RN04) |
+| `ALREADY_CANCELLED` | 409 | Cancelamento de agendamento já cancelado (RN05) |
+| `SERVICE_UNAVAILABLE` | 503 | Falha de acesso ao banco: qualquer `DataAccessException` do Spring, como `QueryTimeoutException` e `DataAccessResourceFailureException` |
+| `INTERNAL_ERROR` | 500 | Qualquer outra exceção inesperada |
+
+Mapeamento das exceções do Spring no tratador global (precisam ser tratadas **antes** do tratador genérico de 500):
+
+| Exceção do Spring | Código |
+| --- | --- |
+| `MethodArgumentNotValidException` (Bean Validation no corpo) | 400 `VALIDATION_ERROR` |
+| `HttpMessageNotReadableException` (JSON malformado ou data inválida no corpo) | 400 `VALIDATION_ERROR` |
+| `MissingServletRequestParameterException` (parâmetro ausente) | 400 `VALIDATION_ERROR` |
+| `MethodArgumentTypeMismatchException` (tipo errado em parâmetro ou caminho) | 400 `VALIDATION_ERROR` |
+| `NoResourceFoundException` (rota inexistente) | 404 `ROUTE_NOT_FOUND` |
+| `HttpRequestMethodNotSupportedException` | 405 `METHOD_NOT_ALLOWED` |
+| `HttpMediaTypeNotSupportedException` | 415 `UNSUPPORTED_MEDIA_TYPE` |
+| `HandlerMethodValidationException` e `ConstraintViolationException` (validação de parâmetros) | 400 `VALIDATION_ERROR` |
+| Exceções do sistema (`ApiException` e subclasses) | o código da própria exceção |
+| `DataAccessException` e subclasses | 503 `SERVICE_UNAVAILABLE` |
+| Qualquer outra `Exception` | 500 `INTERNAL_ERROR` |
+
+Critério 503 × 500: 503 significa que uma dependência (o banco) falhou e a operação pode ser repetida depois; 500 significa defeito inesperado da aplicação. Os testes de Fault Injection simulam falhas de banco e por isso esperam 503.
+
+## Implementação
+
+| Item | Onde |
+| --- | --- |
+| Códigos e HTTP | `src/main/java/com/agendafacil/error/ErrorCode.java` |
+| Formato `{code, message}` | `error/ErrorResponse.java` |
+| Exceções do sistema | `error/ApiException.java` e subclasses (`TimeConflictException`, `PastDateException`, ...) |
+| Tratador global | `error/GlobalExceptionHandler.java` |
+| Testes do tratador | `src/test/java/com/agendafacil/error/GlobalExceptionHandlerTest.java` |
+| Regra de conflito (RN04) | `agenda/Periodo.java` (`sobrepoe`) e `AppointmentRepository.findAtivosQueSobrepoem` |
+| Horário de funcionamento | `agenda/HorarioDeFuncionamento.java` |
+| `Clock` | `config/ClockConfig.java` (propriedade `agendafacil.clock.fixed`) |
+
+## Mudanças em relação ao plano v3
+
+- Acrescentado `415 UNSUPPORTED_MEDIA_TYPE`. Sem ele, um `POST` com `Content-Type: text/plain` cairia no tratador genérico e devolveria 500, violando a regra "nenhum erro de entrada devolve 500".

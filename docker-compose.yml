@@ -1,0 +1,47 @@
+# Uso:
+#   docker compose up -d --build app            aplicação em http://localhost:8080 (Swagger em /swagger-ui.html)
+#   docker compose run --rm test                todos os testes (./mvnw test dentro de um container JDK 21)
+#   docker compose run --rm k6 run smoke.js     script k6 contra a aplicação
+#   docker compose down                         para tudo (os dados ficam no volume agendafacil-data)
+#   docker compose down -v                      para tudo e APAGA o banco
+
+name: agendafacil
+
+services:
+  app:
+    build: .
+    image: agendafacil:dev
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
+    volumes:
+      - agendafacil-data:/app/data
+
+  test:
+    image: eclipse-temurin:21.0.13_9-jdk-noble
+    profiles: ["tools"]
+    working_dir: /workspace
+    environment:
+      TZ: America/Sao_Paulo
+    volumes:
+      - .:/workspace
+      - maven-repo:/root/.m2
+    entrypoint: ["./mvnw", "-B"]
+    command: ["test"]
+
+  k6:
+    image: grafana/k6:2.3.0
+    profiles: ["tools"]
+    working_dir: /scripts
+    environment:
+      BASE_URL: http://app:8080
+    volumes:
+      - ./desempenho:/scripts
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  agendafacil-data:
+  maven-repo:
