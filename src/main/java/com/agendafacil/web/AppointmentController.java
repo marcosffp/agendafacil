@@ -1,16 +1,26 @@
 package com.agendafacil.web;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 
+import jakarta.validation.Valid;
+
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import com.agendafacil.agenda.CancelamentoDeAgendamento;
 import com.agendafacil.agenda.ConsultaDeAgendamentos;
+import com.agendafacil.agenda.ReservaDeHorario;
 import com.agendafacil.error.ErrorResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,7 +33,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * Agendamentos. M2: consultas (RF03 e RF05). M3 acrescenta POST (RF02) e PATCH de cancelamento (RF04).
+ * Agendamentos: criação (RF02), consultas (RF03 e RF05) e cancelamento (RF04).
+ *
+ * <p>A criação passa por {@link ReservaDeHorario} (decisão 7, proteção contra concorrência), nunca direto
+ * pelo serviço transacional.
  *
  * <p>A rota literal {@code /appointments/availability} tem prioridade sobre {@code /appointments/{id}}
  * no Spring MVC, então "availability" nunca é interpretado como id.
@@ -34,9 +47,72 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class AppointmentController {
 
     private final ConsultaDeAgendamentos consultas;
+    private final ReservaDeHorario reserva;
+    private final CancelamentoDeAgendamento cancelamento;
 
-    public AppointmentController(ConsultaDeAgendamentos consultas) {
+    public AppointmentController(ConsultaDeAgendamentos consultas, ReservaDeHorario reserva,
+                                 CancelamentoDeAgendamento cancelamento) {
         this.consultas = consultas;
+        this.reserva = reserva;
+        this.cancelamento = cancelamento;
+    }
+
+    @PostMapping
+    @Operation(summary = "Cria um agendamento (RF02)",
+            description = """
+                    Valida nome e contato (RN01), serviço cadastrado (RN02), data não passada (RN03), \
+                    horário de funcionamento (08:00 às 18:00) e conflito com agendamentos ativos de qualquer serviço (RN04; \
+                    encostar não é conflito). Só então grava e confirma, na mesma transação (RN07). \
+                    Requisições simultâneas para o mesmo horário: só uma é aceita.""")
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true,
+            content = @Content(schema = @Schema(implementation = CreateAppointmentRequest.class),
+                    examples = @ExampleObject(value = ExemplosOpenApi.CORPO_CRIACAO)))
+    @ApiResponse(responseCode = "201", description = "Agendamento confirmado; cabeçalho Location aponta para ele",
+            content = @Content(schema = @Schema(implementation = AppointmentResponse.class),
+                    examples = @ExampleObject(value = ExemplosOpenApi.AGENDAMENTO)))
+    @ApiResponse(responseCode = "400",
+            description = "Campo ausente ou inválido (VALIDATION_ERROR), horário no passado (PAST_DATE) ou fora do funcionamento (OUTSIDE_BUSINESS_HOURS)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = {
+                    @ExampleObject(name = "VALIDATION_ERROR", value = ExemplosOpenApi.ERRO_CAMPO_OBRIGATORIO),
+                    @ExampleObject(name = "PAST_DATE", value = ExemplosOpenApi.ERRO_HORARIO_PASSADO),
+                    @ExampleObject(name = "OUTSIDE_BUSINESS_HOURS", value = ExemplosOpenApi.ERRO_FORA_DO_HORARIO)}))
+    @ApiResponse(responseCode = "404", description = "Serviço inexistente (SERVICE_NOT_FOUND)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(value = ExemplosOpenApi.ERRO_SERVICO)))
+    @ApiResponse(responseCode = "409", description = "Conflito com agendamento ativo (TIME_CONFLICT)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(value = ExemplosOpenApi.ERRO_CONFLITO)))
+    @ApiResponse(responseCode = "503", description = "Banco indisponível; nada é gravado",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(value = ExemplosOpenApi.ERRO_BANCO)))
+    public ResponseEntity<AppointmentResponse> criar(@Valid @RequestBody CreateAppointmentRequest corpo) {
+        AppointmentResponse criado = AppointmentResponse.of(reserva.reservar(corpo.toNovoAgendamento()));
+        URI local = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(criado.id()).toUri();
+        return ResponseEntity.created(local).body(criado);
+    }
+
+    @PatchMapping("/{id}/cancel")
+    @Operation(summary = "Cancela um agendamento (RF04)",
+            description = """
+                    Muda o status para CANCELLED e registra cancelledAt. Só cancela agendamento existente e ativo (RN05). \
+                    O horário volta a ficar disponível (RN06). Cancelar um agendamento cujo horário já passou é permitido.""")
+    @ApiResponse(responseCode = "200", description = "Agendamento cancelado",
+            content = @Content(schema = @Schema(implementation = AppointmentResponse.class),
+                    examples = @ExampleObject(value = ExemplosOpenApi.AGENDAMENTO_CANCELADO)))
+    @ApiResponse(responseCode = "400", description = "Id não numérico (VALIDATION_ERROR)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(value = ExemplosOpenApi.ERRO_ID_INVALIDO)))
+    @ApiResponse(responseCode = "404", description = "Agendamento inexistente (APPOINTMENT_NOT_FOUND)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(value = ExemplosOpenApi.ERRO_AGENDAMENTO)))
+    @ApiResponse(responseCode = "409", description = "Agendamento já cancelado (ALREADY_CANCELLED)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(value = ExemplosOpenApi.ERRO_JA_CANCELADO)))
+    @ApiResponse(responseCode = "503", description = "Banco indisponível; o agendamento continua como estava",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(value = ExemplosOpenApi.ERRO_BANCO)))
+    public AppointmentResponse cancelar(@Parameter(description = "Id do agendamento", example = "1") @PathVariable Long id) {
+        return AppointmentResponse.of(cancelamento.cancelar(id));
     }
 
     @GetMapping

@@ -46,4 +46,28 @@ Fonte: enunciado do trabalho (RF01 a RF05, RN01 a RN07) e decisões tomadas no p
 | RN03 na disponibilidade (data passada, 400) | `agenda/ConsultaDeAgendamentos.java` | `web/AvailabilityTest.dataPassada` |
 | Nenhum erro de entrada devolve 500 | `error/GlobalExceptionHandler.java` | `web/ConsultasErrosDeEntradaTest.java` |
 
-As demais regras (RN01, RN05, RN07, decisões 5 a 7) e o uso de RN02 a RN04 na criação são implementados no M3.
+## Onde cada regra está no código (M3 - agendar, cancelar e concorrência)
+
+| Item | Arquivo | Teste |
+| --- | --- | --- |
+| RN01 (nome e contato obrigatórios, até 120 caracteres) | `web/CreateAppointmentRequest.java` (`@NotBlank`, `@Size`) | `web/AppointmentCreationTest.camposObrigatorios`, `nomeLongoDemais` |
+| RN02 na criação (404) | `agenda/CriacaoDeAgendamento.java` | `web/AppointmentCreationTest.servicoInexistente` |
+| RN03 na criação (400 `PAST_DATE`; exatamente o "agora" é aceito) | `agenda/CriacaoDeAgendamento.java` | `web/AppointmentCreationTest.horarioPassado`, `hojeAntesEDepoisDoAgora` |
+| Decisão 2 na criação (400 `OUTSIDE_BUSINESS_HOURS`) | `agenda/CriacaoDeAgendamento.java` + `HorarioDeFuncionamento.dentro` | `web/AppointmentCreationTest.foraDoHorario`, `limitesDoDiaAceitos` |
+| RN04 na criação (409; exata, parcial antes, parcial depois, englobando) | `agenda/ConsultaDeConflitos.java` | `web/AppointmentCreationTest.conflito`, `englobaExistente` |
+| Decisões 1 e 3 na criação | `agenda/ConsultaDeConflitos.java` (ativos de qualquer serviço, intervalo semiaberto) | `web/AppointmentCreationTest.outroServicoConflita`, `encostarNaoEConflito` |
+| RN07 e decisão 5 (`PENDING` com `saveAndFlush` → `CONFIRMED` com `saveAndFlush` → commit) | `agenda/CriacaoDeAgendamento.java`, `agenda/ConfirmacaoDeAgendamento.java` (ponto do FI1) | `web/AppointmentCreationTest.criaComSucesso`, `nenhumPendenteVisivel` |
+| RN05 (404 inexistente, 409 já cancelado) | `agenda/CancelamentoDeAgendamento.java` | `web/AppointmentCancelTest.inexistente`, `cancelamentoRepetido` |
+| RF04 (status `CANCELLED`, `cancelledAt` pelo `Clock`) | `agenda/AtualizacaoDeStatus.java` (ponto do FI2) | `web/AppointmentCancelTest.cancelaComSucesso` |
+| RN06 (cancelar libera o horário para disponibilidade e criação) | `ConsultaDeConflitos` filtra `status <> CANCELLED` | `web/AppointmentCancelTest.cancelarLiberaHorario`, `web/AppointmentCreationTest.canceladoNaoConflita` |
+| Decisão 6 (cancelar horário passado é permitido) | `agenda/CancelamentoDeAgendamento.java` (não compara com o `Clock`) | `web/AppointmentCancelTest.cancelaAgendamentoPassado` |
+| Decisão 7 (concorrência na criação) | `agenda/ReservaDeHorario.java` (sem `@Transactional`) chama `CriacaoDeAgendamento` (outro bean, `@Transactional`) | `web/ConcorrenciaTest` (10 threads, 5 rodadas por cenário) |
+| Cancelamentos simultâneos do mesmo agendamento (complemento da decisão 7) | `AppointmentRepository.findParaAtualizarById` (`PESSIMISTIC_WRITE`) | `web/ConcorrenciaTest.cancelamentosSimultaneos` |
+
+Ordem das verificações na criação: corpo (RN01, 400) → serviço (RN02, 404) → passado (RN03, 400) → horário de funcionamento (400) → conflito (RN04, 409) → grava `PENDING` → confirma. A primeira regra violada é a que responde.
+
+Detalhes do M3 que completam a decisão 7:
+
+- O lock é justo (`new ReentrantLock(true)`) e a espera tem limite de 10 s. Se o limite estourar (ex.: o banco travou segurando outra criação), a aplicação lança `CannotAcquireLockException`, que é uma `DataAccessException`, e responde 503 `SERVICE_UNAVAILABLE`, como qualquer falha de dependência.
+- O cancelamento não passa pelo lock da agenda, porque não cria conflito. Para que dois cancelamentos simultâneos do mesmo agendamento não recebam 200 os dois, a leitura usa `SELECT ... FOR UPDATE`: o segundo espera o primeiro terminar, vê `CANCELLED` e recebe 409.
+- Evidência de que a proteção é necessária: com o lock removido, o teste de concorrência falhou em 10 de 10 rodadas, com até 10 agendamentos aceitos para o mesmo horário (ver `evidencias/api/m3-concorrencia.md`).
