@@ -71,3 +71,15 @@ Detalhes do M3 que completam a decisão 7:
 - O lock é justo (`new ReentrantLock(true)`) e a espera tem limite de 10 s. Se o limite estourar (ex.: o banco travou segurando outra criação), a aplicação lança `CannotAcquireLockException`, que é uma `DataAccessException`, e responde 503 `SERVICE_UNAVAILABLE`, como qualquer falha de dependência.
 - O cancelamento não passa pelo lock da agenda, porque não cria conflito. Para que dois cancelamentos simultâneos do mesmo agendamento não recebam 200 os dois, a leitura usa `SELECT ... FOR UPDATE`: o segundo espera o primeiro terminar, vê `CANCELLED` e recebe 409.
 - Evidência de que a proteção é necessária: com o lock removido, o teste de concorrência falhou em 10 de 10 rodadas, com até 10 agendamentos aceitos para o mesmo horário (ver `evidencias/api/m3-concorrencia.md`).
+
+## Onde cada regra está no código (M5 - fault injection)
+
+Fichas completas em [fault-injection.md](fault-injection.md). Todos os testes estão em `falhas/InjecaoDeFalhasTest.java`.
+
+| Cenário | Regra preservada sob falha | Ponto de injeção | Teste |
+| --- | --- | --- | --- |
+| FI1 exceção depois de gravar, antes de confirmar | RN07 e decisão 5 (rollback do INSERT; nenhum `PENDING` visível) | `agenda/ConfirmacaoDeAgendamento.confirmar` | `fi1FalhaDepoisDeGravarAntesDeConfirmar` |
+| FI1 variante: defeito inesperado | critério 503 × 500 (500 sem stack trace, mesmo rollback) | `agenda/ConfirmacaoDeAgendamento.confirmar` | `fi1VarianteDefeitoInesperado` |
+| FI2 falha depois de atualizar o status | RF04 e RN06 (rollback do UPDATE; horário não é liberado) | `agenda/AtualizacaoDeStatus.cancelar` | `fi2FalhaDepoisDeAtualizarStatus` |
+| FI3 timeout na consulta de conflitos | RN04 e RF05 (nenhum horário informado como livre; nada gravado) | `agenda/ConsultaDeConflitos.ativosQueSobrepoem` | `fi3TimeoutNaConsultaDeConflitos` |
+| FI4 latência com a agenda presa | decisão 7 (espera limitada a 10 s → 503; sem duplicar) | `agenda/ConsultaDeConflitos.ativosQueSobrepoem` | `fi4LatenciaNaConsultaDeConflitosSeguraAAgenda` |
