@@ -38,3 +38,15 @@ Pré-condição: terminal na pasta do projeto e `evidencias/bdd/cucumber-report.
 2. Mostrar rapidamente um step em `AgendamentoSteps.java`: a ação vai pela API real e o "Então" confere status, código, mensagem e o banco. "Amanhã" vem do `Clock` fixo, não da data do computador.
 3. Rodar `docker compose run --rm test test -Dtest=RunCucumberTest` e mostrar os passos com ✔ e `Tests run: 11, Failures: 0`.
 4. Abrir o relatório HTML do Cucumber e expandir C4 "Cancelar libera o horário".
+
+## Fault Injection (2,5 min) - escrito no M5
+
+Pré-condição: terminal na pasta do projeto, `docs/fault-injection.md` aberto e o editor em `src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java`.
+
+1. Ideia em uma frase: "quebrar de propósito, num ambiente controlado, e conferir se a aplicação responde direito **e** mantém os dados consistentes". Mostrar a tabela "Resumo dos cenários" de `docs/fault-injection.md`: 4 cenários, três condições (exceção depois de gravar, timeout antes de gravar, latência).
+2. Pontos de injeção: abrir `ConfirmacaoDeAgendamento.confirmar` e `AtualizacaoDeStatus.cancelar` (chamados depois do `saveAndFlush`, dentro da transação) e `ConsultaDeConflitos`. Citar que são componentes da própria aplicação, espionados com `@MockitoSpyBean`, nunca repositórios.
+3. No teste do FI1, mostrar o `doAnswer`: conta as linhas **dentro** da transação e lança `DataAccessResourceFailureException`. Explicar "dentro × depois": dentro havia 1 linha `PENDING`, depois da resposta 0, ou seja, rollback.
+4. Rodar `docker compose run --rm test test -Dtest=InjecaoDeFalhasTest` e mostrar as linhas `FI1 | ...` a `FI4 | ...` e os `WARN Falha de acesso ao banco (...)`. Cortar na edição a espera de ~10 s do FI4. Fechar no `Tests run: 5, Failures: 0`.
+5. FI4 em uma frase: com uma consulta lenta segurando a agenda, a outra criação espera 10 s e recebe 503, sem duplicar nada; mas a operação lenta não tem timeout (limitação).
+6. Contraprova em uma frase: sem o `@Transactional` na criação, o mesmo FI1 falha porque o `PENDING` fica órfão no banco (`evidencias/falhas/m5-fault-injection.md`).
+7. Melhorias (tabela final de `docs/fault-injection.md`): `Retry-After` no 503, `Idempotency-Key`, timeout menor que a espera do lock, circuit breaker.

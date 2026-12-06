@@ -1,0 +1,48 @@
+# docker compose run --rm test test -Dtest=InjecaoDeFalhasTest (branch m5-fault-injection, 2026-12-06, container eclipse-temurin:21.0.13_9-jdk-noble)
+# Linhas de resumo FIx do teste, logs do tratador de erros e resumo do Surefire.
+# Omitidas: inicialização do Spring Boot/Hibernate/Tomcat e o fim do stack trace da variante do FI1 (frames do Spring MVC e do Tomcat).
+[INFO] Running Fault Injection (M5)
+2026-12-06T14:52:56.999-03:00  WARN 186 --- [agendafacil] [o-auto-1-exec-1] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (DataAccessResourceFailureException): conexão com o banco perdida (falha injetada no FI1)
+2026-12-06T14:52:58.103-03:00  INFO 186 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI1 | antes=0 | dentro da transação: 1 linha(s), status PENDING | resposta 503 SERVICE_UNAVAILABLE | depois: 0 linha(s), 0 PENDING, 10:00 livre (19 slots) | recuperação: 201 em 79 ms
+2026-12-06T14:52:58.177-03:00  WARN 186 --- [agendafacil] [o-auto-1-exec-4] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (QueryTimeoutException): consulta de conflitos excedeu o tempo (falha injetada no FI3)
+2026-12-06T14:52:58.191-03:00  WARN 186 --- [agendafacil] [o-auto-1-exec-5] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (QueryTimeoutException): consulta de conflitos excedeu o tempo (falha injetada no FI3)
+2026-12-06T14:52:58.278-03:00  INFO 186 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI3 | antes=1 | disponibilidade: 503 sem slots | criação: 503 | depois: 1 linha(s), confirmar() nunca chamado | recuperação: disponibilidade 200 (16 slots) e criação 201
+2026-12-06T14:53:08.363-03:00  WARN 186 --- [agendafacil] [-auto-1-exec-10] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (CannotAcquireLockException): Agenda ocupada por outra criação por mais de 10 s
+2026-12-06T14:53:08.397-03:00  INFO 186 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI4 | POST lento segurando a agenda | disponibilidade durante a espera: 200 em 24 ms | outra criação: 503 SERVICE_UNAVAILABLE após 10027 ms | POST lento: 201 | depois: 1 linha (sem duplicar) | recuperação: 201 em 12 ms
+2026-12-06T14:53:08.422-03:00 ERROR 186 --- [agendafacil] [o-auto-1-exec-2] c.a.error.GlobalExceptionHandler         : Erro inesperado
+java.lang.IllegalStateException: defeito simulado (variante do FI1)
+	at com.agendafacil.falhas.InjecaoDeFalhasTest.lambda$fi1VarianteDefeitoInesperado$1(InjecaoDeFalhasTest.java:167) ~[test-classes/:na]
+	at org.mockito.internal.stubbing.StubbedInvocationMatcher.answer(StubbedInvocationMatcher.java:42) ~[mockito-core-5.23.0.jar:na]
+	at org.mockito.internal.handler.MockHandlerImpl.handle(MockHandlerImpl.java:103) ~[mockito-core-5.23.0.jar:na]
+	at org.mockito.internal.handler.NullResultGuardian.handle(NullResultGuardian.java:29) ~[mockito-core-5.23.0.jar:na]
+	at org.mockito.internal.handler.InvocationNotifierHandler.handle(InvocationNotifierHandler.java:34) ~[mockito-core-5.23.0.jar:na]
+	at org.mockito.internal.creation.bytebuddy.access.MockMethodInterceptor.doIntercept(MockMethodInterceptor.java:84) ~[mockito-core-5.23.0.jar:na]
+	at org.mockito.internal.creation.bytebuddy.MockMethodAdvice.handle(MockMethodAdvice.java:143) ~[mockito-core-5.23.0.jar:na]
+	at com.agendafacil.agenda.ConfirmacaoDeAgendamento.confirmar(ConfirmacaoDeAgendamento.java:27) ~[classes/:na]
+	at com.agendafacil.agenda.CriacaoDeAgendamento.criar(CriacaoDeAgendamento.java:79) ~[classes/:na]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[na:na]
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359) ~[spring-aop-7.0.11.jar:7.0.11]
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint(ReflectiveMethodInvocation.java:190) ~[spring-aop-7.0.11.jar:7.0.11]
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:158) ~[spring-aop-7.0.11.jar:7.0.11]
+	at org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation(TransactionInterceptor.java:133) ~[spring-tx-7.0.11.jar:7.0.11]
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:371) ~[spring-tx-7.0.11.jar:7.0.11]
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:130) ~[spring-tx-7.0.11.jar:7.0.11]
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179) ~[spring-aop-7.0.11.jar:7.0.11]
+	at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:714) ~[spring-aop-7.0.11.jar:7.0.11]
+	at com.agendafacil.agenda.CriacaoDeAgendamento$$SpringCGLIB$$0.criar(<generated>) ~[classes/:na]
+	at com.agendafacil.agenda.ReservaDeHorario.reservar(ReservaDeHorario.java:48) ~[classes/:na]
+	at com.agendafacil.web.AppointmentController.criar(AppointmentController.java:89) ~[classes/:na]
+	... (frames do Spring MVC e do Tomcat omitidos)
+2026-12-06T14:53:08.442-03:00  INFO 186 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI1-variante | antes=0 | dentro da transação: 1 linha(s) | resposta 500 INTERNAL_ERROR sem stack trace | depois: 0 linha(s)
+2026-12-06T14:53:08.526-03:00  WARN 186 --- [agendafacil] [o-auto-1-exec-4] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (DataAccessResourceFailureException): conexão com o banco perdida depois do UPDATE (falha injetada no FI2)
+2026-12-06T14:53:08.571-03:00  INFO 186 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI2 | antes: CONFIRMED | dentro da transação: status CANCELLED, cancelled_at 2027-03-01 09:00:00.0 | resposta 503 SERVICE_UNAVAILABLE | depois: CONFIRMED, cancelledAt null, 10:00 ocupado (novo POST -> 409) | recuperação: 200 CANCELLED
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 35.48 s -- in Fault Injection (M5)
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+# Tempo de cada teste (target/surefire-reports/TEST-com.agendafacil.falhas.InjecaoDeFalhasTest.xml):
+#     3.000 s  ok      fi1FalhaDepoisDeGravarAntesDeConfirmar
+#     0.143 s  ok      fi3TimeoutNaConsultaDeConflitos
+#    10.112 s  ok      fi4LatenciaNaConsultaDeConflitosSeguraAAgenda
+#     0.042 s  ok      fi1VarianteDefeitoInesperado
+#     0.127 s  ok      fi2FalhaDepoisDeAtualizarStatus
