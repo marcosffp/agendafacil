@@ -38,7 +38,7 @@ Na prática, são os três tipos clássicos de falha que se simulam com dublês 
 - **"Dentro da transação" × "depois da resposta".** Com JPA, gravar não é o mesmo que escrever no banco: o INSERT ou UPDATE pode ficar na memória até o commit. Por isso a criação e o cancelamento usam `saveAndFlush` antes do ponto de falha (decisão 5). Dentro do spy, a conferência é feita com `JdbcTemplate`, que usa **a mesma conexão da transação** em andamento e, por ser SQL puro, **não** dispara o flush automático do Hibernate: o que ele vê é o que já foi escrito. Depois da resposta, a conferência é uma consulta nova ao repositório, fora da transação da requisição. A primeira prova que a escrita aconteceu; a segunda prova que ela foi desfeita.
 - **Sem `@Transactional` no teste.** A transação do teste esconderia o rollback real. A rotina comum de limpeza (`LimpezaDoBanco`) roda antes de cada teste, pela `IntegrationTestBase`.
 - **Recuperação.** Todo cenário termina removendo a falha (`reset` do spy) e repetindo a operação, que precisa funcionar na hora.
-- **Isolamento do FI4.** O FI4 dispara o POST lento numa thread própria. No encerramento, mesmo se uma asserção falhar no meio, o teste libera o latch e **espera** esse POST terminar (no máximo 30 s) antes de acabar. Sem isso, o POST lento gravaria 10:00 depois da limpeza do teste seguinte e o contaminaria (corrigido na `v1.1`; contraprova 5 em [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md#5-isolamento-do-fi4-uma-falha-no-fi4-não-pode-contaminar-o-teste-seguinte-versão-final-v11)).
+- **Isolamento do FI4.** O FI4 dispara o POST lento numa thread própria. No encerramento, mesmo se uma asserção falhar no meio, o teste libera o latch e **espera** esse POST terminar (no máximo 30 s) antes de acabar. Sem isso, o POST lento gravaria 10:00 depois da limpeza do teste seguinte e o contaminaria (corrigido na `v1.1`; contraprova 5 em [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md#5-isolamento-do-fi4-uma-falha-no-fi4-não-pode-contaminar-o-teste-seguinte)).
 - **Linha de resumo no log.** Cada teste escreve uma linha `FIx | ...` com o estado antes, dentro, depois e a recuperação. É a base das evidências.
 
 Critério 503 × 500 (contrato): 503 `SERVICE_UNAVAILABLE` significa que uma dependência (o banco) falhou e a operação pode ser repetida depois; 500 `INTERNAL_ERROR` significa defeito inesperado da aplicação. Os FI simulam falhas de banco e por isso esperam 503; a variante do FI1 simula um defeito e espera 500.
@@ -81,7 +81,7 @@ Por isso a verificação principal de todos os cenários é **de estado** (a res
 | FI4 | RF02 criar (decisão 7) | latência na consulta de conflitos de um pedido, que fica segurando a agenda | 503 para o outro pedido após ~10 s; 201 para o lento | exatamente 1 agendamento, nada duplicado |
 | FI5 | RF05 disponibilidade e RF02 criar | consulta de conflitos devolve registro corrompido (fim antes do início) | 500 sem `slots` na disponibilidade; 409 na criação, decidido sobre o registro corrompido (o spy confirma que a falha chegou aos dois fluxos) | nenhum horário informado como livre; nada gravado (0 `PENDING`, `confirmar` nunca chamado); registro real intacto |
 
-Execução da classe no Docker (`docker compose run --rm test test -Dtest=InjecaoDeFalhasTest`), com a linha de resumo que cada cenário escreve e `Tests run: 6, Failures: 0`:
+Execução da classe no Docker (`docker compose run --rm test test -Dtest=InjecaoDeFalhasTest`, versão final `v1.2`; o log de origem foi gerado por esse mesmo comando), com a linha de resumo que cada cenário escreve e `Tests run: 6, Failures: 0`:
 
 ![Execução dos testes de Fault Injection](../evidencias/falhas/prints/01-execucao-fault-injection.png)
 
@@ -229,7 +229,7 @@ Para mostrar que os testes não passam "por acaso", regressões foram introduzid
 | Trocar `saveAndFlush` por `save` em `AtualizacaoDeStatus.cancelar` | FI2 falha na conferência de dentro da transação: o UPDATE ainda não foi escrito no momento da falha. Prova que a conferência mede a escrita real no banco (decisão 5) |
 | A criação decide o conflito pelo fim dos registros devolvidos (`a.getEndAt().isAfter(inicio)`), confiando no dado em memória | FI5 falha: com o fim corrompido, a criação às 10:00 é aceita (201) por cima do registro real. Sem a falha a mudança seria inofensiva, então só o FI5 a revela |
 | A criação consulta o repositório direto, sem passar por `ConsultaDeConflitos` (o ponto de injeção) | FI5 falha na conferência de que a criação passou pela consulta corrompida (esperado 1 chamada, obtido 0). Antes da revisão de 2026-12-07 o teste **passava** com essa mudança: o 409 continuava vindo do registro real e nada provava que a falha tinha chegado à criação |
-| O tratador de erros responde 500 para falhas de banco (contraprova do isolamento do FI4, versão `v1.1`) | FI1, FI2, FI3 e FI4 falham; a variante do FI1 **não** é contaminada pela falha do FI4 |
+| O tratador de erros responde 500 para falhas de banco (contraprova do isolamento do FI4) | Antes da correção do FI4 (como na `v1.0`): **5** falhas, porque a variante do FI1 recebe 409, contaminada pelo POST lento do FI4. Depois (código atual): só FI1, FI2, FI3 e FI4 falham; a variante passa. As duas saídas estão registradas |
 
 | | |
 | --- | --- |
@@ -284,4 +284,4 @@ Detalhes e saídas em texto:
 
 - [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md): por cenário, o que foi observado antes, dentro da transação, na resposta, depois e na recuperação; a estabilidade em execuções repetidas; as 5 contraprovas
 - [evidencias/falhas/m5-falhas-terminal.log](../evidencias/falhas/m5-falhas-terminal.log): saída da execução da classe (fonte do print 01)
-- [evidencias/falhas/m5-testes.log](../evidencias/falhas/m5-testes.log): suíte completa passando (174 testes; print em [evidencias/bdd/prints/03-suite-completa.png](../evidencias/bdd/prints/03-suite-completa.png))
+- [evidencias/falhas/m5-testes.log](../evidencias/falhas/m5-testes.log): suíte completa passando (176 testes; print em [evidencias/bdd/prints/03-suite-completa.png](../evidencias/bdd/prints/03-suite-completa.png))

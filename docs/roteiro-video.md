@@ -1,11 +1,11 @@
 # Roteiro do vídeo
 
-A gravação acontece no M8, a partir da tag **`v1.1`** (versão final). O roteiro cobre os 5 pontos do enunciado (p.6): apresentação (com consultas e agendar/cancelar), BDD, Fault Injection, Desempenho e Conclusão. Duração total prevista: cerca de 11 minutos. No fim deste arquivo está o [checklist operacional da gravação](#checklist-operacional-da-gravação).
+A gravação acontece no M8, a partir da tag **`v1.2`** (versão final). O roteiro cobre os 5 pontos do enunciado (p.6): apresentação (com consultas e agendar/cancelar), BDD, Fault Injection, Desempenho e Conclusão. Duração total prevista: cerca de 11 minutos. No fim deste arquivo está o [checklist operacional da gravação](#checklist-operacional-da-gravação).
 
 ## Antes de gravar - escrito no M6
 
-1. **Versão: tag `v1.1`** (versão final; ver a seção "Versões" do README). Gravar a partir de um clone da tag: `git checkout v1.1` e conferir com `git describe --tags` (deve mostrar `v1.1`) e `git rev-parse --short HEAD` (deve mostrar `eb1706e`). A `v1.1` tem os testes e a documentação revisados (174 testes; Cucumber com `Tests run: 15`; FI com `Tests run: 6`) e o **mesmo código de produção** da `v1.0`, que foi a versão medida no M7. Prova, com saída vazia: `git diff --stat v1.0 v1.1 -- src/main pom.xml Dockerfile docker-compose.yml`.
-2. Não gravar a partir da `v1.0`: ela mostraria `Tests run: 14` no Cucumber e o FI5 anterior à revisão, o que contradiz a documentação. Se depois da `v1.1` entrar uma correção de **defeito** (que muda `src/main`), criar `v1.1.1`, repetir as medições e regravar os trechos afetados.
+1. **Versão: tag `v1.2`** (versão final; ver a seção "Versões" do README). Gravar a partir de um clone da tag: `git checkout v1.2` e conferir com `git describe --tags` (deve mostrar `v1.2`) e `git rev-parse --short HEAD` (deve mostrar o commit da tag no README). A `v1.2` tem os testes e a documentação revisados (176 testes; Cucumber com `Tests run: 17`; FI com `Tests run: 6`) e o **mesmo código de produção** da `v1.0`, que foi a versão medida no M7. Prova, com saída vazia: `git diff --stat v1.0 v1.2 -- src/main pom.xml Dockerfile docker-compose.yml`.
+2. Não gravar a partir da `v1.0` nem da `v1.1`: elas mostrariam `Tests run: 14` e `Tests run: 15` no Cucumber, o que contradiz a documentação. Se depois da `v1.2` entrar uma correção de **defeito** (que muda `src/main`), criar `v1.2.1`, repetir as medições e regravar os trechos afetados.
 3. Padrão comum: 1920×1080, fonte grande no terminal e no editor, mesmo tema e mesmo ajuste de volume.
 
 ## Apresentação (1 min) - escrito no M1
@@ -41,9 +41,9 @@ Pré-condição: aplicação no ar com o banco zerado (`docker compose down -v` 
 Pré-condição: terminal na pasta do projeto e `evidencias/bdd/cucumber-report.html` (ou `target/cucumber-report.html` depois da execução) pronto para abrir no navegador. Se a execução ao vivo falhar por algum motivo de ambiente, os prints de `evidencias/bdd/prints/` mostram a mesma execução registrada.
 
 1. Ideia em uma frase (15 s): BDD descreve o comportamento do ponto de vista do usuário, em Dado → Quando → Então, numa linguagem que o PO consegue ler e validar; o Cucumber liga cada frase a um método Java.
-2. Abrir `src/test/resources/features/agendamento.feature` (30 s): mostrar o cabeçalho "Como… / Quero… / Para…", o `Contexto` e o esquema C2 (conflito exato, começa durante e termina durante), lendo um cenário em voz alta. Citar que são 9 cenários, cobrindo RN01 a RN07 e as decisões 2 e 3, com sucesso, falha e regra de negócio (`docs/bdd.md`).
+2. Abrir `src/test/resources/features/agendamento.feature` (30 s): mostrar o cabeçalho "Como… / Quero… / Para…", o `Contexto` e o esquema C2 (conflito exato, começa durante e termina durante), lendo um cenário em voz alta. Citar que são 10 cenários, cobrindo RN01 a RN07 e as decisões 2 e 3, com sucesso, falha e regra de negócio (`docs/bdd.md`).
 3. Mostrar `AgendamentoSteps.java` (30 s): o texto do `@Quando` bate com a frase do `.feature` e `{string}`/`{dia}` viram parâmetros; a ação vai pela API real e o "Então" confere status, código, mensagem e o banco. Apontar que `deveConfirmarOAgendamento` confere no banco o `CONFIRMED` e a ausência de `PENDING`, que ficaram fora do `.feature` por serem detalhes internos. "Amanhã" vem do `Clock` fixo, não da data do computador.
-4. Rodar `docker compose run --rm test test -Dtest=RunCucumberTest` (30 s, cortar a espera da compilação) e mostrar os passos com ✔ e `Tests run: 15, Failures: 0`.
+4. Rodar `docker compose run --rm test test -Dtest=RunCucumberTest` (30 s, cortar a espera da compilação) e mostrar os passos com ✔ e `Tests run: 17, Failures: 0`.
 5. Abrir o relatório HTML do Cucumber (15 s) e expandir C4 "Cancelar agendamento e liberar o horário": cancelado, o horário volta à disponibilidade e outro cliente consegue agendar. Se houver tempo, C7: o relógio avança 30 minutos e a nova tentativa de cancelar não muda a data do primeiro cancelamento.
 
 ## Fault Injection (2,5 min) - escrito no M5
@@ -62,7 +62,7 @@ Pré-condição: terminal na pasta do projeto, `docs/fault-injection.md` aberto 
 
 ## Desempenho (2,5 min) - escrito na versão final
 
-Pré-condição: terminal na pasta do clone da `v1.1`, Docker aberto, `desempenho/carga.js` aberto no editor, `evidencias/desempenho/prints/07-comparativo-A-B.png` pronto para abrir. **Antes de começar a gravar**, subir a aplicação no perfil `carga` e esperar a massa (ver checklist, passo D), para não gastar tempo do vídeo com a subida.
+Pré-condição: terminal na pasta do clone da `v1.2`, Docker aberto, `desempenho/carga.js` aberto no editor, `evidencias/desempenho/prints/07-comparativo-A-B.png` pronto para abrir. **Antes de começar a gravar**, subir a aplicação no perfil `carga` e esperar a massa (ver checklist, passo D), para não gastar tempo do vídeo com a subida.
 
 1. **O que é e de que tipo** (20 s). Fala: "No desafio de desempenho medimos o endpoint de disponibilidade, `GET /appointments/availability`, com 567 agendamentos no banco. Pela classificação dos testes de desempenho, isso é um **teste de carga**: carga esperada, curta, para ver como a aplicação se comporta. Não é teste de estresse, porque não procuramos o ponto de ruptura, nem de resistência, que duraria horas." Tela: `docs/desempenho.md`, seção "Tipo de teste e modelo de carga".
 2. **Experimentos A e B** (20 s). Fala: "O experimento A tem 10 usuários virtuais simultâneos durante 1 minuto; o B tem 30, também por 1 minuto. É o mesmo endpoint e a mesma massa, e antes de cada rodada a aplicação é recriada e aquecida por 30 segundos, sem medir. Fizemos 3 rodadas de cada, alternando A e B, e reportamos a mediana."
@@ -88,10 +88,10 @@ Marcar cada item **durante** a gravação; nada aqui está feito antes disso.
 
 ### A. Versão
 
-- [x] Tag `v1.1` publicada no GitHub (commit `eb1706e`)
-- [ ] Clone limpo: `git clone https://github.com/marcosffp/agendafacil.git && cd agendafacil && git checkout v1.1`
-- [ ] `git describe --tags` mostra `v1.1`
-- [ ] `git diff --stat v1.0 v1.1 -- src/main pom.xml Dockerfile docker-compose.yml` sem saída (falar isso em uma frase na apresentação)
+- [ ] Tag `v1.2` publicada no GitHub
+- [ ] Clone limpo: `git clone https://github.com/marcosffp/agendafacil.git && cd agendafacil && git checkout v1.2`
+- [ ] `git describe --tags` mostra `v1.2`
+- [ ] `git diff --stat v1.0 v1.2 -- src/main pom.xml Dockerfile docker-compose.yml` sem saída (falar isso em uma frase na apresentação)
 
 ### B. Ambiente
 
@@ -105,7 +105,7 @@ Marcar cada item **durante** a gravação; nada aqui está feito antes disso.
 | Agendar e cancelar (gravar primeiro: cria os dados) | `docker compose down -v`; `docker compose up -d --build app` | Swagger `http://localhost:8080/swagger-ui.html` | 201 com `location`, 409 `TIME_CONFLICT`, 201 encostado, 400 `VALIDATION_ERROR`, 200 `CANCELLED`, 409 `ALREADY_CANCELLED`; depois `docker compose run --rm test test -Dtest=ConcorrenciaTest` (`Tests run: 20`) |
 | Apresentação | — | árvore do repositório, README | RF01 a RF05, tecnologias, persistência (`down` + `up` sem `-v`) |
 | Consultas | — | Swagger | `GET /services`, `/appointments`, `/appointments/{id}`, disponibilidade em 2027-03-10, 400 `PAST_DATE` |
-| BDD | `docker compose run --rm test test -Dtest=RunCucumberTest` | `agendamento.feature`, `AgendamentoSteps.java`, `target/cucumber-report.html` | passos com ✔ e `Tests run: 15, Failures: 0`; no relatório, C4 e C7 |
+| BDD | `docker compose run --rm test test -Dtest=RunCucumberTest` | `agendamento.feature`, `AgendamentoSteps.java`, `target/cucumber-report.html` | passos com ✔ e `Tests run: 17, Failures: 0`; no relatório, C4, C7 e C10 |
 | Fault Injection | `docker compose run --rm test test -Dtest=InjecaoDeFalhasTest` | `docs/fault-injection.md` (resumo e dublês), `InjecaoDeFalhasTest.java`, `ConfirmacaoDeAgendamento.java` | linhas `FI1 \|` a `FI5 \|`, `WARN Falha de acesso ao banco`, `Tests run: 6, Failures: 0` |
 | Desempenho | passo D abaixo | `desempenho/carga.js`, `docs/desempenho.md`, `07-comparativo-A-B.png` | resumo do k6 ao vivo com ✓ nos `thresholds`; comparativo A × B |
 | Conclusão | — | README / tabelas de melhorias | — |

@@ -4,24 +4,25 @@ API REST de agendamento de serviços, desenvolvida para o Trabalho Final de Test
 
 O AgendaFácil atende um pequeno negócio com **uma agenda única** (um atendimento por vez, das 08:00 às 18:00): o cliente consulta os serviços oferecidos e os horários livres, agenda um horário e pode cancelá-lo. Não há interface gráfica; a API é usada pelo Swagger, por `curl` ou pelos testes. Os dados ficam num banco **H2 em arquivo** (no Docker, dentro do volume `agendafacil-data`), então sobrevivem a reinícios.
 
-> **Estado atual:** implementação, testes, experimentos de desempenho e documentação concluídos. **Versão final: tag `v1.1`.** Falta gravar e publicar o vídeo (seção [Vídeo](#vídeo)).
+> **Estado atual:** implementação, testes, experimentos de desempenho e documentação concluídos. **Versão final: tag `v1.2`.** Falta gravar e publicar o vídeo (seção [Vídeo](#vídeo)).
 
-![Resumo do relatório do Cucumber: 15 de 15 execuções aprovadas (10 cenários, contando os exemplos)](evidencias/bdd/prints/00-resumo-cucumber.png)
+![Resumo do relatório do Cucumber: 17 de 17 execuções aprovadas: 11 cenários, que viram 17 execuções contando os exemplos](evidencias/bdd/prints/00-resumo-cucumber.png)
 
 ## Versões
 
 | Tag | Papel |
 | --- | --- |
 | [`v1.0`](https://github.com/marcosffp/agendafacil/releases/tag/v1.0) (`cd900cd`) | Versão **medida** nos testes de desempenho |
-| [`v1.1`](https://github.com/marcosffp/agendafacil/releases/tag/v1.1) (`eb1706e`) | Versão **final** (entrega e gravação do vídeo) |
+| [`v1.1`](https://github.com/marcosffp/agendafacil/releases/tag/v1.1) (`eb1706e`) | Versão final anterior (substituída pela `v1.2`) |
+| [`v1.2`](https://github.com/marcosffp/agendafacil/releases/tag/v1.2) | Versão **final** (entrega e gravação do vídeo): completa no BDD a cobertura de RN01 (sem nome) e RN05 (agendamento inexistente) e corrige as evidências de BDD e Fault Injection |
 
-Depois da `v1.0` mudaram só testes, documentação, evidências e o script k6 (que ganhou `thresholds`, sem mudar a carga). O código de produção é o mesmo, então as medições da `v1.0` valem para a `v1.1`. Para conferir, a saída deve ser vazia:
+Depois da `v1.0` mudaram só testes, documentação, evidências e o script k6 (que ganhou `thresholds`, sem mudar a carga). O código de produção é o mesmo, então as medições da `v1.0` valem para a `v1.2`. Para conferir, a saída deve ser vazia:
 
 ```bash
-git diff --stat v1.0 v1.1 -- src/main pom.xml Dockerfile docker-compose.yml
+git diff --stat v1.0 v1.2 -- src/main pom.xml Dockerfile docker-compose.yml
 ```
 
-Um clone da `v1.0` tem 173 testes; a `v1.1` tem 174 (mesma aplicação).
+Um clone da `v1.0` tem 173 testes; a `v1.1`, 174; a `v1.2`, 176 (mesma aplicação).
 
 ## Funcionalidades
 
@@ -198,11 +199,11 @@ Sem Docker, o banco fica em `./data/agendafacil.mv.db`. Apagar a pasta `data/` z
 | Integração (consultas RF01, RF03, RF05 e erros de entrada) | `src/test/java/com/agendafacil/web` | `docker compose run --rm test test -Dtest='ServiceControllerTest,AppointmentQueryTest,AvailabilityTest,ConsultasErrosDeEntradaTest'` |
 | Integração (criação RF02 e cancelamento RF04) | `src/test/java/com/agendafacil/web` | `docker compose run --rm test test -Dtest='AppointmentCreationTest,AppointmentCancelTest'` |
 | Concorrência (10 threads, 5 rodadas por cenário) | `src/test/java/com/agendafacil/web/ConcorrenciaTest.java` | `docker compose run --rm test test -Dtest=ConcorrenciaTest` |
-| BDD (Cucumber, 9 cenários de criação e cancelamento) | `src/test/resources/features`, `src/test/java/com/agendafacil/bdd` | `docker compose run --rm test test -Dtest=RunCucumberTest` |
+| BDD (Cucumber, 10 cenários de criação e cancelamento) | `src/test/resources/features`, `src/test/java/com/agendafacil/bdd` | `docker compose run --rm test test -Dtest=RunCucumberTest` |
 | Fault Injection (5 cenários e 1 variante, Mockito `@MockitoSpyBean`) | `src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java` | `docker compose run --rm test test -Dtest=InjecaoDeFalhasTest` |
 | Gerador da massa de desempenho (perfil `carga`) | `src/test/java/com/agendafacil/carga/GeradorDeMassaTest.java` | `docker compose run --rm test test -Dtest=GeradorDeMassaTest` |
 
-Total: **174 testes** (`docker compose run --rm test`), dos quais 15 são execuções do Cucumber (10 cenários, contando os exemplos) e 6 são de Fault Injection.
+Total: **176 testes** (`docker compose run --rm test`), dos quais 17 são execuções do Cucumber (11 cenários; 17 execuções contando os exemplos) e 6 são de Fault Injection.
 
 Relatório do Cucumber: `target/cucumber-report.html`, gerado a cada execução.
 
@@ -221,7 +222,7 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 
 - [docs/contrato.md](docs/contrato.md): rotas, campos, formato de datas, códigos de erro e mapeamento das exceções
 - [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md): RN01 a RN07 e decisões da equipe
-- [docs/bdd.md](docs/bdd.md): os 9 cenários BDD, a regra que cada um cobre e como os steps funcionam
+- [docs/bdd.md](docs/bdd.md): os 10 cenários BDD, a regra que cada um cobre e como os steps funcionam
 - [docs/fault-injection.md](docs/fault-injection.md): os 5 cenários de injeção de falhas, com a ficha de 6 itens de cada um, limitações e melhorias
 - [docs/desempenho.md](docs/desempenho.md): versão medida (`v1.0`), massa de dados, método, tipo de teste (carga), SLO de referência, resultados das 6 rodadas, análise, limitações e melhorias
 - [docs/roteiro-video.md](docs/roteiro-video.md): roteiro completo do vídeo (os 5 pontos do enunciado) e checklist operacional da gravação
@@ -250,20 +251,20 @@ Cada pasta tem um README com a lista de prints e as saídas em texto de onde ele
 | Fundação: persistência entre reinícios, k6 mínimo, testes num clone limpo | [evidencias/fundacao/prints/](evidencias/fundacao/prints/) | [evidencias/fundacao/](evidencias/fundacao/) |
 | Consultas (RF01, RF03, RF05) na aplicação real | [evidencias/api/prints-m2/](evidencias/api/prints-m2/) (Swagger) | [m2-consultas.md](evidencias/api/m2-consultas.md), [m2-testes.log](evidencias/api/m2-testes.log) |
 | Agendar e cancelar (RF02, RF04) e concorrência | [evidencias/api/prints-m3/](evidencias/api/prints-m3/) (Swagger e concorrência sem e com o lock) | [m3-agendar-cancelar.md](evidencias/api/m3-agendar-cancelar.md), [m3-concorrencia.md](evidencias/api/m3-concorrencia.md), [m3-testes.log](evidencias/api/m3-testes.log) |
-| BDD: relatório do Cucumber, execução e suíte completa (174 testes) | [evidencias/bdd/prints/](evidencias/bdd/prints/) | [evidencias/bdd/](evidencias/bdd/) |
+| BDD: relatório do Cucumber, execução e suíte completa (176 testes) | [evidencias/bdd/prints/](evidencias/bdd/prints/) | [evidencias/bdd/](evidencias/bdd/) |
 | Fault Injection: execução e 5 contraprovas | [evidencias/falhas/prints/](evidencias/falhas/prints/) | [evidencias/falhas/](evidencias/falhas/) |
 | Congelamento: clone limpo da `v1.0` | [evidencias/congelamento/prints/](evidencias/congelamento/prints/) | [evidencias/congelamento/](evidencias/congelamento/) |
 | Desempenho: massa, 6 rodadas, comparativo, CPU/memória e validação dos `thresholds` | [evidencias/desempenho/prints/](evidencias/desempenho/prints/) | [evidencias/desempenho/](evidencias/desempenho/), [desempenho/resultados/](desempenho/resultados/) |
 
 | Suíte completa (inclui o BDD) | Fault Injection | Desempenho |
 | --- | --- | --- |
-| ![Suíte completa: 174 testes](evidencias/bdd/prints/03-suite-completa.png) | ![Execução do Fault Injection](evidencias/falhas/prints/01-execucao-fault-injection.png) | ![Comparativo A × B](evidencias/desempenho/prints/07-comparativo-A-B.png) |
+| ![Suíte completa: 176 testes](evidencias/bdd/prints/03-suite-completa.png) | ![Execução do Fault Injection](evidencias/falhas/prints/01-execucao-fault-injection.png) | ![Comparativo A × B](evidencias/desempenho/prints/07-comparativo-A-B.png) |
 
 ## Vídeo
 
 **PENDENTE:** `<LINK DO VÍDEO — preencher depois da publicação>`
 
-Ainda não gravado. Deve ser gravado a partir da tag `v1.1`, seguindo [docs/roteiro-video.md](docs/roteiro-video.md). Antes de publicar o link aqui, testar o acesso numa janela anônima.
+Ainda não gravado. Deve ser gravado a partir da tag `v1.2`, seguindo [docs/roteiro-video.md](docs/roteiro-video.md). Antes de publicar o link aqui, testar o acesso numa janela anônima.
 
 ## Integrantes
 

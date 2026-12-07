@@ -2,20 +2,20 @@
 
 Cenários escritos em Gherkin, em português (`# language: pt`), executados com Cucumber 8.1 sobre a aplicação real (Spring Boot em porta aleatória, H2 em memória, `RestTestClient`).
 
-O enunciado pede no mínimo 3 cenários (sucesso, falha e regra de negócio). Entregamos **9**, para que toda regra documentada da criação e do cancelamento (RN01 a RN07 e as decisões 2 e 3) tenha pelo menos um cenário. Com os exemplos dos esquemas, são 14 execuções.
+O enunciado pede no mínimo 3 cenários (sucesso, falha e regra de negócio). Entregamos **10**, para que toda regra documentada da criação e do cancelamento (RN01 a RN07 e as decisões 2 e 3) tenha pelo menos um cenário. Com os exemplos dos esquemas, são 16 execuções.
 
 ## Onde está
 
 | Item | Arquivo |
 | --- | --- |
 | Criação (C1, C2, C3, C5, C6, C8, C9) | [src/test/resources/features/agendamento.feature](../src/test/resources/features/agendamento.feature) |
-| Cancelamento (C4, C7) | [src/test/resources/features/cancelamento.feature](../src/test/resources/features/cancelamento.feature) |
+| Cancelamento (C4, C7, C10) | [src/test/resources/features/cancelamento.feature](../src/test/resources/features/cancelamento.feature) |
 | Steps de agendamento e cancelamento | [src/test/java/com/agendafacil/bdd/AgendamentoSteps.java](../src/test/java/com/agendafacil/bdd/AgendamentoSteps.java) |
 | Step do serviço e hook de limpeza | [src/test/java/com/agendafacil/bdd/ServicoSteps.java](../src/test/java/com/agendafacil/bdd/ServicoSteps.java) |
 | Configuração Spring do Cucumber | [src/test/java/com/agendafacil/bdd/CucumberSpringConfiguration.java](../src/test/java/com/agendafacil/bdd/CucumberSpringConfiguration.java) |
 | Executor (JUnit Platform Suite) | [src/test/java/com/agendafacil/bdd/RunCucumberTest.java](../src/test/java/com/agendafacil/bdd/RunCucumberTest.java) |
 
-O cenário de `exemplo.feature` ("Consultar os serviços cadastrados", funcionalidade "Consulta de serviços (RF01)") nasceu no M1 para validar a pilha. Na `v1.1`, a descrição técnica da funcionalidade foi trocada por uma narrativa de negócio (Como cliente / Quero ver os serviços oferecidos / Para escolher o que agendar); os passos e as verificações não mudaram. Ele continua **fora** da contagem dos 9 cenários, que cobrem a criação e o cancelamento.
+O cenário de `exemplo.feature` ("Consultar os serviços cadastrados", funcionalidade "Consulta de serviços (RF01)") nasceu no M1 para validar a pilha. Na `v1.1`, a descrição técnica da funcionalidade foi trocada por uma narrativa de negócio (Como cliente / Quero ver os serviços oferecidos / Para escolher o que agendar); os passos e as verificações não mudaram. Ele continua **fora** da contagem dos 10 cenários, que cobrem a criação e o cancelamento.
 
 ## Cenários
 
@@ -26,8 +26,9 @@ O cenário de `exemplo.feature` ("Consultar os serviços cadastrados", funcional
 | C3 Aceitar horário encostado em outro agendamento (esquema: 11:00 começa quando o existente termina, 09:00 termina quando o existente começa) | sucesso e regra | decisão 3 | agendamento ativo amanhã das 10:00 às 11:00 | outro cliente pede o horário do exemplo | 201 `CONFIRMED`, o novo termina exatamente no limite do existente (12:00 ou 10:00), 2 ativos amanhã |
 | C4 Cancelar agendamento e liberar o horário | sucesso e regra | RN06 | agendamento ativo amanhã às 10:00 | o cliente cancela | 200 `CANCELLED` com `cancelledAt`; 10:00 volta à disponibilidade; outro cliente consegue agendar 10:00 (201, 1 ativo) |
 | C5 Rejeitar data passada (esquema: ontem 10:00, hoje 08:30) | falha e regra | RN03 | relógio em 2027-03-01 09:00 | um cliente pede um horário já passado | 400 `PAST_DATE`, nada gravado |
-| C6 Rejeitar agendamento sem contato | falha | RN01 | serviço de 60 min | cliente pede sem `clientContact` | 400 `VALIDATION_ERROR`, "clientContact: é obrigatório", nada gravado |
+| C6 Rejeitar agendamento sem nome ou sem contato (esquema: sem `clientName`, sem `clientContact`) | falha | RN01 | serviço de 60 min | cliente pede sem o campo do exemplo | 400 `VALIDATION_ERROR`, "clientName: é obrigatório" ou "clientContact: é obrigatório", nada gravado |
 | C7 Rejeitar cancelamento repetido | falha e regra | RN05 | agendamento cancelado às 09:00 (a resposta e o banco registram `cancelledAt` = 09:00) e, depois, passam-se 30 minutos | o cliente tenta cancelar de novo, às 09:30 | 409 `ALREADY_CANCELLED`; continua cancelado com `cancelledAt` = 09:00 (o do primeiro cancelamento, e não o horário da nova tentativa) e nenhum registro novo |
+| C10 Rejeitar cancelamento de agendamento inexistente | falha e regra | RN05 | agendamento ativo amanhã às 10:00 | o cliente tenta cancelar um id que não existe | 404 `APPOINTMENT_NOT_FOUND`; o agendamento existente continua `CONFIRMED`, sem `cancelledAt`, e nenhum registro novo |
 | C8 Rejeitar serviço não cadastrado | falha e regra | RN02 | serviço de 60 min | cliente pede um serviço que não existe | 404 `SERVICE_NOT_FOUND`, nada gravado |
 | C9 Rejeitar fora do horário de funcionamento (esquema: 07:30 começa antes da abertura, 17:30 termina depois do fechamento) | falha e regra | decisão 2 | serviço de 60 min | um cliente pede o horário do exemplo | 400 `OUTSIDE_BUSINESS_HOURS`, nada gravado |
 
@@ -35,11 +36,11 @@ O cenário de `exemplo.feature` ("Consultar os serviços cadastrados", funcional
 
 | Regra | Cenário |
 | --- | --- |
-| RN01 nome e contato | C6 |
+| RN01 nome e contato | C6 (os dois campos: sem nome e sem contato) |
 | RN02 serviço cadastrado | C8 |
 | RN03 sem data passada | C5 (inclusive "hoje, antes do agora") |
 | RN04 sem conflito | C2 (três formas de sobreposição) |
-| RN05 cancelar só ativo | C7 |
+| RN05 cancelar só ativo | C7 (já cancelado, 409) e C10 (inexistente, 404) |
 | RN06 liberar horário | C4 (disponibilidade e nova criação) |
 | RN07 confirmar após validar | C1 comprova o resultado da confirmação (201, `CONFIRMED` na resposta e no banco, nenhum `PENDING`); C5, C6, C8 e C9 comprovam o outro lado da regra: quando uma validação falha, o pedido é rejeitado e **nada é gravado** (passo "nenhum agendamento deve ter sido gravado", que confere `count() == 0`) |
 | Decisão 2 horário de funcionamento | C9 (antes da abertura e depois do fechamento) |
@@ -74,15 +75,15 @@ O relatório HTML é gerado em `target/cucumber-report.html` a cada execução.
 
 ## Evidências
 
-Execução no Docker (`docker compose run --rm test`, versão final `v1.1`). Relatório HTML do Cucumber, com as 15 execuções aprovadas (10 cenários, contando os exemplos):
+Execução no Docker (`docker compose run --rm test test -Dtest=RunCucumberTest`, 2026-12-07). Relatório HTML do Cucumber: 11 cenários (os 10 de criação e cancelamento e o de RF01), que viram 17 execuções contando os exemplos, todas aprovadas:
 
-![Resumo do relatório do Cucumber: 100% (15/15) passed](../evidencias/bdd/prints/00-resumo-cucumber.png)
+![Resumo do relatório do Cucumber: 100% (17/17) passed](../evidencias/bdd/prints/00-resumo-cucumber.png)
 
 | Print | O que mostra |
 | --- | --- |
 | [01-relatorio-cucumber.png](../evidencias/bdd/prints/01-relatorio-cucumber.png) | Captura do relatório HTML do Cucumber com as 3 funcionalidades expandidas: cada cenário, cada exemplo e cada passo aprovado |
-| [02-execucao-cucumber.png](../evidencias/bdd/prints/02-execucao-cucumber.png) | Saída do terminal (plugin `pretty`): cada passo com ✔ e `Tests run: 15, Failures: 0` |
-| [03-suite-completa.png](../evidencias/bdd/prints/03-suite-completa.png) | Suíte completa: `Tests run: 174, Failures: 0, Errors: 0` e `BUILD SUCCESS` |
+| [02-execucao-cucumber.png](../evidencias/bdd/prints/02-execucao-cucumber.png) | Saída do terminal (plugin `pretty`): cada passo com ✔ e `Tests run: 17, Failures: 0` |
+| [03-suite-completa.png](../evidencias/bdd/prints/03-suite-completa.png) | Suíte completa: `Tests run: 176, Failures: 0, Errors: 0` e `BUILD SUCCESS` |
 
 Arquivos de origem: [cucumber-report.html](../evidencias/bdd/cucumber-report.html) (abrir no navegador), [m4-bdd-terminal.log](../evidencias/bdd/m4-bdd-terminal.log) e [m4-testes.log](../evidencias/bdd/m4-testes.log). A contraprova (regressões temporárias que os cenários detectam) está em [evidencias/bdd/README.md](../evidencias/bdd/README.md#contraprova).
 
@@ -90,10 +91,12 @@ Arquivos de origem: [cucumber-report.html](../evidencias/bdd/cucumber-report.htm
 
 Para mostrar que os cenários não passam "por acaso", regressões foram introduzidas temporariamente no código de produção, numa cópia descartável do projeto, e só o `RunCucumberTest` foi executado no Docker. Nenhuma alteração foi versionada. Saídas em [evidencias/bdd/README.md](../evidencias/bdd/README.md#contraprova).
 
-| Regressão temporária | Cenário que detecta | Antes da revisão de 2026-12-07 |
+| Regressão temporária | Cenário que detecta | Antes da revisão que acrescentou o cenário ou o exemplo |
 | --- | --- | --- |
 | O segundo cancelamento regrava `cancelledAt` (e faz commit), mas ainda responde 409 | C7: `cancelledAt` esperado 09:00, obtido 09:30 | **não detectada**: com o relógio parado, a regravação gravava o mesmo 09:00 |
 | Conflito inclusivo no início (`startAt <= :fim`): um horário que **termina** quando o outro começa passa a conflitar | C3, exemplo 09:00: esperado 201, obtido 409 | **não detectada**: o C3 só tinha o exemplo 11:00 (a suíte de integração detectava) |
 | Conflito inclusivo no fim (`endAt >= :inicio`): um horário que **começa** quando o outro termina passa a conflitar | C3, exemplo 11:00: esperado 201, obtido 409 | detectada |
 | Cancelados voltam a ocupar o horário | C4: o horário das 10:00 não aparece na disponibilidade | detectada |
 | Sem a checagem de data passada na criação | C5, os dois exemplos: esperado 400, obtido 201 | detectada |
+| Nome deixa de ser obrigatório (sem `@NotBlank` em `clientName`) | C6, exemplo "sem nome": esperado 400, obtido 500 | **não detectada** no BDD: o C6 só tinha "sem contato" (a suíte de integração detectava) |
+| Agendamento inexistente tratado como já cancelado (409 no lugar de 404) | C10: esperado 404, obtido 409 | **não detectada** no BDD: não havia cenário de cancelamento inexistente (a suíte de integração detectava) |

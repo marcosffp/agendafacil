@@ -22,12 +22,12 @@ git rev-parse HEAD     # deve mostrar cd900cd7ac5a15d5d8587ba9e189c920eafddf87
 
 Regra do plano: depois da tag, só entram correções de defeito. Uma correção gera uma nova tag (`v1.0.1`) e obriga a repetir as medições e regravar os trechos de vídeo afetados.
 
-### Versão final (entrega e gravação): `v1.1`
+### Versão final (entrega e gravação): `v1.2`
 
-A tag `v1.1` (commit `eb1706e`) é a versão final do repositório. Depois da `v1.0` entraram **só testes, documentação, evidências e o script k6**; nenhuma correção de defeito. O código de produção é o mesmo, então as medições abaixo, feitas na `v1.0`, valem para a `v1.1` sem repetição:
+A tag `v1.2` é a versão final do repositório (a `v1.1`, commit `eb1706e`, foi a final anterior). Depois da `v1.0` entraram **só testes, documentação, evidências e o script k6**; nenhuma correção de defeito. O código de produção é o mesmo, então as medições abaixo, feitas na `v1.0`, valem para a `v1.2` sem repetição:
 
 ```bash
-git diff --stat v1.0 v1.1 -- src/main pom.xml Dockerfile docker-compose.yml   # saída vazia: aplicação idêntica
+git diff --stat v1.0 v1.2 -- src/main pom.xml Dockerfile docker-compose.yml   # saída vazia: aplicação idêntica
 ```
 
 O que mudou depois da `v1.0` no que diz respeito a este documento: o script `desempenho/carga.js` (escrito no M7, commit `149966b`, e usado nas 6 rodadas) ganhou `thresholds` na `v1.1` (seção [SLO de referência](#slo-de-referência-e-critério-de-aceitação)). Os `thresholds` só definem o critério de aprovação do teste; VUs, duração, pausa, endpoint e checks continuam iguais.

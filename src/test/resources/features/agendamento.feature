@@ -57,13 +57,18 @@ Funcionalidade: Agendamento de serviços
       | ontem | 10:00   | dia anterior             |
       | hoje  | 08:30   | hoje, antes das 09:00    |
 
-  # C6 - falha (RN01)
-  Cenário: Rejeitar agendamento sem contato do cliente
-    Quando um cliente sem contato solicita um agendamento amanhã às "10:00"
+  # C6 - falha (RN01: nome e contato são obrigatórios)
+  Esquema do Cenário: Rejeitar agendamento sem nome ou sem contato do cliente
+    Quando um cliente solicita um agendamento amanhã às "10:00" sem informar o <campo>
     Então o sistema deve rejeitar a solicitação com status 400
     E deve informar o código "VALIDATION_ERROR"
-    E a mensagem deve ser "clientContact: é obrigatório"
+    E a mensagem deve ser "<mensagem>"
     E nenhum agendamento deve ter sido gravado
+
+    Exemplos:
+      | campo   | mensagem                     |
+      | nome    | clientName: é obrigatório    |
+      | contato | clientContact: é obrigatório |
 
   # C8 - falha e regra de negócio (RN02)
   Cenário: Rejeitar agendamento de serviço não cadastrado
