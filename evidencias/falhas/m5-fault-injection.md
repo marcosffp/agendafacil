@@ -2,7 +2,7 @@
 
 Teste: [`src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java`](../../src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java). Fichas completas em [docs/fault-injection.md](../../docs/fault-injection.md).
 
-Primeira execução em 2026-12-06 (branch `m5-fault-injection`, 4 cenários e a variante). Esta versão foi regenerada em 2026-12-07 na branch `marcosffp/m6`, depois da revisão do M5: entrou o **FI5** (resposta malformada) e o FI4 passou a liberar o latch num `finally` externo. **Regenerada de novo em 2026-12-07 na branch `marcosffp/validacao`, depois da revisão de 2026-12-07:** o FI5 passou a provar que a falha chegou à disponibilidade e à criação (o spy conta as chamadas e guarda o registro corrompido entregue) e a conferir que nada foi gravado (0 `PENDING`, registro real com todos os campos intactos). Os outros cenários não mudaram. Na versão final (`v1.1`) o FI4 passou a esperar o POST lento terminar no encerramento (ver a contraprova 5). **Regenerada pela última vez em 2026-12-07 (branch `marcosffp/correcao`, versão final `v1.2`)**, executando só esta classe, com o comando abaixo; as linhas de resumo, a tabela, os logs do tratador de erros e os tempos desta seção são todos dessa execução. Execução no Docker (container `eclipse-temurin:21.0.13_9-jdk-noble`):
+Primeira execução em 2026-12-06 (branch `m5-fault-injection`, 4 cenários e a variante). Esta versão foi regenerada em 2026-12-07 na branch `marcosffp/m6`, depois da revisão do M5: entrou o **FI5** (resposta malformada) e o FI4 passou a liberar o latch num `finally` externo. **Regenerada de novo em 2026-12-07 na branch `marcosffp/validacao`, depois da revisão de 2026-12-07:** o FI5 passou a provar que a falha chegou à disponibilidade e à criação (o spy conta as chamadas e guarda o registro corrompido entregue) e a conferir que nada foi gravado (0 `PENDING`, registro real com todos os campos intactos). Os outros cenários não mudaram. Na `v1.1` o FI4 passou a esperar o POST lento terminar no encerramento (ver a contraprova 5). **Regenerada pela última vez em 2026-12-07 (branch `marcosffp/correcao`, versão final `v1.2`)**, executando só esta classe, com o comando abaixo; as linhas de resumo, a tabela, os logs do tratador de erros e os tempos desta seção são todos dessa execução. Execução no Docker (container `eclipse-temurin:21.0.13_9-jdk-noble`):
 
 ```text
 docker compose run --rm test test -Dtest=InjecaoDeFalhasTest
@@ -104,7 +104,7 @@ Na outra criação do FI4, o tempo até o 503 ficou entre 10.008 e 10.016 ms nes
 
 ## Estabilidade depois da revisão de 2026-12-07
 
-Três execuções seguidas no mesmo container, cada uma com `-Dtest="RunCucumberTest,InjecaoDeFalhasTest#fi5*"`. Nessa combinação o FI5 roda **antes** do Cucumber, na ordem inversa da suíte completa, o que também mostra que o relógio avançado no C7 e os spies do FI5 não vazam de um teste para outro.
+Três execuções seguidas no mesmo container, cada uma com `-Dtest="RunCucumberTest,InjecaoDeFalhasTest#fi5*"`. Nessa combinação o FI5 roda **antes** do Cucumber (na suíte completa também: o Surefire executa a classe de Fault Injection antes do `RunCucumberTest`); as três execuções seguidas mostram que o relógio avançado no C7 e os spies do FI5 não vazam de um teste para outro.
 
 ```text
 == execução 1 (07:23:31)
@@ -127,22 +127,23 @@ Suíte completa no Docker depois da revisão de 2026-12-07 (branch `marcosffp/va
 
 ## Contraprova
 
-Executada em 2026-12-06, na branch `m5-fault-injection`. A revisão de 2026-12-07 não alterou o código de produção nem os testes FI1 e FI2, então a contraprova continua válida.
+Primeira execução em 2026-12-06 (branch `m5-fault-injection`); as contraprovas 3 e 4 entraram na revisão de 2026-12-07. **As contraprovas 1 a 4 foram executadas de novo em 2026-12-07 (13:14 a 13:15), contra a versão final (`v1.2`), e cada uma tem o log salvo** em [contraprovas/](contraprovas/): o cabeçalho traz o `diff` exato da alteração temporária (cópia contra o repositório) e, abaixo, a saída do Maven sem cortes a partir de `T E S T S`. Os trechos abaixo são copiados desses arquivos por script, sem edição. A contraprova 5 tem o log em [contraprova-isolamento-fi4.log](contraprova-isolamento-fi4.log).
 
-Para mostrar que os testes detectam de fato a perda de consistência, duas regressões foram introduzidas **temporariamente** no código de produção e o teste correspondente foi executado no Docker. As alterações foram desfeitas logo em seguida (`git diff -- src/main` vazio) e **não** foram versionadas.
+Para mostrar que os testes detectam de fato a perda de consistência, regressões foram introduzidas **temporariamente** no código de produção, cada uma numa **cópia descartável** do projeto (fora do repositório), e o teste correspondente foi executado no Docker. O repositório não foi alterado (`git diff -- src/main` vazio).
 
 ### 1. Sem `@Transactional` na criação → o FI1 falha com um `PENDING` órfão
 
 ![Contraprova](prints/02-contraprova-sem-transactional.png)
 
-Alteração temporária em `CriacaoDeAgendamento.java`: remover a anotação `@Transactional` de `criar`. Sem a transação, o `saveAndFlush` do `PENDING` faz commit sozinho, e a falha injetada em `confirmar` não tem mais o que desfazer.
+Alteração temporária em `CriacaoDeAgendamento.java`: remover a anotação `@Transactional` de `criar`. Sem a transação, o `saveAndFlush` do `PENDING` faz commit sozinho, e a falha injetada em `confirmar` não tem mais o que desfazer ([`contraprovas/1-fi1-sem-transactional.log`](contraprovas/1-fi1-sem-transactional.log)).
 
 ```text
 $ docker compose run --rm test test -Dtest=InjecaoDeFalhasTest#fi1FalhaDepoisDeGravarAntesDeConfirmar
-WARN  ... Falha de acesso ao banco (DataAccessResourceFailureException): conexão com o banco perdida (falha injetada no FI1)
-[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 30.17 s <<< FAILURE! -- in Fault Injection (M5)
-[ERROR] com.agendafacil.falhas.InjecaoDeFalhasTest.fi1FalhaDepoisDeGravarAntesDeConfirmar -- Time elapsed: 3.389 s <<< FAILURE!
-[linhas depois da resposta]
+2026-12-07T13:14:39.524-03:00  WARN 177 --- [agendafacil] [o-auto-1-exec-1] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (DataAccessResourceFailureException): conexão com o banco perdida (falha injetada no FI1)
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 3.148 s <<< FAILURE! -- in Fault Injection (M5)
+[ERROR] com.agendafacil.falhas.InjecaoDeFalhasTest.fi1FalhaDepoisDeGravarAntesDeConfirmar -- Time elapsed: 0.368 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+[linhas depois da resposta] 
 expected: 0L
  but was: 1L
 [INFO] BUILD FAILURE
@@ -154,14 +155,15 @@ O cliente recebeu 503 ("tente novamente"), mas o banco ficou com um agendamento 
 
 ![Contraprova](prints/03-contraprova-save-sem-flush.png)
 
-Alteração temporária em `AtualizacaoDeStatus.java`: `return appointments.save(agendamento);`. Sem o flush, o UPDATE fica só na memória do Hibernate até o commit.
+Alteração temporária em `AtualizacaoDeStatus.java`: `return appointments.save(agendamento);`. Sem o flush, o UPDATE fica só na memória do Hibernate até o commit ([`contraprovas/2-fi2-save-sem-flush.log`](contraprovas/2-fi2-save-sem-flush.log)).
 
 ```text
 $ docker compose run --rm test test -Dtest=InjecaoDeFalhasTest#fi2FalhaDepoisDeAtualizarStatus
-WARN  ... Falha de acesso ao banco (DataAccessResourceFailureException): conexão com o banco perdida depois do UPDATE (falha injetada no FI2)
-[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 26.81 s <<< FAILURE! -- in Fault Injection (M5)
-[ERROR] com.agendafacil.falhas.InjecaoDeFalhasTest.fi2FalhaDepoisDeAtualizarStatus -- Time elapsed: 3.004 s <<< FAILURE!
-[status gravado dentro da transação]
+2026-12-07T13:14:45.558-03:00  WARN 177 --- [agendafacil] [o-auto-1-exec-2] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (DataAccessResourceFailureException): conexão com o banco perdida depois do UPDATE (falha injetada no FI2)
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 3.190 s <<< FAILURE! -- in Fault Injection (M5)
+[ERROR] com.agendafacil.falhas.InjecaoDeFalhasTest.fi2FalhaDepoisDeAtualizarStatus -- Time elapsed: 0.385 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+[status gravado dentro da transação] 
 expected: "CANCELLED"
  but was: "CONFIRMED"
 [INFO] BUILD FAILURE
@@ -169,21 +171,31 @@ expected: "CANCELLED"
 
 A conferência feita com `JdbcTemplate` dentro da transação viu `CONFIRMED`: o UPDATE ainda não tinha chegado ao banco no momento da falha. Isso mostra que a conferência mede a escrita real (e não o objeto em memória), ou seja, que o FI2 só prova o rollback **porque** o `saveAndFlush` existe (decisão 5). Com `save`, o rollback não seria demonstrável.
 
-Depois de desfazer as duas alterações, o projeto foi recompilado do zero e a classe voltou a passar inteira.
-
 ### 3. FI5 - criação que confia no fim (em memória) dos registros devolvidos → o FI5 falha
 
 ![Contraprova](prints/04-contraprova-fi5-dado-em-memoria.png)
 
-Executada em 2026-12-07 (revisão), numa cópia descartável do projeto. Alteração temporária em `CriacaoDeAgendamento.java`: `if (consultaDeConflitos.ativosQueSobrepoem(periodo).stream().anyMatch(a -> a.getEndAt().isAfter(periodo.inicio())))` no lugar de `if (!consultaDeConflitos.ativosQueSobrepoem(periodo).isEmpty())`. Sem a falha a mudança é inofensiva (com dados íntegros, o filtro em memória concorda com o banco); com o fim corrompido (09:00), a criação às 10:00 não vê conflito e grava por cima do registro real.
+Alteração temporária em `CriacaoDeAgendamento.java`: `if (consultaDeConflitos.ativosQueSobrepoem(periodo).stream().anyMatch(a -> a.getEndAt().isAfter(periodo.inicio())))` no lugar de `if (!consultaDeConflitos.ativosQueSobrepoem(periodo).isEmpty())`. Sem a falha a mudança é inofensiva (com dados íntegros, o filtro em memória concorda com o banco); com o fim corrompido (09:00), a criação às 10:00 não vê conflito e grava por cima do registro real. O `ERROR ... Erro inesperado` é o 500 esperado da disponibilidade, a primeira parte do FI5 ([`contraprovas/3a-fi5-dado-em-memoria.log`](contraprovas/3a-fi5-dado-em-memoria.log)).
 
 ```text
-$ ./mvnw test -Dtest='InjecaoDeFalhasTest#fi5*'
-[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 5.413 s <<< FAILURE! -- in Fault Injection (M5)
+$ docker compose run --rm test test -Dtest=InjecaoDeFalhasTest#fi5*
+2026-12-07T13:14:51.385-03:00 ERROR 177 --- [agendafacil] [o-auto-1-exec-1] c.a.error.GlobalExceptionHandler         : Erro inesperado
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 3.126 s <<< FAILURE! -- in Fault Injection (M5)
+[ERROR] com.agendafacil.falhas.InjecaoDeFalhasTest.fi5DadoMalformadoNaConsultaDeConflitos -- Time elapsed: 0.369 s <<< FAILURE!
 java.lang.AssertionError: Status expected:<409 CONFLICT> but was:<201 CREATED>
+[INFO] BUILD FAILURE
 ```
 
-O FI5 anterior à revisão também detectava esta regressão (`Status expected:<409 CONFLICT> but was:<201 CREATED>`).
+O FI5 anterior à revisão (`InjecaoDeFalhasTest` do commit `17de4e3`) também detecta esta regressão ([`contraprovas/3b-fi5-dado-em-memoria-fi5-anterior.log`](contraprovas/3b-fi5-dado-em-memoria-fi5-anterior.log)):
+
+```text
+$ docker compose run --rm test test -Dtest=InjecaoDeFalhasTest#fi5*
+2026-12-07T13:14:57.428-03:00 ERROR 177 --- [agendafacil] [o-auto-1-exec-1] c.a.error.GlobalExceptionHandler         : Erro inesperado
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 3.194 s <<< FAILURE! -- in Fault Injection (M5)
+[ERROR] com.agendafacil.falhas.InjecaoDeFalhasTest.fi5DadoMalformadoNaConsultaDeConflitos -- Time elapsed: 0.353 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<409 CONFLICT> but was:<201 CREATED>
+[INFO] BUILD FAILURE
+```
 
 ### 4. FI5 - criação que não passa pelo ponto de injeção → o FI5 falha (antes da revisão, passava)
 
@@ -191,19 +203,27 @@ O FI5 anterior à revisão também detectava esta regressão (`Status expected:<
 
 Alteração temporária em `CriacaoDeAgendamento.java`: a criação consulta o repositório direto, `appointments.findAtivosQueSobrepoem(periodo.inicio(), periodo.fim(), AppointmentStatus.CANCELLED)`, sem passar por `ConsultaDeConflitos`. A falha injetada deixa de chegar à criação, e o 409 passa a vir do registro real.
 
-FI5 anterior à revisão: **passava**, porque só conferia o 409, que vinha igual com ou sem a falha.
+FI5 anterior à revisão (`InjecaoDeFalhasTest` do commit `17de4e3`): **passa**, porque só conferia o 409, que vem igual com ou sem a falha ([`contraprovas/4a-fi5-sem-ponto-de-injecao-fi5-anterior.log`](contraprovas/4a-fi5-sem-ponto-de-injecao-fi5-anterior.log)).
 
 ```text
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.555 s -- in Fault Injection (M5)
+$ docker compose run --rm test test -Dtest=InjecaoDeFalhasTest#fi5*
+2026-12-07T13:15:03.535-03:00 ERROR 177 --- [agendafacil] [o-auto-1-exec-1] c.a.error.GlobalExceptionHandler         : Erro inesperado
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.295 s -- in Fault Injection (M5)
+[INFO] BUILD SUCCESS
 ```
 
-FI5 atual: falha na conferência de que a criação passou pela consulta corrompida.
+FI5 atual: falha na conferência de que a criação passou pela consulta corrompida ([`contraprovas/4b-fi5-sem-ponto-de-injecao-fi5-atual.log`](contraprovas/4b-fi5-sem-ponto-de-injecao-fi5-atual.log)).
 
 ```text
-[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 5.238 s <<< FAILURE! -- in Fault Injection (M5)
-[a criação passou pela consulta corrompida]
+$ docker compose run --rm test test -Dtest=InjecaoDeFalhasTest#fi5*
+2026-12-07T13:15:09.562-03:00 ERROR 177 --- [agendafacil] [o-auto-1-exec-1] c.a.error.GlobalExceptionHandler         : Erro inesperado
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 3.237 s <<< FAILURE! -- in Fault Injection (M5)
+[ERROR] com.agendafacil.falhas.InjecaoDeFalhasTest.fi5DadoMalformadoNaConsultaDeConflitos -- Time elapsed: 0.416 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+[a criação passou pela consulta corrompida] 
 expected: 1
  but was: 0
+[INFO] BUILD FAILURE
 ```
 
 ### 5. Isolamento do FI4: uma falha no FI4 não pode contaminar o teste seguinte
