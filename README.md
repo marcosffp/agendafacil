@@ -120,7 +120,7 @@ docker compose down -v
 
 # Perfil "carga" (testes de desempenho): zera o banco e gera a massa a cada subida.
 # Esperar a linha "MASSA PRONTA: 567 registros" no log antes de medir.
-SPRING_PROFILES_ACTIVE=carga docker compose up -d --build app     # Linux / macOS
+SPRING_PROFILES_ACTIVE=carga docker compose up -d --build app     # Linux / macOS (usa o volume do perfil padrão; para medir, ver a seção abaixo, com -p agendafacil-carga)
 docker compose logs -f app
 ```
 
@@ -128,7 +128,7 @@ docker compose logs -f app
 
 Endpoint medido: `GET /appointments/availability?serviceId=1&date=2027-03-10`, com a massa do perfil `carga`. Script: [`desempenho/carga.js`](desempenho/carga.js). São testes de carga: experimento A com 10 VUs por 1 minuto e experimento B com 30 VUs por 1 minuto, cada VU com pausa de 0,1 s entre as requisições. Foram 3 rodadas de cada, alternando A e B. Na `v1.1`, o script declara como `thresholds` um SLO de referência didática (p95 < 2 s e erros < 1%); o enunciado não fixa meta de desempenho, e os `thresholds` não mudam a carga. Método, tipo de teste, SLO, resultados e análise em [docs/desempenho.md](docs/desempenho.md).
 
-O projeto Compose `agendafacil-carga` (`-p`) isola a medição do volume de dados do perfil padrão. A variável `SPRING_PROFILES_ACTIVE=carga` precisa estar definida também no `run` do k6, senão o Compose recria a aplicação no perfil padrão.
+O projeto Compose `agendafacil-carga` (`-p`) isola a medição do volume de dados do perfil padrão. A variável `SPRING_PROFILES_ACTIVE=carga` precisa estar definida também no `run` do k6, senão o Compose recria a aplicação no perfil padrão. Nesse caso o teste **não** aborta (o volume do projeto ainda tem os 567 registros), mas mede uma JVM recém-criada, sem aquecimento e fora do perfil `carga`: o resultado não é comparável.
 
 ```bash
 # Linux / macOS (no PowerShell: $env:SPRING_PROFILES_ACTIVE="carga" antes dos comandos)
@@ -137,19 +137,20 @@ export SPRING_PROFILES_ACTIVE=carga
 # Cada rodada: reiniciar a aplicação (zera o banco e gera a massa de novo) e esperar "MASSA PRONTA"
 docker compose -p agendafacil-carga rm -sf app
 docker compose -p agendafacil-carga up -d --build app
-docker compose -p agendafacil-carga logs app | grep "MASSA PRONTA"
+docker compose -p agendafacil-carga logs app | grep "MASSA PRONTA"   # PowerShell: | Select-String "MASSA PRONTA"; cmd: | findstr "MASSA PRONTA"
 
 # Aquecimento descartado (JIT do Java)
-docker compose -p agendafacil-carga run --rm k6 run -e VUS=10 -e DURACAO=30s -e NOME=aquecimento carga.js
+docker compose -p agendafacil-carga run --rm k6 run -e VUS=10 -e DURACAO=30s -e NOME=aquecimento-1 carga.js
 
-# Experimento (trocar por VUS=30 e NOME=B-rodadaN no experimento B)
-docker compose -p agendafacil-carga run --rm k6 run -e VUS=10 -e NOME=A-rodada1 carga.js
+# Experimento (VUS=10 no A, VUS=30 no B). Use nomes começados por "teste-" (ignorados pelo Git):
+# A-rodadaN e B-rodadaN são os nomes das rodadas oficiais, e reutilizá-los sobrescreve os arquivos versionados.
+docker compose -p agendafacil-carga run --rm k6 run -e VUS=10 -e NOME=teste-A carga.js
 
 # Ao final
 docker compose -p agendafacil-carga down -v
 ```
 
-Sem Docker: subir com o perfil `carga` (abaixo) e rodar `cd desempenho && k6 run -e VUS=10 -e NOME=A-rodada1 carga.js`. Cada execução grava `desempenho/resultados/<NOME>.json` (tudo) e `<NOME>-resumo.json` (tempo médio, p95, RPS e taxa de erros). O script baixa o `textSummary` de `jslib.k6.io`; sem internet, remover esse `import` e a linha `stdout` do `handleSummary`.
+Sem Docker: subir com o perfil `carga` (abaixo) e rodar `cd desempenho && k6 run -e VUS=10 -e NOME=teste-A carga.js`. Cada execução grava `desempenho/resultados/<NOME>.json` (tudo) e `<NOME>-resumo.json` (tempo médio, p95, RPS e taxa de erros). O script baixa o `textSummary` de `jslib.k6.io`; sem internet, remover esse `import` e a linha `stdout` do `handleSummary`.
 
 No Windows (PowerShell), o perfil `carga` é definido antes do comando: `$env:SPRING_PROFILES_ACTIVE="carga"; docker compose up -d --build app`. Depois de medir, `docker compose down` e subir de novo sem a variável volta ao perfil padrão (mas o banco ficou com a massa; `docker compose down -v` apaga).
 
@@ -160,7 +161,9 @@ Endereços com a aplicação rodando:
 - Serviços: http://localhost:8080/services
 - Disponibilidade: http://localhost:8080/appointments/availability?serviceId=1&date=2027-03-10
 
-No Windows os mesmos comandos funcionam no PowerShell ou no Prompt de Comando.
+No Windows, os comandos `docker compose` funcionam iguais no PowerShell e no Prompt de Comando. As exceções são as variáveis de ambiente (`VAR=x comando` e `export`, que têm a alternativa indicada ao lado) e o `grep` (no PowerShell, `Select-String`; no cmd, `findstr`); no Git Bash tudo funciona como está escrito.
+
+Observação para Linux nativo: o container do k6 roda como o usuário `k6` (uid 12345) e grava os resultados em `desempenho/resultados/`, que é uma pasta do host. Se a gravação falhar por permissão, liberar a pasta com `chmod o+w desempenho/resultados`. No Docker Desktop (Windows e macOS) isso não é necessário.
 
 Observação para Linux: o container de testes roda como root e escreve em `target/` na pasta do projeto. Se depois precisar apagar `target/` sem Docker, use `sudo rm -rf target` ou rode `docker compose run --rm --entrypoint rm test -rf target`.
 
@@ -181,7 +184,7 @@ mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=carga     # Windows
 
 # k6
 cd desempenho && k6 run smoke.js
-cd desempenho && k6 run -e VUS=10 -e NOME=A-rodada1 carga.js   # M7, com o perfil carga no ar
+cd desempenho && k6 run -e VUS=10 -e NOME=teste-A carga.js     # M7, com o perfil carga no ar
 ```
 
 Sem Docker, o banco fica em `./data/agendafacil.mv.db`. Apagar a pasta `data/` zera o banco.

@@ -8,13 +8,15 @@ Execução de 2026-12-07, das 08:25 às 08:36, a partir de um **clone limpo da t
 | [docker-stats/](docker-stats/) | Uso de CPU e memória dos containers da aplicação e do k6, uma amostra a cada ~9 s durante cada experimento (`docker stats --no-stream`; 100% = 1 núcleo, a VM do Docker tem 16) |
 | [prints/01 a 06](prints/) | Resumo do k6 de cada rodada, gerado a partir de `m7-terminal.log` |
 | [prints/07-comparativo-A-B.png](prints/07-comparativo-A-B.png) | Mediana das 3 rodadas de cada experimento, valores por rodada e variação de A para B |
-| [gerar-prints.mjs](gerar-prints.mjs) | Gera os prints a partir dos arquivos (não chama a API): `node gerar-prints.mjs ../../desempenho/resultados m7-terminal.log prints` (precisa de `playwright-core` e do Chrome, como os prints do M2 e do M3) |
+| [gerar-prints.mjs](gerar-prints.mjs) | Gera os prints **01 a 07** a partir dos arquivos (não chama a API): `node gerar-prints.mjs ../../desempenho/resultados m7-terminal.log prints` (precisa de `playwright-core` e do Chrome, como os prints do M2 e do M3) |
 | [m6-massa.md](m6-massa.md) | Massa do perfil `carga` (M6) |
 | [prints/08-massa-perfil-carga.png](prints/08-massa-perfil-carga.png) | Massa do perfil `carga`: `MASSA PRONTA: 567 registros` e 2 horários livres em 2027-03-10 (a partir de `m6-massa.md`) |
 | [prints/09-docker-stats-B-rodada1.png](prints/09-docker-stats-B-rodada1.png) | CPU e memória durante o experimento B, rodada 1 (a partir de `docker-stats/B-rodada1-docker-stats.txt`) |
 | [k6-validacao-thresholds.txt](k6-validacao-thresholds.txt) e [prints/10-k6-validacao-thresholds.png](prints/10-k6-validacao-thresholds.png) | Validação do `carga.js` com os `thresholds` da `v1.1` (10 s, sem aquecimento, macOS): ✓ nos dois critérios. **Não é medição** e não entra na análise |
 
-Os prints 08 a 10 mostram, em janela de terminal, o conteúdo dos arquivos indicados.
+Os prints 08 a 10 não são gerados pelo `gerar-prints.mjs`: foram feitos na versão final (`v1.1`) e mostram, em janela de terminal, o conteúdo dos arquivos indicados. Todos os prints desta pasta são renderizações de saídas registradas, e não capturas de tela. Nos prints 01 a 06, o comando do k6 no topo é o do experimento; as linhas logo abaixo (reinício da aplicação, `MASSA PRONTA` e aquecimento) vêm dos comandos anteriores da mesma rodada, registrados no mesmo log.
+
+Os resumos de texto do k6 (prints 01 a 06 e `m7-terminal.log`) **truncam** os valores, e a tabela de `docs/desempenho.md` os **arredonda** a partir dos JSON: por isso pode haver diferença de 0,01 ms (ex.: B1, tempo médio 1,4291 ms no JSON, `1.42ms` no terminal, 1,43 na tabela).
 
 ![Comparativo A × B](prints/07-comparativo-A-B.png)
 
