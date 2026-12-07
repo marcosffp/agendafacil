@@ -1,0 +1,32 @@
+# Clone limpo de main em cd900cd (tag v1.0), 2026-12-07, seguindo só o README. COMPOSE_PROJECT_NAME=agendafacil-v1 isola volumes e rede do ambiente de desenvolvimento.
+## Perfil padrão
+$ docker compose up -d --build app
+ Container agendafacil-v1-app-1 Started 
+$ curl -s localhost:8080/services
+[{"id":1,"name":"Corte de cabelo","description":"Corte masculino ou feminino","price":50.00,"durationMinutes":60},{"id":2,"name":"Barba","description":"Barba com toalha quente","price":30.00,"durationMinutes":30},{"id":3,"name":"Manicure","description":"Cutilagem e esmaltação","price":40.00,"durationMinutes":60},{"id":4,"name":"Coloração","description":"Coloração completa","price":150.00,"durationMinutes":120}]
+$ curl -sL -o /dev/null -w "%{http_code}" localhost:8080/swagger-ui.html
+200
+$ curl -s -i -X POST localhost:8080/appointments ... (Ana, 2027-03-10T10:00)
+HTTP/1.1 201 
+Location: http://localhost:8080/appointments/1
+{"id":1,"clientName":"Ana Souza","clientContact":"ana@email.com","serviceId":1,"startAt":"2027-03-10T10:00","endAt":"2027-03-10T11:00","status":"CONFIRMED","createdAt":"2026-12-07T07:03","cancelledAt":null}
+$ docker compose run --rm k6 run smoke.js
+    checks_succeeded...: 100.00% 10 out of 10
+    http_req_failed................: 0.00%  0 out of 5
+    http_reqs......................: 5      346.575402/s
+$ docker compose down && docker compose up -d app
+ Network agendafacil-v1_default Removed 
+ Container agendafacil-v1-app-1 Started 
+$ curl -s localhost:8080/appointments   (persistiu)
+[{"id":1,"clientName":"Ana Souza","clientContact":"ana@email.com","serviceId":1,"startAt":"2027-03-10T10:00","endAt":"2027-03-10T11:00","status":"CONFIRMED","createdAt":"2026-12-07T07:03","cancelledAt":null}]
+ Network agendafacil-v1_default Removed 
+
+## Perfil carga
+$ SPRING_PROFILES_ACTIVE=carga docker compose up -d app
+ Container agendafacil-v1-app-1 Started 
+com.agendafacil.carga.CargaDeMassa       : MASSA PRONTA: 567 registros (504 CONFIRMED, 63 CANCELLED) em 804 ms
+$ curl -s localhost:8080/appointments | contagem
+567 {'CONFIRMED': 504, 'CANCELLED': 63}
+$ curl -s "localhost:8080/appointments/availability?serviceId=1&date=2027-03-10"
+{"serviceId":1,"date":"2027-03-10","durationMinutes":60,"slots":[{"startAt":"2027-03-10T12:00","endAt":"2027-03-10T13:00"},{"startAt":"2027-03-10T17:00","endAt":"2027-03-10T18:00"}]}
+ Network agendafacil-v1_default Removed 

@@ -2,7 +2,7 @@
 
 API REST de agendamento de serviços, desenvolvida para o Trabalho Final de Teste de Software (BDD, Fault Injection e Teste de Desempenho).
 
-> Estado atual: **Macro 5 (Fault Injection) concluído**. Este README cresce a cada macro e é finalizado no M8.
+> Estado atual: **Macro 6 (congelamento) concluído**. A versão medida no M7 e gravada no vídeo é a tag [`v1.0`](https://github.com/marcosffp/agendafacil/releases/tag/v1.0) (commit `cd900cd`). Depois dela, só entram correções de defeito (com nova tag) e documentação. Este README cresce a cada macro e é finalizado no M8.
 
 ## Funcionalidades
 
@@ -140,6 +140,7 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 - [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md): RN01 a RN07 e decisões da equipe
 - [docs/bdd.md](docs/bdd.md): os 9 cenários BDD, a regra que cada um cobre e como os steps funcionam
 - [docs/fault-injection.md](docs/fault-injection.md): os 5 cenários de injeção de falhas, com a ficha de 6 itens de cada um, limitações e melhorias
+- [docs/desempenho.md](docs/desempenho.md): versão congelada (`v1.0` e hash), massa de dados e, no M7, método, resultados e análise
 - [docs/roteiro-video.md](docs/roteiro-video.md): roteiro dos trechos do vídeo
 
 ## Evidências
@@ -150,6 +151,7 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 - [evidencias/bdd/](evidencias/bdd/): relatório HTML do Cucumber, saída do terminal com os 9 cenários aprovados e a suíte completa com 171 testes passando
 - [evidencias/falhas/](evidencias/falhas/): estado observado antes, dentro da transação, depois e na recuperação de cada falha, a contraprova (regressões que os testes detectam), a saída da classe de Fault Injection e a suíte completa passando
 - [evidencias/desempenho/m6-massa.md](evidencias/desempenho/m6-massa.md): massa do perfil `carga` (567 registros, 2 horários livres por dia) gerada na aplicação real
+- [evidencias/congelamento/](evidencias/congelamento/): clone limpo da `v1.0`: 173 testes passando e aplicação no perfil padrão e no perfil `carga`
 - `evidencias/desempenho/`: preenchida no próximo macro
 
 ## Vídeo

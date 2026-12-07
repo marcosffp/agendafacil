@@ -2,6 +2,12 @@
 
 A gravação acontece só no M8, a partir da tag `v1.0`. Cada macro acrescenta aqui o roteiro do seu trecho.
 
+## Antes de gravar - escrito no M6
+
+1. Gravar a partir de um clone da tag: `git checkout v1.0` e `git rev-parse HEAD` deve mostrar `cd900cd7ac5a15d5d8587ba9e189c920eafddf87` (ver `docs/desempenho.md`).
+2. Se depois da tag entrar uma correção (`v1.0.1`), regravar os trechos afetados a partir da nova tag.
+3. Padrão comum: 1920×1080, fonte grande no terminal e no editor, mesmo tema e mesmo ajuste de volume.
+
 ## Apresentação (1 min) - escrito no M1
 
 1. Contexto: AgendaFácil, API REST de agendamento de serviços (pequenos negócios).

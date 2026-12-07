@@ -1,0 +1,20 @@
+# git clone https://github.com/marcosffp/agendafacil.git (main em cd900cd7ac5a15d5d8587ba9e189c920eafddf87, 2026-12-07)
+# COMPOSE_PROJECT_NAME=agendafacil-v1 docker compose run --rm test  - linhas de resumo do Maven Surefire
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.074 s -- in com.agendafacil.config.ClockConfigTest
+[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.404 s -- in com.agendafacil.web.ConcorrenciaTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.145 s -- in com.agendafacil.web.AppointmentCancelTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.113 s -- in com.agendafacil.web.AvailabilityTest
+[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.322 s -- in com.agendafacil.web.AppointmentCreationTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.059 s -- in com.agendafacil.web.AppointmentQueryTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in com.agendafacil.web.ServiceControllerTest
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.113 s -- in com.agendafacil.web.ConsultasErrosDeEntradaTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.25 s -- in Fault Injection (M5)
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.176 s -- in com.agendafacil.carga.GeradorDeMassaTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in com.agendafacil.agenda.HorarioDeFuncionamentoTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.022 s -- in com.agendafacil.agenda.PeriodoTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.017 s -- in com.agendafacil.agenda.GradeDeHorariosTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.211 s -- in com.agendafacil.error.GlobalExceptionHandlerTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.684 s -- in com.agendafacil.bdd.RunCucumberTest
+[INFO] Tests run: 173, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  37.389 s
