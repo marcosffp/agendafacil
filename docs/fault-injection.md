@@ -2,13 +2,16 @@
 
 Objetivo do desafio: provocar falhas de propósito, num ambiente controlado, e verificar se a aplicação **responde adequadamente** e **preserva as regras de negócio e a consistência dos dados**. Não basta provocar a exceção (enunciado, p.4).
 
-O enunciado pede no mínimo 2 cenários automatizados, de preferência com condições de falha distintas. Entregamos **4** (mais uma variante), cobrindo três condições diferentes:
+O enunciado pede no mínimo 2 cenários automatizados, de preferência com condições de falha distintas. Entregamos **5** (mais uma variante), cobrindo quatro condições diferentes:
 
 | Condição de falha | Cenários |
 | --- | --- |
 | Exceção de banco **depois** de uma escrita, dentro da transação | FI1 (criação), FI2 (cancelamento) |
 | Timeout **antes** de qualquer escrita | FI3 (disponibilidade e criação) |
 | Latência (a operação demora, sem falhar) | FI4 (criação com a agenda presa) |
+| Resposta malformada (a operação responde, mas com dado inválido) | FI5 (disponibilidade e criação) |
+
+São os três tipos de falha injetável com mocks do material da disciplina: exceção (`mockRejectedValue`), latência (`mockImplementation` com atraso) e resposta malformada (`mockResolvedValue` com dado corrompido).
 
 É injeção de falhas de **nível micro** (código): a falha é simulada com Mockito em componentes da própria aplicação, enquanto a aplicação inteira roda de verdade (Spring Boot em porta aleatória, H2 em memória, requisições HTTP reais pelo `RestTestClient`).
 
@@ -16,10 +19,10 @@ O enunciado pede no mínimo 2 cenários automatizados, de preferência com condi
 
 | Item | Arquivo |
 | --- | --- |
-| Testes (os 4 cenários e a variante, numa única classe) | [src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java](../src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java) |
+| Testes (os 5 cenários e a variante, numa única classe) | [src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java](../src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java) |
 | Ponto do FI1 | [ConfirmacaoDeAgendamento.java](../src/main/java/com/agendafacil/agenda/ConfirmacaoDeAgendamento.java) (`confirmar`) |
 | Ponto do FI2 | [AtualizacaoDeStatus.java](../src/main/java/com/agendafacil/agenda/AtualizacaoDeStatus.java) (`cancelar`) |
-| Ponto do FI3 e do FI4 | [ConsultaDeConflitos.java](../src/main/java/com/agendafacil/agenda/ConsultaDeConflitos.java) (`ativosQueSobrepoem`) |
+| Ponto do FI3, do FI4 e do FI5 | [ConsultaDeConflitos.java](../src/main/java/com/agendafacil/agenda/ConsultaDeConflitos.java) (`ativosQueSobrepoem`) |
 | Transações que devem desfazer tudo | [CriacaoDeAgendamento.java](../src/main/java/com/agendafacil/agenda/CriacaoDeAgendamento.java), [CancelamentoDeAgendamento.java](../src/main/java/com/agendafacil/agenda/CancelamentoDeAgendamento.java) (`@Transactional`) |
 | Lock da agenda (FI4) | [ReservaDeHorario.java](../src/main/java/com/agendafacil/agenda/ReservaDeHorario.java) |
 | Tradução da falha em resposta HTTP | [GlobalExceptionHandler.java](../src/main/java/com/agendafacil/error/GlobalExceptionHandler.java) (`DataAccessException` → 503, outras → 500) |
@@ -28,7 +31,7 @@ O enunciado pede no mínimo 2 cenários automatizados, de preferência com condi
 ## Como os testes funcionam
 
 - **Pontos de injeção em componentes próprios.** Os três componentes foram criados no M3 justamente para isso: não têm `@Transactional` próprio (participam da transação de quem chama) e são beans da aplicação, então o `@MockitoSpyBean` envolve o bean real. Repositórios do Spring Data não são espionados, porque são proxies gerados e espioná-los é frágil.
-- **Spy, e não mock.** O spy mantém o comportamento real e só muda o método escolhido, com `doAnswer` (lógica própria, inclusive chamar o método real antes de falhar) ou `doThrow`. No material da disciplina, `doThrow` corresponde ao `mockRejectedValue` (exceção) e o `doAnswer` com espera corresponde ao `mockImplementation` com atraso (latência).
+- **Spy, e não mock.** O spy mantém o comportamento real e só muda o método escolhido, com `doAnswer` (lógica própria, inclusive chamar o método real antes de falhar) ou `doThrow`. No material da disciplina, `doThrow` corresponde ao `mockRejectedValue` (exceção), o `doAnswer` com espera corresponde ao `mockImplementation` com atraso (latência) e o `doAnswer` que devolve dado corrompido corresponde ao `mockResolvedValue` com resposta malformada.
 - **Um único contexto Spring.** Cada combinação diferente de spies cria um contexto novo. Os três spies ficam juntos numa só classe, o que custa um contexto extra para a suíte. O reset padrão do spy, depois de cada teste, devolve o comportamento real.
 - **Nenhuma asserção dentro do spy.** O spy roda na thread do servidor (Tomcat), não na do teste. Uma asserção lá dentro viraria uma resposta 500 e esconderia a causa. O spy só **guarda** o que observou (`AtomicLong`, `AtomicReference`) e lança a falha; as asserções ficam no teste, depois da resposta.
 - **"Dentro da transação" × "depois da resposta".** Com JPA, gravar não é o mesmo que escrever no banco: o INSERT ou UPDATE pode ficar na memória até o commit. Por isso a criação e o cancelamento usam `saveAndFlush` antes do ponto de falha (decisão 5). Dentro do spy, a conferência é feita com `JdbcTemplate`, que usa **a mesma conexão da transação** em andamento e, por ser SQL puro, **não** dispara o flush automático do Hibernate: o que ele vê é o que já foi escrito. Depois da resposta, a conferência é uma consulta nova ao repositório, fora da transação da requisição. A primeira prova que a escrita aconteceu; a segunda prova que ela foi desfeita.
@@ -47,8 +50,18 @@ Critério 503 × 500 (contrato): 503 `SERVICE_UNAVAILABLE` significa que uma dep
 | FI2 | RF04 cancelar | `DataAccessResourceFailureException` depois do `saveAndFlush` do `CANCELLED` | 503 | UPDATE visto dentro da transação e desfeito; continua `CONFIRMED`; horário continua ocupado |
 | FI3 | RF05 disponibilidade e RF02 criar | `QueryTimeoutException` na consulta de conflitos | 503 nas duas rotas | nenhum horário informado como livre; nada gravado; confirmação nunca chamada |
 | FI4 | RF02 criar (decisão 7) | latência na consulta de conflitos de um pedido, que fica segurando a agenda | 503 para o outro pedido após ~10 s; 201 para o lento | exatamente 1 agendamento, nada duplicado |
+| FI5 | RF05 disponibilidade e RF02 criar | consulta de conflitos devolve registro corrompido (fim antes do início) | 500 sem `slots` na disponibilidade; 409 na criação | nenhum horário informado como livre; nada gravado; registro real intacto |
 
-Nenhum dos cenários revelou defeito: em todos, a resposta e o estado dos dados foram os esperados, e a aplicação se recuperou assim que a falha foi removida. O FI4 expôs uma **limitação de projeto** (operações lentas não têm timeout), registrada na ficha e nas melhorias.
+Nenhum dos cenários revelou defeito: em todos, a resposta e o estado dos dados foram os esperados, e a aplicação se recuperou assim que a falha foi removida. O FI4 e o FI5 expuseram **limitações de projeto** (operações lentas não têm timeout; um registro corrompido derruba a disponibilidade do dia inteiro), registradas nas fichas e nas melhorias.
+
+### Correção × resiliência
+
+No material da disciplina, testes tradicionais validam a **correção** (o software faz a coisa certa) e a injeção de falhas valida a **resiliência** (o software reage bem quando a coisa errada acontece). Um sistema **frágil** deixa a falha de uma parte derrubar o fluxo principal ou corromper os dados; um sistema **resiliente** captura a falha, informa o usuário e não interrompe o que não depende dela. Nos cenários:
+
+- **Consistência sob falha (FI1, FI2):** a falha no meio da escrita não deixa dado pela metade. A contraprova mostra a versão frágil: sem `@Transactional`, o mesmo FI1 deixa um `PENDING` órfão.
+- **Falhar de forma segura (FI3, FI5):** quando não dá para verificar o conflito, a aplicação nunca diz que um horário está livre nem grava sem checar.
+- **Isolamento da falha (FI4):** com a criação travada por uma operação lenta, as consultas continuam respondendo normalmente (disponibilidade em poucos ms durante a espera). A falha numa parte não derruba as outras, que é o exemplo de sistema resiliente da aula.
+- **Recuperação:** em todos os cenários, removida a falha, a mesma operação funciona na hora, sem intervenção manual.
 
 ---
 
@@ -72,7 +85,7 @@ Nenhum dos cenários revelou defeito: em todos, a resposta e o estado dos dados 
 | Dentro da transação (no spy) | 1 linha, status `PENDING` |
 | Resposta | 503 `{"code":"SERVICE_UNAVAILABLE","message":"Serviço temporariamente indisponível; tente novamente"}` |
 | Depois da resposta | 0 linhas, 0 `PENDING`; 10:00 continua na disponibilidade (19 horários livres) |
-| Recuperação | mesmo POST → 201 `CONFIRMED` em 79 ms |
+| Recuperação | mesmo POST → 201 `CONFIRMED` em 28 ms |
 | Log | `WARN ... Falha de acesso ao banco (DataAccessResourceFailureException): conexão com o banco perdida (falha injetada no FI1)` |
 
 **6. Análise e melhorias.** A transação cumpriu o papel: o INSERT chegou ao banco (visto dentro da transação) e foi desfeito pela exceção, então o cliente nunca vê um agendamento `PENDING` nem um horário bloqueado por um pedido que falhou. A recuperação imediata mostra também que o lock da agenda (`ReservaDeHorario`) é liberado no `finally` mesmo quando a criação falha; se não fosse, o pedido seguinte esperaria 10 s e receberia 503. Como nada foi gravado, repetir o pedido depois de um 503 é seguro. Melhorias: devolver `Retry-After` no 503 para orientar o cliente; aceitar um cabeçalho `Idempotency-Key` no POST, para que uma repetição depois de uma falha **após** o commit (resposta perdida na rede) devolva o mesmo agendamento em vez de um 409 contra o próprio cliente; incluir um id de requisição no log e no corpo do erro (MDC) para rastrear a falha.
@@ -138,15 +151,38 @@ Nenhum dos cenários revelou defeito: em todos, a resposta e o estado dos dados 
 | Momento | Observado |
 | --- | --- |
 | Pedido lento (10:00) | preso na consulta de conflitos, segurando a agenda |
-| Disponibilidade durante a espera | 200 em 24 ms, 19 horários (o pedido lento ainda não gravou nada) |
-| Outro pedido (14:00) | 503 `SERVICE_UNAVAILABLE` depois de 10.027 ms (entre 10.008 e 10.027 ms em 7 execuções no Docker) |
+| Disponibilidade durante a espera | 200 em 9 ms, 19 horários (o pedido lento ainda não gravou nada) |
+| Outro pedido (14:00) | 503 `SERVICE_UNAVAILABLE` depois de 10.012 ms (entre 10.008 e 10.027 ms nas 13 execuções no Docker, somando as do M5 e as da revisão) |
 | Banco durante a espera | 0 agendamentos |
 | Pedido lento, depois de liberado | 201 |
 | Depois | 1 agendamento (sem duplicar) |
-| Recuperação | pedido das 14:00 de novo → 201 em 12 ms |
+| Recuperação | pedido das 14:00 de novo → 201 em 11 ms |
 | Log | `WARN ... Falha de acesso ao banco (CannotAcquireLockException): Agenda ocupada por outra criação por mais de 10 s` |
 
-**6. Análise e melhorias.** A proteção da decisão 7 se comportou como projetada: sob latência, os outros pedidos não ficam presos para sempre, não passam por cima da checagem de conflito e recebem uma resposta que pode ser repetida (503). O impacto ficou restrito à criação; as consultas continuaram respondendo. O cenário também mostra limitações: (a) **a operação lenta não tem timeout**, então segura o lock e uma conexão do pool pelo tempo que a consulta durar, e todas as outras criações da agenda única ficam bloqueadas nesse período; (b) quem é recusado espera 10 s inteiros antes de saber, um tempo longo para uma API; (c) a disponibilidade mostrou 10:00 como livre enquanto o pedido das 10:00 estava em andamento. Esse último ponto não é defeito: a disponibilidade mostra o que está confirmado, e um pedido para 10:00 nesse momento esperaria a agenda e receberia 409. Melhorias: configurar um timeout de transação/consulta **menor** que a espera do lock (`@Transactional(timeout = ...)` ou `spring.transaction.default-timeout`), lembrando que a `TransactionTimedOutException` do Spring **não** é uma `DataAccessException` e cairia no 500 do tratador genérico, então precisaria ser mapeada para 503; tornar a espera do lock configurável (hoje é uma constante, por isso o teste leva 10 s); devolver `Retry-After` no 503; medir o tempo de espera do lock (métrica) para detectar contenção.
+**6. Análise e melhorias.** A proteção da decisão 7 se comportou como projetada: sob latência, os outros pedidos não ficam presos para sempre, não passam por cima da checagem de conflito e recebem uma resposta que pode ser repetida (503). O impacto ficou restrito à criação; as consultas continuaram respondendo. É o comportamento de sistema resiliente descrito no material: a falha numa parte (a criação) não derruba o restante (as consultas). O cenário também mostra limitações: (a) **a operação lenta não tem timeout**, então segura o lock e uma conexão do pool pelo tempo que a consulta durar, e todas as outras criações da agenda única ficam bloqueadas nesse período; (b) quem é recusado espera 10 s inteiros antes de saber, um tempo longo para uma API; (c) a disponibilidade mostrou 10:00 como livre enquanto o pedido das 10:00 estava em andamento. Esse último ponto não é defeito: a disponibilidade mostra o que está confirmado, e um pedido para 10:00 nesse momento esperaria a agenda e receberia 409. Melhorias: configurar um timeout de transação/consulta **menor** que a espera do lock (`@Transactional(timeout = ...)` ou `spring.transaction.default-timeout`), lembrando que a `TransactionTimedOutException` do Spring **não** é uma `DataAccessException` e cairia no 500 do tratador genérico, então precisaria ser mapeada para 503; tornar a espera do lock configurável (hoje é uma constante, por isso o teste leva 10 s); devolver `Retry-After` no 503; medir o tempo de espera do lock (métrica) para detectar contenção.
+
+### FI5 - Dado malformado na consulta de conflitos (RF05 e RF02)
+
+**1. Funcionalidade e ponto de processamento.** O mesmo ponto do FI3, `ConsultaDeConflitos.ativosQueSobrepoem`, nos dois fluxos que o usam: `GET /appointments/availability` (RF05) e `POST /appointments` (RF02).
+
+**2. Falha introduzida.** Resposta malformada, e não exceção: o spy executa a consulta real e devolve cada registro **corrompido**, com o fim 60 minutos **antes** do início (como uma linha editada à mão no banco ou gravada por outro sistema sem validação). A consulta "funciona", mas o conteúdo é inválido. As cópias corrompidas são objetos novos, fora do contexto de persistência, para que a corrupção nunca seja gravada. É o equivalente, no material da disciplina, ao `mockResolvedValue({ status: null, data: 'corrompido' })`.
+
+**3. Comportamento esperado.** A aplicação não pode "adivinhar" com um dado inválido. A disponibilidade não pode devolver lista de horários (nem vazia nem cheia), e a resposta não pode vazar detalhes internos. A criação no horário do registro corrompido não pode gravar nada.
+
+**4. Teste automatizado.** [`InjecaoDeFalhasTest.fi5DadoMalformadoNaConsultaDeConflitos`](../src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java)
+
+**5. Resposta obtida e estado dos dados.**
+
+| Momento | Observado |
+| --- | --- |
+| Antes | 1 agendamento (10:00 às 11:00) |
+| Disponibilidade | 500 `INTERNAL_ERROR`, corpo sem `slots`, sem nome de exceção e sem stack trace |
+| Criação às 10:00 | 409 `TIME_CONFLICT`: o registro corrompido continua contando como ocupado |
+| Depois | 1 agendamento; `confirmar` nunca chamado; o registro real continua terminando às 11:00 |
+| Recuperação | disponibilidade 200 com 16 horários (10:00 e vizinhos ocupados) |
+| Log | `ERROR ... Erro inesperado` com `IllegalArgumentException: inicio deve ser anterior a fim: 2027-03-10T10:00 / 2027-03-10T09:00` em `Appointment.getPeriodo` |
+
+**6. Análise e melhorias.** As regras de negócio foram preservadas: nenhum horário foi informado como livre com base num dado inválido, e a criação recusou o pedido em vez de gravar por cima do registro. Quem barrou o dado foi a validação do `Periodo` (o início precisa ser anterior ao fim), que existia desde o M1 por outro motivo. Mas o resultado mostra duas limitações: (a) **um único registro corrompido derruba a disponibilidade do dia inteiro**, e não só o horário afetado; (b) a resposta é 500, o que é coerente com o critério do contrato (não é falha de dependência, é dado inconsistente), mas não diz ao cliente qual registro está com problema nem permite repetir com sucesso. Melhorias: impedir a corrupção na origem com uma restrição no banco (`CHECK (end_at > start_at)`); validar o registro na leitura e registrar no log o id do agendamento inválido; decidir explicitamente a política para o dado inválido (tratar o horário como ocupado e seguir calculando os demais, que preserva a RN04 e degrada só o horário afetado).
 
 ---
 
@@ -163,6 +199,7 @@ Para mostrar que os testes não passam "por acaso", duas regressões foram intro
 
 - **Simula o sintoma, não a falha real.** A exceção lançada pelo Mockito tem o mesmo tipo que o Spring lançaria numa falha de banco, mas não há queda real de conexão, comportamento do pool (HikariCP), reconexão nem timeout do driver. O enunciado autoriza essa técnica (p.4). Falhas reais de infraestrutura seriam injeção de nível macro (engenharia do caos, por exemplo com Toxiproxy entre a aplicação e um banco em container), fora do escopo.
 - **Latência por latch.** No FI4 a demora é um bloqueio no código, não uma consulta SQL lenta de verdade.
+- **Corrupção simulada em memória.** No FI5 o dado inválido é fabricado pelo spy; o banco real continua íntegro (as colunas são `NOT NULL`, mas não há `CHECK` entre início e fim).
 - **H2 em memória nos testes.** A aplicação usa H2 em arquivo; outro banco (ex.: PostgreSQL) pode ter outros níveis de isolamento e mensagens de erro, embora as exceções do Spring sejam as mesmas.
 - **Uma instância.** O lock da agenda (FI4) vale para uma única instância da aplicação (decisão 7).
 
@@ -177,6 +214,7 @@ Para mostrar que os testes não passam "por acaso", duas regressões foram intro
 | Circuit breaker no acesso ao banco | FI3: com o banco fora, responder 503 na hora em vez de esperar cada falha |
 | Id de requisição no log e no corpo do erro (MDC) | todos: ligar a resposta que o cliente viu ao log do servidor |
 | Health check (Spring Boot Actuator) com o banco | todos: tirar a instância do ar enquanto o banco estiver indisponível |
+| Restrição `CHECK (end_at > start_at)` no banco e validação dos registros na leitura, com o id do registro inválido no log | FI5: impedir a corrupção na origem e degradar só o horário afetado, não o dia inteiro |
 
 ## Como rodar
 
@@ -189,7 +227,7 @@ docker compose run --rm test test -Dtest=InjecaoDeFalhasTest
 mvnw.cmd test -Dtest=InjecaoDeFalhasTest      # Windows
 ```
 
-A classe leva cerca de 35 s no Docker (cerca de 22 s com o Maven Wrapper local), dos quais ~10 s são a espera real da agenda no FI4. As linhas `FI1 | ...` a `FI4 | ...` no log resumem o que cada cenário observou.
+A classe leva cerca de 15 s no Docker, dos quais ~10 s são a espera real da agenda no FI4. As linhas `FI1 | ...` a `FI5 | ...` no log resumem o que cada cenário observou.
 
 ## Evidências
 

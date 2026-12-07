@@ -105,6 +105,11 @@ public class AgendamentoSteps {
         solicitar("Carla Dias", null, dia, horario);
     }
 
+    @Quando("um cliente solicita um agendamento {dia} às {string} para um serviço que não existe")
+    public void clienteSolicitaServicoInexistente(LocalDate dia, String horario) {
+        solicitar("Diego Alves", "diego@email.com", servico().getId() + 1000, dia, horario);
+    }
+
     @Quando("o cliente cancela esse agendamento")
     public void oClienteCancela() {
         cancelar();
@@ -112,11 +117,19 @@ public class AgendamentoSteps {
 
     // ---------------------------------------------------------------- Então
 
+    /**
+     * "Confirmar" na linguagem do negócio. Por baixo, confere também o banco (RN07): o agendamento ficou
+     * gravado como CONFIRMED e nenhum registro ficou PENDING, que é um estado interno da transação.
+     */
     @Entao("o sistema deve confirmar o agendamento com status {int}")
     public void deveConfirmarOAgendamento(int status) {
         assertThat(resposta.getStatus().value()).isEqualTo(status);
         assertThat(corpo().get("status")).isEqualTo("CONFIRMED");
         idAgendamento = idDaResposta();
+        assertThat(appointmentRepository.findById(idAgendamento).orElseThrow().getStatus())
+                .as("status gravado no banco").isEqualTo(AppointmentStatus.CONFIRMED);
+        assertThat(appointmentRepository.countByStatus(AppointmentStatus.PENDING))
+                .as("nenhum agendamento pendente").isZero();
     }
 
     @Entao("o sistema deve confirmar o cancelamento com status {int}")
@@ -156,17 +169,6 @@ public class AgendamentoSteps {
                 .isEqualTo(esperado);
     }
 
-    @E("o agendamento deve estar gravado como {string}")
-    public void oAgendamentoDeveEstarGravadoComo(String status) {
-        assertThat(appointmentRepository.findById(idAgendamento).orElseThrow().getStatus())
-                .isEqualTo(AppointmentStatus.valueOf(status));
-    }
-
-    @E("nenhum agendamento deve ficar pendente")
-    public void nenhumAgendamentoPendente() {
-        assertThat(appointmentRepository.countByStatus(AppointmentStatus.PENDING)).isZero();
-    }
-
     @E("nenhum agendamento deve ter sido gravado")
     public void nenhumAgendamentoGravado() {
         assertThat(appointmentRepository.count()).isZero();
@@ -177,9 +179,22 @@ public class AgendamentoSteps {
         assertThat(ativosNoDia(dia)).hasSize(quantidade);
     }
 
+    @E("deve existir {int} agendamento ativo {dia}")
+    public void deveExistirAtivo(int quantidade, LocalDate dia) {
+        assertThat(ativosNoDia(dia)).hasSize(quantidade);
+    }
+
     @E("devem existir {int} agendamentos ativos {dia}")
     public void devemExistirAtivos(int quantidade, LocalDate dia) {
         assertThat(ativosNoDia(dia)).hasSize(quantidade);
+    }
+
+    /** RN06: depois do cancelamento, uma nova solicitação para o mesmo horário é aceita. */
+    @E("outro cliente deve conseguir agendar {dia} às {string}")
+    public void outroClienteDeveConseguirAgendar(LocalDate dia, String horario) {
+        solicitar("Bruno Lima", "bruno@email.com", dia, horario);
+        deveConfirmarOAgendamento(201);
+        assertThat(ativosNoDia(dia)).as("ativos no dia").hasSize(1);
     }
 
     @E("o horário das {string} de {dia} deve aparecer na disponibilidade")
@@ -207,12 +222,16 @@ public class AgendamentoSteps {
     // ---------------------------------------------------------------- apoio
 
     private void solicitar(String nome, String contato, LocalDate dia, String horario) {
+        solicitar(nome, contato, servico().getId(), dia, horario);
+    }
+
+    private void solicitar(String nome, String contato, Long serviceId, LocalDate dia, String horario) {
         Map<String, Object> corpo = new HashMap<>();
         corpo.put("clientName", nome);
         if (contato != null) {
             corpo.put("clientContact", contato);
         }
-        corpo.put("serviceId", servico().getId());
+        corpo.put("serviceId", serviceId);
         corpo.put("startAt", LocalDateTime.of(dia, LocalTime.parse(horario)).toString());
 
         resposta = client.post().uri("/appointments")
