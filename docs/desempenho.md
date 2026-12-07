@@ -24,7 +24,7 @@ Regra do plano: depois da tag, só entram correções de defeito. Uma correção
 
 ### Versão final (entrega e gravação): `v1.2`
 
-A tag `v1.2` é a versão final do repositório (a `v1.1`, commit `eb1706e`, foi a final anterior). Depois da `v1.0` entraram **só testes, documentação, evidências e o script k6**; nenhuma correção de defeito. O código de produção é o mesmo, então as medições abaixo, feitas na `v1.0`, valem para a `v1.2` sem repetição:
+A tag `v1.2` (commit `61dfc25`) é a versão final do repositório (a `v1.1`, commit `eb1706e`, foi a final anterior). Depois da `v1.0` entraram **só testes, documentação, evidências e o script k6**; nenhuma correção de defeito. O código de produção é o mesmo, então as medições abaixo, feitas na `v1.0`, valem para a `v1.2` sem repetição:
 
 ```bash
 git diff --stat v1.0 v1.2 -- src/main pom.xml Dockerfile docker-compose.yml   # saída vazia: aplicação idêntica
