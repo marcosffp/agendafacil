@@ -1,0 +1,11 @@
+agendafacil-carga-k6-run-23ad44cb08e4 cpu=4.60% mem=16.46MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=10.33% mem=496MiB / 11.52GiB
+agendafacil-carga-k6-run-23ad44cb08e4 cpu=5.33% mem=16.65MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=11.82% mem=496.5MiB / 11.52GiB
+agendafacil-carga-k6-run-23ad44cb08e4 cpu=4.33% mem=17.7MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=18.91% mem=498.1MiB / 11.52GiB
+agendafacil-carga-k6-run-23ad44cb08e4 cpu=4.38% mem=17.66MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=10.52% mem=519.9MiB / 11.52GiB
+agendafacil-carga-k6-run-23ad44cb08e4 cpu=4.84% mem=18.29MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=4.25% mem=520.3MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=2.16% mem=521.1MiB / 11.52GiB
