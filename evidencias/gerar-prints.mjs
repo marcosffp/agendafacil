@@ -38,6 +38,8 @@ const PRINTS = [
     titulo: 'Contraprova 3 - criação que confia no dado corrompido: o FI5 atual e o anterior falham', incluir: CONTRA, ate: '[INFO] Results:' },
   { fonte: ['falhas/contraprovas/4a-fi5-sem-ponto-de-injecao-fi5-anterior.log', 'falhas/contraprovas/4b-fi5-sem-ponto-de-injecao-fi5-atual.log'], saida: 'falhas/prints/05-contraprova-fi5-sem-ponto-de-injecao.png',
     titulo: 'Contraprova 4 - criação que pula o ponto de injeção: o FI5 anterior passa, o atual falha', incluir: CONTRA, ate: '[INFO] Results:' },
+  { fonte: 'desempenho/m6-massa.md', blocos: [0], saida: 'desempenho/prints/08-massa-perfil-carga.png',
+    titulo: 'Massa do perfil carga: 567 registros e 2 horários livres em 2027-03-10' },
   { fonte: 'falhas/contraprova-isolamento-fi4.log', saida: 'falhas/prints/06-contraprova-isolamento-fi4.png',
     titulo: 'Contraprova 5 - isolamento do FI4: antes da correção falham 5 testes; depois, só FI1 a FI4' },
 ];
