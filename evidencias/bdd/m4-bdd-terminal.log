@@ -1,4 +1,4 @@
-# docker compose run --rm test test (branch marcosffp/validacao, 2026-12-07, container eclipse-temurin:21.0.13_9-jdk-noble) - revisão da auditoria (P-01, P-02, P-03, P-05) - saída do Cucumber (plugin pretty) e resumo do Surefire
+# docker compose run --rm test (branch marcosffp/verificacao, versão final v1.1, 2026-12-07, container eclipse-temurin:21.0.13_9-jdk-noble) - saída do Cucumber (plugin pretty) e resumo do Surefire
 [INFO] Running com.agendafacil.bdd.RunCucumberTest
 Cenário: Agendar com sucesso em horário livre                                                          # classpath:features/agendamento.feature:14
   ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos                              # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
@@ -97,9 +97,9 @@ Cenário: Rejeitar cancelamento repetido                                        
   ✔ Então o sistema deve rejeitar a solicitação com status 409                   # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
   ✔ E deve informar o código "ALREADY_CANCELLED"                                 # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
   ✔ E o agendamento deve continuar cancelado com a data do primeiro cancelamento # com.agendafacil.bdd.AgendamentoSteps.continuaCanceladoComDataDoPrimeiroCancelamento()
-Cenário: Consultar os serviços cadastrados                                      # classpath:features/exemplo.feature:6
+Cenário: Consultar os serviços cadastrados                                      # classpath:features/exemplo.feature:7
   ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos       # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
   ✔ Quando o cliente consulta a lista de serviços                               # com.agendafacil.bdd.ServicoSteps.oClienteConsultaAListaDeServicos()
   ✔ Então o sistema deve responder com status 200                               # com.agendafacil.bdd.ServicoSteps.oSistemaDeveResponderComStatus(int)
   ✔ E a lista deve conter o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.aListaDeveConterOServico(java.lang.String,int)
-[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.744 s -- in com.agendafacil.bdd.RunCucumberTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.705 s -- in com.agendafacil.bdd.RunCucumberTest

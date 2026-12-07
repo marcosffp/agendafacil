@@ -22,6 +22,16 @@ git rev-parse HEAD     # deve mostrar cd900cd7ac5a15d5d8587ba9e189c920eafddf87
 
 Regra do plano: depois da tag, só entram correções de defeito. Uma correção gera uma nova tag (`v1.0.1`) e obriga a repetir as medições e regravar os trechos de vídeo afetados.
 
+### Versão final (entrega e gravação): `v1.1`
+
+A tag `v1.1` é a versão final do repositório. Depois da `v1.0` entraram **só testes, documentação, evidências e o script k6**; nenhuma correção de defeito. O código de produção é o mesmo, então as medições abaixo, feitas na `v1.0`, valem para a `v1.1` sem repetição:
+
+```bash
+git diff --stat v1.0 v1.1 -- src/main pom.xml Dockerfile docker-compose.yml   # saída vazia: aplicação idêntica
+```
+
+O que mudou depois da `v1.0` no que diz respeito a este documento: o script `desempenho/carga.js` (escrito no M7, commit `149966b`, e usado nas 6 rodadas) ganhou `thresholds` na `v1.1` (seção [SLO de referência](#slo-de-referência-e-critério-de-aceitação)). Os `thresholds` só definem o critério de aprovação do teste; VUs, duração, pausa, endpoint e checks continuam iguais.
+
 ## Massa de dados
 
 Gerada pelo perfil `carga` ([`GeradorDeMassa`](../src/main/java/com/agendafacil/carga/GeradorDeMassa.java), [`CargaDeMassa`](../src/main/java/com/agendafacil/carga/CargaDeMassa.java)), que já faz parte da `v1.0`:
@@ -36,6 +46,8 @@ Gerada pelo perfil `carga` ([`GeradorDeMassa`](../src/main/java/com/agendafacil/
 | Sinal de pronto | linha `MASSA PRONTA: 567 registros` no log |
 
 Endpoint dos dois experimentos: `GET /appointments/availability?serviceId=1&date=2027-03-10`. Com a massa, a resposta tem exatamente 2 horários (12:00 e 17:00). Evidência: [evidencias/desempenho/m6-massa.md](../evidencias/desempenho/m6-massa.md).
+
+![Massa do perfil carga: MASSA PRONTA com 567 registros e 2 horários livres em 2027-03-10](../evidencias/desempenho/prints/08-massa-perfil-carga.png)
 
 Atenção às datas: a RN03 impede criar agendamentos no passado, e o perfil `carga` se recusa a subir se `agendafacil.massa.inicio` não estiver no futuro. Medições feitas a partir de 2027-03-01 exigem avançar o início da massa e a data consultada (isso seria uma mudança de configuração depois da tag e precisaria ser registrada aqui).
 
@@ -66,7 +78,25 @@ Ambiente (a mesma máquina para tudo, sem outros programas pesados abertos):
 
 Para repetir, seguir o [README](../README.md#teste-de-desempenho-m7). O roteiro exato usado está em [evidencias/desempenho/README.md](../evidencias/desempenho/README.md).
 
+## Tipo de teste e modelo de carga
+
+O termo guarda-chuva *performance testing* se divide em três tipos: **carga** (*load*: carga esperada, de normal a pico, duração curta ou média, para validar SLAs), **estresse** (*stress*: além do pico, até a ruptura) e **resistência** (*soak*: carga média ou alta por horas, para achar vazamentos).
+
+Os experimentos A e B são **testes de carga**:
+
+- A carga é a esperada para um pequeno negócio com agenda única, e não uma carga extrema: 10 (A) e 30 (B) usuários virtuais simultâneos, fixos durante 1 minuto, como o enunciado define.
+- A pergunta é a do teste de carga ("como a aplicação se comporta com essa quantidade de usuários?"), e não a do estresse ("onde ela quebra e como se recupera?"). Por isso a aplicação não foi levada à falha.
+- Também não são teste de resistência: 1 minuto não detecta vazamento de memória nem degradação lenta, que exigem horas.
+
+**Pausa de 0,1 s (*think time*).** Cada usuário virtual faz uma requisição e espera 0,1 s antes da próxima (`sleep(0.1)`). A pausa representa o intervalo de um usuário entre uma ação e outra. Sem ela, cada VU dispararia requisições sem parar, o que mede a vazão máxima de 10 ou 30 conexões em laço, ou seja, já é um ensaio de estresse. O efeito colateral, assumido e analisado abaixo, é que o RPS fica limitado pelo script: cada VU faz no máximo ≈ 1 ÷ 0,1023 s ≈ 9,8 requisições por segundo.
+
+**Sem *ramp-up* nem *ramp-down*.** O teste de carga típico tem subida, platô (*steady state*, onde se mede) e descida. O enunciado, porém, define cada experimento como uma quantidade **fixa** de usuários simultâneos por 1 minuto. Por isso os VUs começam e terminam juntos (`vus` + `duration`), e o minuto inteiro é o platô. A função de estabilização que a subida teria é feita pelo **aquecimento**: 30 s com 10 VUs antes de cada rodada, descartados, depois de a JVM ser recriada. Ele tira da medição a compilação JIT e o primeiro acesso aos dados.
+
+**Estresse fica como próximo passo, não como substituto.** Encontrar o limite (aumento progressivo de VUs com `ramping-vus`, sem pausa) responderia a outra pergunta. Os experimentos A e B são os exigidos pelo enunciado e continuam sendo a base da comparação (melhoria 5).
+
 ## Resultados
+
+![Comparativo A × B: mediana das 3 rodadas de cada experimento](../evidencias/desempenho/prints/07-comparativo-A-B.png)
 
 Mediana das 3 rodadas (valores de cada rodada entre parênteses, na ordem 1, 2, 3):
 
@@ -77,6 +107,16 @@ Mediana das 3 rodadas (valores de cada rodada entre parênteses, na ordem 1, 2, 
 | Requisições por segundo | `http_reqs` rate | **97,73** (97,71 · 97,75 · 97,73) | **293,15** (293,15 · 293,13 · 293,31) | +200,0% (×3,00) |
 | Taxa de erros (%) | `http_req_failed` rate × 100 | **0** (0 · 0 · 0) | **0** (0 · 0 · 0) | — |
 
+Resumo do k6 de cada rodada (saída do terminal registrada em [m7-terminal.log](../evidencias/desempenho/m7-terminal.log)):
+
+| Rodada | A (10 VUs) | B (30 VUs) |
+| --- | --- | --- |
+| 1 | [01-A-rodada1.png](../evidencias/desempenho/prints/01-A-rodada1.png) | [02-B-rodada1.png](../evidencias/desempenho/prints/02-B-rodada1.png) |
+| 2 | [03-A-rodada2.png](../evidencias/desempenho/prints/03-A-rodada2.png) | [04-B-rodada2.png](../evidencias/desempenho/prints/04-B-rodada2.png) |
+| 3 | [05-A-rodada3.png](../evidencias/desempenho/prints/05-A-rodada3.png) | [06-B-rodada3.png](../evidencias/desempenho/prints/06-B-rodada3.png) |
+
+![Resumo do k6, experimento B, rodada 1](../evidencias/desempenho/prints/02-B-rodada1.png)
+
 Métricas auxiliares (mediana das 3 rodadas):
 
 | Métrica | A | B |
@@ -86,17 +126,42 @@ Métricas auxiliares (mediana das 3 rodadas):
 | Requisições por rodada | 5.872 | 17.612 |
 | Duração de uma iteração (`iteration_duration` avg, ms) | 102,3 | 102,3 |
 | Checks aprovados | 100% (17.610 por rodada) | 100% (52.830 por rodada) |
-| CPU da aplicação em regime (`docker stats`, 100% = 1 núcleo) | 5% a 19% (uma amostra isolada de 36% em A1) | 10% a 14% (40% a 45% na primeira amostra) |
+| CPU da aplicação em regime (`docker stats`, 100% = 1 núcleo) | 4% a 19% (uma amostra isolada de 36% em A1) | 10% a 14% (40% a 45% na primeira amostra) |
 | CPU do k6 | ~5% | ~10% |
 | Memória da aplicação | 490 a 550 MiB | 500 a 600 MiB |
 
+![docker stats durante o experimento B, rodada 1](../evidencias/desempenho/prints/09-docker-stats-B-rodada1.png)
+
+**O que as métricas contêm.** Os valores do k6 incluem, além das requisições ao endpoint medido, as **2 requisições do `setup()`** (`GET /services` e `GET /appointments`, que conferem se a API está no ar e se a massa está completa). Isso vale para **todas** as métricas da tabela, e não só para o RPS: `http_reqs` (contagem e taxa), `http_req_failed` e `http_req_duration` (médio, p95, mediana e máximo). São 2 de 5.872 requisições em A (0,03%) e 2 de 17.612 em B (0,01%). No tempo médio e no p95 o efeito é desprezível: 2 amostras não deslocam o percentil 95 de 5.872. No **tempo máximo**, não é possível dizer, com os arquivos guardados, se o maior valor de cada rodada veio do endpoint medido ou de uma das requisições do `setup()`, porque o k6 não separa as amostras por endpoint no resumo. Por isso o máximo é só uma métrica auxiliar. Os resultados guardados não foram recalculados; uma nova medição só com o endpoint (requisições marcadas com uma tag e a submétrica correspondente) está nas melhorias.
+
 As 6 rodadas ficaram muito próximas entre si (RPS com variação abaixo de 0,1%; p95 dentro de ±0,04 ms), o que dá confiança à mediana. Arquivos: [desempenho/resultados/](../desempenho/resultados/). Prints: [evidencias/desempenho/prints/](../evidencias/desempenho/prints/), com o comparativo em [07-comparativo-A-B.png](../evidencias/desempenho/prints/07-comparativo-A-B.png).
+
+## SLO de referência e critério de aceitação
+
+Conceitos:
+
+- **SLI** (indicador): a métrica medida, por exemplo `http_req_duration` p95, taxa de erro ou percentual de disponibilidade;
+- **SLO** (objetivo interno): a meta sobre o indicador. Dois exemplos usuais: "p95 < 200 ms" e "p95 < 2 s, taxa de erro < 1%, disponibilidade > 99,9%";
+- **SLA** (contrato com o cliente, com penalidades).
+
+O projeto **não tem** um SLO formal de produção, e o enunciado diz que não existe meta mínima de desempenho. Para que a análise tenha um critério de comparação, adotamos como **referência didática** o segundo exemplo, que inclui a taxa de erro (a disponibilidade não se aplica a um teste de 1 minuto). Não é um requisito do projeto:
+
+| SLI | SLO de referência | A (mediana) | B (mediana) | Pior rodada | Atende? |
+| --- | --- | --- | --- | --- | --- |
+| p95 de `http_req_duration` | < 2.000 ms | 2,01 ms | 2,33 ms | 2,34 ms (B2) | Sim, nas 6 rodadas |
+| Taxa de erros (`http_req_failed`) | < 1% | 0% | 0% | 0% | Sim, nas 6 rodadas |
+
+A partir da `v1.1`, o script declara essa referência como `thresholds` do k6 (`p(95)<2000` e `rate<0.01`): o resumo mostra ✓ ou ✗ em cada critério, e o k6 termina com erro se algum falhar. Os `thresholds` não mudam a carga. As 6 rodadas foram executadas antes de eles existirem, e a tabela acima aplica o mesmo critério aos valores guardados. Validação do script com os `thresholds` (execução curta, de 10 s e sem aquecimento, só para conferir a sintaxe e a avaliação do critério; **não é medição** e não entra na análise; saída em [k6-validacao-thresholds.txt](../evidencias/desempenho/k6-validacao-thresholds.txt)):
+
+![Validação dos thresholds no k6: ✓ http_req_duration e ✓ http_req_failed](../evidencias/desempenho/prints/10-k6-validacao-thresholds.png)
+
+**O que isso demonstra:** com 10 e 30 usuários e esse perfil de carga, a aplicação fica cerca de três ordens de grandeza abaixo do limite de p95 de referência e sem erros; o p95 da pior rodada (2,34 ms) também fica muito abaixo do exemplo mais rigoroso, de 200 ms. **O que não demonstra:** que o SLO seria atendido com mais usuários, sem pausa, com mais dados ou noutra máquina; que o valor de 2 s é adequado ao negócio (é um exemplo didático, não uma meta negociada); nem algo sobre disponibilidade ao longo do tempo, que é o SLI típico de um SLA.
 
 ## Análise
 
 **O RPS cresceu perto de 3 vezes?** Sim, exatamente: 97,73 → 293,15 req/s (×3,00). No modelo fechado, cada VU completa uma iteração a cada 0,1 s de pausa + o tempo da requisição. Com iterações de 102,3 ms, o teto teórico é 10 ÷ 0,1023 = 97,8 req/s em A e 30 ÷ 0,1023 = 293,3 req/s em B, praticamente o que foi medido. Ou seja, a vazão foi ditada pela pausa dos usuários virtuais, e não pela aplicação: o servidor atendeu tudo o que foi pedido, sem fila visível. Não há sinal de saturação.
 
-**Média e p95 se afastaram?** Pouco. A média quase não mudou (+1,5%) e a mediana até caiu (1,37 → 1,28 ms). O p95 subiu 16% (2,01 → 2,33 ms) e a distância entre média e p95 passou de 0,60 para 0,90 ms; o máximo também foi maior em B (até 14,3 ms numa rodada). Isso mostra uma cauda um pouco mais pesada com 30 VUs: de vez em quando duas ou mais requisições chegam juntas e uma espera a outra (thread, conexão, coleta de lixo). Em valores absolutos o efeito é de décimos de milissegundo, longe de formar fila. A mediana menor em B é compatível com a JVM mais "quente" (mais requisições compiladas pelo JIT e dados em cache) quando o tráfego é maior, mas essa explicação não foi verificada.
+**Média e p95 se afastaram?** Pouco. A média quase não mudou (+1,5%) e a mediana até caiu (1,37 → 1,28 ms). O p95 subiu 16% (2,01 → 2,33 ms) e a distância entre média e p95 passou de 0,60 para 0,90 ms; o máximo também foi maior em B (até 14,3 ms numa rodada, valor que pode incluir as requisições do `setup()`). Isso mostra uma cauda um pouco mais pesada com 30 VUs. Uma explicação compatível, **não verificada** (não houve medição de filas, threads nem pausas da JVM), é que de vez em quando duas ou mais requisições chegam juntas e uma espera a outra. Em valores absolutos o efeito é de décimos de milissegundo, longe de formar fila. A mediana menor em B é compatível com a JVM mais "quente" (mais requisições compiladas pelo JIT e dados em cache) quando o tráfego é maior, mas essa explicação não foi verificada.
 
 **Houve erros?** Não. Nenhuma requisição falhou nas 6 rodadas (`http_req_failed` = 0%) e todos os checks passaram, inclusive o que confere que a resposta traz exatamente os 2 horários livres esperados. A aplicação respondeu certo sob carga, e não apenas rápido.
 
@@ -113,11 +178,12 @@ O gargalo que aparece primeiro quando a carga ou os dados crescerem é a consult
 - O k6 e a aplicação rodam na mesma máquina (e na mesma VM do Docker) e disputam CPU. Aqui o efeito foi pequeno (k6 com ~10% de um núcleo), mas pode inflar os tempos de B.
 - O modelo é fechado, com pausa fixa de 0,1 s: o RPS é limitado pela pausa, e por isso **os experimentos não encontram a capacidade máxima da aplicação**. As conclusões valem para esse perfil de carga, essa massa (567 registros) e essa máquina.
 - A distância entre A e B é pequena para estressar o sistema: com 30 VUs a aplicação ainda estava folgada.
-- As duas requisições do `setup()` entram em `http_reqs`, e a taxa é calculada sobre o tempo total do teste (incluindo o encerramento). A distorção é desprezível: 2 de 5.872 requisições (0,03%).
+- As duas requisições do `setup()` (outros endpoints) entram em **todas** as métricas: contagem e taxa de requisições, taxa de erros e tempos (médio, p95, mediana, máximo). A distorção é desprezível no médio, no p95 e no RPS (2 de 5.872 em A, 0,03%; 2 de 17.612 em B, 0,01%), mas impede atribuir o tempo máximo ao endpoint com certeza. A taxa (`rate`) também é calculada sobre o tempo total do teste, incluindo o `setup()` e o encerramento.
 - `docker stats` dá uma amostra pontual a cada ~9 s (5 a 6 por experimento), suficiente para mostrar a ordem de grandeza, mas não picos curtos.
 - Docker Desktop no Windows (WSL2) acrescenta uma camada de virtualização; em Linux nativo os números absolutos podem ser diferentes.
 - O script `carga.js` foi escrito depois da tag. Ele não muda a aplicação: a aplicação medida é a `v1.0` (`cd900cd`), construída a partir do clone limpo.
-- Tempo máximo isolado de 14,3 ms em B2 (1 requisição em 17.612): provavelmente uma pausa de coleta de lixo ou do sistema; não altera média nem p95.
+- Tempo máximo isolado de 14,3 ms em B2 (1 requisição em 17.612). A causa **não foi verificada**: pode ter sido uma das requisições do `setup()`, uma pausa da JVM (coleta de lixo) ou do sistema, e os arquivos guardados não permitem distinguir. Não altera a média nem o p95.
+- O SLO usado na análise é uma referência didática, e não um requisito do projeto.
 
 ## Melhorias propostas
 
@@ -125,4 +191,5 @@ O gargalo que aparece primeiro quando a carga ou os dados crescerem é a consult
 2. **Cache da disponibilidade por (serviço, data)**, invalidado na criação e no cancelamento de agendamentos daquele dia. A rota é muito mais lida do que escrita; o cuidado é invalidar corretamente para não oferecer um horário já ocupado (RN04).
 3. **Ajuste do pool de conexões (HikariCP)** só se um teste mais pesado mostrar espera por conexão. Nas medições, a concorrência média foi de ~0,4 requisição, longe das 10 conexões padrão.
 4. **PostgreSQL no lugar do H2 em arquivo** para um ambiente real: concorrência de escrita melhor, plano de execução visível (`EXPLAIN`) e índices mais previsíveis.
-5. **Próximo experimento: medir a capacidade.** Rodar sem pausa (ou com VUs crescentes por etapas, `ramping-vus`) até o RPS parar de crescer e o p95 subir, de preferência com o k6 em outra máquina. Só assim aparece o ponto de saturação que estes dois experimentos não alcançaram.
+5. **Próximo experimento: teste de estresse para medir a capacidade.** Rodar sem pausa (ou com VUs crescentes por etapas, `ramping-vus`) até o RPS parar de crescer e o p95 subir, de preferência com o k6 em outra máquina. Só assim aparece o ponto de saturação que estes dois testes de carga não alcançaram. É um experimento adicional: não substitui A e B.
+6. **Medir só o endpoint.** Marcar a requisição do endpoint com uma tag (ex.: `tags: { name: 'availability' }`) e reportar a submétrica `http_req_duration{name:availability}`, separando-a das requisições do `setup()`. Exige repetir as 6 rodadas, sem misturar com os resultados atuais.

@@ -14,10 +14,12 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -301,8 +303,9 @@ class InjecaoDeFalhasTest extends IntegrationTestBase {
         }).when(consultaDeConflitos).ativosQueSobrepoem(any());
 
         ExecutorService pool = Executors.newFixedThreadPool(2);
+        Future<Resposta> lenta = null;
         try {
-            Future<Resposta> lenta = pool.submit(() -> medir(() -> criar("Ana Souza", DIA_10_AS_10)));
+            lenta = pool.submit(() -> medir(() -> criar("Ana Souza", DIA_10_AS_10)));
             assertThat(entrou.await(10, TimeUnit.SECONDS)).as("POST lento chegou à consulta de conflitos").isTrue();
 
             Resposta outra;
@@ -345,7 +348,28 @@ class InjecaoDeFalhasTest extends IntegrationTestBase {
                     resultadoDaLenta.status(), recuperacao.toMillis());
         } finally {
             liberar.countDown(); // também se uma asserção falhar antes do try interno
+            aguardarFim(lenta);  // isolamento: o POST lento não pode gravar depois da limpeza do próximo teste
             pool.shutdownNow();
+        }
+    }
+
+    /**
+     * Espera (no máximo 30 s) a requisição lenta do FI4 terminar. Sem isso, se uma asserção falhar no meio do
+     * FI4, o POST lento continua no servidor depois do fim do teste e grava 10:00 depois da limpeza do teste
+     * seguinte, contaminando-o. O latch já foi liberado antes, então a espera não fica presa; no caminho de
+     * sucesso a requisição já terminou e o retorno é imediato. Erros aqui são ignorados: o resultado já foi
+     * verificado (ou o teste já falhou por outro motivo).
+     */
+    private static void aguardarFim(Future<Resposta> lenta) {
+        if (lenta == null) {
+            return;
+        }
+        try {
+            lenta.get(30, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | TimeoutException e) {
+            log.warn("FI4: a requisição lenta não terminou normalmente no encerramento do teste: {}", e.toString());
         }
     }
 

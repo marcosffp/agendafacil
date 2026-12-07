@@ -2,22 +2,49 @@
 
 API REST de agendamento de serviços, desenvolvida para o Trabalho Final de Teste de Software (BDD, Fault Injection e Teste de Desempenho).
 
-> Estado atual: **Macro 6 (congelamento) concluído**. A versão medida no M7 e gravada no vídeo é a tag [`v1.0`](https://github.com/marcosffp/agendafacil/releases/tag/v1.0) (commit `cd900cd`). Depois dela, só entram correções de defeito (com nova tag) e documentação. Este README cresce a cada macro e é finalizado no M8.
->
-> Revisão da auditoria (branch `marcosffp/validacao`, 2026-12-07): mudaram **só testes, evidências e documentação** (FI5, C3, C7 e a redação dos cenários BDD; ver [docs/bdd.md](docs/bdd.md) e [docs/fault-injection.md](docs/fault-injection.md)). O código de produção (`src/main`) continua idêntico ao da `v1.0`, então a versão medida no M7 não muda. Um clone da `v1.0` ainda traz os testes anteriores à revisão (173 testes); a branch atual tem 174.
+O AgendaFácil atende um pequeno negócio com **uma agenda única** (um atendimento por vez, das 08:00 às 18:00): o cliente consulta os serviços oferecidos e os horários livres, agenda um horário e pode cancelá-lo. Não há interface gráfica; a API é usada pelo Swagger, por `curl` ou pelos testes. Os dados ficam num banco **H2 em arquivo** (no Docker, dentro do volume `agendafacil-data`), então sobrevivem a reinícios.
+
+> **Estado atual:** implementação, testes, experimentos de desempenho e documentação concluídos. **Versão final: tag `v1.1`.** Falta gravar e publicar o vídeo (seção [Vídeo](#vídeo)).
+
+![Resumo do relatório do Cucumber: 15 de 15 execuções aprovadas (10 cenários, contando os exemplos)](evidencias/bdd/prints/00-resumo-cucumber.png)
+
+## Versões
+
+| Tag | Papel |
+| --- | --- |
+| [`v1.0`](https://github.com/marcosffp/agendafacil/releases/tag/v1.0) (`cd900cd`) | Versão **medida** nos testes de desempenho |
+| `v1.1` | Versão **final** (entrega e gravação do vídeo) |
+
+Depois da `v1.0` mudaram só testes, documentação, evidências e o script k6 (que ganhou `thresholds`, sem mudar a carga). O código de produção é o mesmo, então as medições da `v1.0` valem para a `v1.1`. Para conferir, a saída deve ser vazia:
+
+```bash
+git diff --stat v1.0 v1.1 -- src/main pom.xml Dockerfile docker-compose.yml
+```
+
+Um clone da `v1.0` tem 173 testes; a `v1.1` tem 174 (mesma aplicação).
 
 ## Funcionalidades
 
-RF01 a RF05 e RN01 a RN07 (detalhes em [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md)).
+Foram implementados os 5 requisitos funcionais do enunciado (RF01 a RF05) e as 7 regras de negócio sugeridas (RN01 a RN07), com 8 decisões da equipe que as completam. Detalhes em [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md); rotas, campos e erros em [docs/contrato.md](docs/contrato.md).
 
-| Rota | RF | Estado |
+| Rota | RF | O que faz |
 | --- | --- | --- |
-| `GET /services` | RF01 | pronta (M2) |
-| `GET /appointments` | RF03 | pronta (M2) |
-| `GET /appointments/{id}` | RF03 | pronta (M2) |
-| `GET /appointments/availability?serviceId=&date=` | RF05 | pronta (M2) |
-| `POST /appointments` | RF02 | pronta (M3) |
-| `PATCH /appointments/{id}/cancel` | RF04 | pronta (M3) |
+| `GET /services` | RF01 | Lista os serviços: nome, descrição, preço e duração |
+| `POST /appointments` | RF02 | Cria um agendamento (nome e contato do cliente, serviço e início), já confirmado |
+| `GET /appointments` | RF03 | Lista todos os agendamentos, inclusive os cancelados |
+| `GET /appointments/{id}` | RF03 | Consulta um agendamento |
+| `PATCH /appointments/{id}/cancel` | RF04 | Cancela um agendamento ativo e libera o horário |
+| `GET /appointments/availability?serviceId=&date=` | RF05 | Horários livres de um serviço numa data, sem conflito com agendamentos ativos |
+
+| Regra | Resumo |
+| --- | --- |
+| RN01 | Nome e contato do cliente são obrigatórios |
+| RN02 | Só serviços cadastrados podem ser agendados |
+| RN03 | Não se agenda no passado |
+| RN04 | Dois agendamentos ativos não podem se sobrepor (considerando a duração; encostar não é conflito) |
+| RN05 | Só se cancela agendamento existente e ainda não cancelado |
+| RN06 | O cancelamento libera o horário |
+| RN07 | O agendamento só é confirmado depois de todas as validações, numa única transação |
 
 Exemplos (com a aplicação rodando):
 
@@ -50,7 +77,19 @@ Duas requisições simultâneas para o mesmo horário nunca são aceitas juntas:
 | Build | Maven 3.9.16 via Maven Wrapper |
 | Containers | Docker + Docker Compose |
 
-Plano B de versões: **não foi usado**. A pilha principal subiu com Swagger e um cenário Cucumber passando dentro do limite do gatilho.
+## Organização do código
+
+| Pasta | Conteúdo |
+| --- | --- |
+| `src/main/java/com/agendafacil/web` | Controllers REST e formatos de entrada e saída (DTOs) |
+| `src/main/java/com/agendafacil/agenda` | Regras de negócio: criação, cancelamento, consultas, disponibilidade, conflito e proteção contra concorrência |
+| `src/main/java/com/agendafacil/domain`, `repository` | Entidades JPA (`Service`, `Appointment`) e acesso ao banco |
+| `src/main/java/com/agendafacil/error` | Códigos de erro e tratador global (formato `{code, message}`) |
+| `src/main/java/com/agendafacil/config`, `carga` | Relógio (`Clock`), carga inicial dos serviços e gerador da massa de desempenho (perfil `carga`) |
+| `src/test` | Testes unitários, de integração, de concorrência, BDD (`features/` e `bdd/`) e de Fault Injection (`falhas/`) |
+| `desempenho/` | Scripts k6 e resultados brutos das rodadas |
+| `docs/` | Documentação de cada desafio, contrato da API, regras, roteiro do vídeo |
+| `evidencias/` | Prints e saídas registradas das execuções |
 
 ## Pré-requisitos
 
@@ -87,7 +126,7 @@ docker compose logs -f app
 
 ### Teste de desempenho (M7)
 
-Endpoint medido: `GET /appointments/availability?serviceId=1&date=2027-03-10`, com a massa do perfil `carga`. Script: [`desempenho/carga.js`](desempenho/carga.js). Experimento A: 10 VUs por 1 minuto; experimento B: 30 VUs por 1 minuto. São 3 rodadas de cada, alternando A e B. Método completo e resultados em [docs/desempenho.md](docs/desempenho.md).
+Endpoint medido: `GET /appointments/availability?serviceId=1&date=2027-03-10`, com a massa do perfil `carga`. Script: [`desempenho/carga.js`](desempenho/carga.js). São testes de carga: experimento A com 10 VUs por 1 minuto e experimento B com 30 VUs por 1 minuto, cada VU com pausa de 0,1 s entre as requisições. Foram 3 rodadas de cada, alternando A e B. Na `v1.1`, o script declara como `thresholds` um SLO de referência didática (p95 < 2 s e erros < 1%); o enunciado não fixa meta de desempenho, e os `thresholds` não mudam a carga. Método, tipo de teste, SLO, resultados e análise em [docs/desempenho.md](docs/desempenho.md).
 
 O projeto Compose `agendafacil-carga` (`-p`) isola a medição do volume de dados do perfil padrão. A variável `SPRING_PROFILES_ACTIVE=carga` precisa estar definida também no `run` do k6, senão o Compose recria a aplicação no perfil padrão.
 
@@ -160,9 +199,20 @@ Sem Docker, o banco fica em `./data/agendafacil.mv.db`. Apagar a pasta `data/` z
 | Fault Injection (5 cenários e 1 variante, Mockito `@MockitoSpyBean`) | `src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java` | `docker compose run --rm test test -Dtest=InjecaoDeFalhasTest` |
 | Gerador da massa de desempenho (perfil `carga`) | `src/test/java/com/agendafacil/carga/GeradorDeMassaTest.java` | `docker compose run --rm test test -Dtest=GeradorDeMassaTest` |
 
+Total: **174 testes** (`docker compose run --rm test`), dos quais 15 são execuções do Cucumber (10 cenários, contando os exemplos) e 6 são de Fault Injection.
+
 Relatório do Cucumber: `target/cucumber-report.html`, gerado a cada execução.
 
 Os testes de integração sobem a aplicação em porta aleatória, usam H2 em memória com nome único por contexto, relógio parado em `2027-03-01T09:00` (fuso America/Sao_Paulo) e limpam o banco antes de cada teste. O relógio é o `RelogioDeTeste` (`src/test/java/com/agendafacil/support/`): um teste pode avançá-lo (o C7 do BDD faz isso) e ele volta às 09:00 antes de cada teste e de cada cenário. A classe base é `src/test/java/com/agendafacil/support/IntegrationTestBase.java`.
+
+## Limitações conhecidas
+
+- **Uma instância.** A proteção contra agendamentos simultâneos no mesmo horário é um lock em memória: vale para uma única instância da aplicação ([decisão 7](docs/regras-e-decisoes.md)).
+- **H2.** Adequado ao trabalho; um ambiente real pediria um banco como PostgreSQL.
+- **Fault Injection de nível micro.** As falhas são simuladas com dublês do Mockito dentro da aplicação; não há queda real do banco ([limitações](docs/fault-injection.md#limitações)).
+- **Desempenho.** Os experimentos são testes de carga com pausa entre requisições: não medem a capacidade máxima, e o k6 rodou na mesma máquina da aplicação ([limitações](docs/desempenho.md#limitações)).
+- **Datas.** A massa do perfil `carga` começa em 2027-03-01 e o perfil se recusa a subir a partir dessa data, porque não se agenda no passado (RN03); depois dela, é preciso avançar a data da massa e a consultada pelo script ([docs/desempenho.md](docs/desempenho.md#massa-de-dados)). Os testes automatizados não dependem da data, porque usam um relógio fixo.
+- Sem autenticação e sem interface gráfica (o enunciado não os exige).
 
 ## Documentação
 
@@ -170,24 +220,56 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 - [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md): RN01 a RN07 e decisões da equipe
 - [docs/bdd.md](docs/bdd.md): os 9 cenários BDD, a regra que cada um cobre e como os steps funcionam
 - [docs/fault-injection.md](docs/fault-injection.md): os 5 cenários de injeção de falhas, com a ficha de 6 itens de cada um, limitações e melhorias
-- [docs/desempenho.md](docs/desempenho.md): versão congelada (`v1.0` e hash), massa de dados, método, resultados das 6 rodadas, análise, limitações e melhorias
-- [docs/roteiro-video.md](docs/roteiro-video.md): roteiro dos trechos do vídeo
+- [docs/desempenho.md](docs/desempenho.md): versão medida (`v1.0`), massa de dados, método, tipo de teste (carga), SLO de referência, resultados das 6 rodadas, análise, limitações e melhorias
+- [docs/roteiro-video.md](docs/roteiro-video.md): roteiro completo do vídeo (os 5 pontos do enunciado) e checklist operacional da gravação
+- [docs/planejamento/plano-de-execucao-v3.md](docs/planejamento/plano-de-execucao-v3.md): plano de execução (documento histórico, não representa o estado atual)
+
+## Entregáveis do enunciado
+
+| Entregável (enunciado) | Onde está |
+| --- | --- |
+| Código-fonte da aplicação (API REST com persistência) | [`src/main`](src/main), [docs/contrato.md](docs/contrato.md) |
+| Documentação das funcionalidades escolhidas | [Funcionalidades](#funcionalidades), [docs/contrato.md](docs/contrato.md) |
+| Regras de negócio consideradas | [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md) |
+| BDD: descrição dos cenários, código e evidências | [docs/bdd.md](docs/bdd.md), [`src/test/resources/features`](src/test/resources/features), [`src/test/java/com/agendafacil/bdd`](src/test/java/com/agendafacil/bdd), [evidencias/bdd/](evidencias/bdd/) |
+| Fault Injection: pontos de injeção, código, evidências das falhas e análise com melhorias | [docs/fault-injection.md](docs/fault-injection.md), [`InjecaoDeFalhasTest.java`](src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java), [evidencias/falhas/](evidencias/falhas/) |
+| Desempenho: scripts, evidências, métricas, comparação e melhorias | [`desempenho/carga.js`](desempenho/carga.js), [desempenho/resultados/](desempenho/resultados/), [docs/desempenho.md](docs/desempenho.md), [evidencias/desempenho/](evidencias/desempenho/) |
+| Evidências de execução dos testes | [Evidências](#evidências) (prints e saídas registradas) |
+| Instruções de instalação, configuração e execução | este README |
+| Vídeo demonstrativo | [Vídeo](#vídeo) (pendente) e [docs/roteiro-video.md](docs/roteiro-video.md) |
 
 ## Evidências
 
-- [evidencias/fundacao/](evidencias/fundacao/): persistência entre reinícios, Swagger no ar, k6 mínimo e execução dos testes
-- [evidencias/api/m2-consultas.md](evidencias/api/m2-consultas.md): rotas de consulta na aplicação real (serviços, agendamentos, disponibilidade com ativo, cancelado e outro serviço, erros e Swagger); [prints-m2/](evidencias/api/prints-m2/): prints do Swagger com as requisições executadas; [m2-testes.log](evidencias/api/m2-testes.log): 89 testes passando no Docker
-- [evidencias/api/m3-agendar-cancelar.md](evidencias/api/m3-agendar-cancelar.md): criação e cancelamento na aplicação real (201 com `Location`, conflitos, encostado, todos os erros, RN06 e 10 requisições paralelas); [prints-m3/](evidencias/api/prints-m3/): prints do Swagger com POST e PATCH; [m3-concorrencia.md](evidencias/api/m3-concorrencia.md): teste de concorrência sem o lock (falha) e com o lock (5 execuções seguidas); [m3-testes.log](evidencias/api/m3-testes.log): 152 testes passando no Docker
-- [evidencias/bdd/](evidencias/bdd/): relatório HTML do Cucumber, saída do terminal com os 9 cenários aprovados (14 execuções), a suíte completa com 174 testes passando e a contraprova (regressões que os cenários detectam)
-- [evidencias/falhas/](evidencias/falhas/): estado observado antes, dentro da transação, depois e na recuperação de cada falha, a contraprova (regressões que os testes detectam), a saída da classe de Fault Injection e a suíte completa passando (174 testes)
-- [evidencias/desempenho/m6-massa.md](evidencias/desempenho/m6-massa.md): massa do perfil `carga` (567 registros, 2 horários livres por dia) gerada na aplicação real
-- [evidencias/congelamento/](evidencias/congelamento/): clone limpo da `v1.0`: 173 testes passando e aplicação no perfil padrão e no perfil `carga`
-- [evidencias/desempenho/](evidencias/desempenho/): M7, execução das 6 rodadas a partir do clone limpo da `v1.0`, uso de CPU e memória e prints
+Cada pasta tem um README com a lista de prints e as saídas em texto de onde eles vieram. Os prints do Swagger e o do relatório do Cucumber são capturas de tela; os demais mostram, em janela de terminal, a saída real registrada de cada execução.
+
+| Evidência | Prints | Saídas em texto |
+| --- | --- | --- |
+| Fundação: persistência entre reinícios, k6 mínimo, testes num clone limpo | [evidencias/fundacao/prints/](evidencias/fundacao/prints/) | [evidencias/fundacao/](evidencias/fundacao/) |
+| Consultas (RF01, RF03, RF05) na aplicação real | [evidencias/api/prints-m2/](evidencias/api/prints-m2/) (Swagger) | [m2-consultas.md](evidencias/api/m2-consultas.md), [m2-testes.log](evidencias/api/m2-testes.log) |
+| Agendar e cancelar (RF02, RF04) e concorrência | [evidencias/api/prints-m3/](evidencias/api/prints-m3/) (Swagger e concorrência sem e com o lock) | [m3-agendar-cancelar.md](evidencias/api/m3-agendar-cancelar.md), [m3-concorrencia.md](evidencias/api/m3-concorrencia.md), [m3-testes.log](evidencias/api/m3-testes.log) |
+| BDD: relatório do Cucumber, execução e suíte completa (174 testes) | [evidencias/bdd/prints/](evidencias/bdd/prints/) | [evidencias/bdd/](evidencias/bdd/) |
+| Fault Injection: execução e 5 contraprovas | [evidencias/falhas/prints/](evidencias/falhas/prints/) | [evidencias/falhas/](evidencias/falhas/) |
+| Congelamento: clone limpo da `v1.0` | [evidencias/congelamento/prints/](evidencias/congelamento/prints/) | [evidencias/congelamento/](evidencias/congelamento/) |
+| Desempenho: massa, 6 rodadas, comparativo, CPU/memória e validação dos `thresholds` | [evidencias/desempenho/prints/](evidencias/desempenho/prints/) | [evidencias/desempenho/](evidencias/desempenho/), [desempenho/resultados/](desempenho/resultados/) |
+
+| Suíte completa (inclui o BDD) | Fault Injection | Desempenho |
+| --- | --- | --- |
+| ![Suíte completa: 174 testes](evidencias/bdd/prints/03-suite-completa.png) | ![Execução do Fault Injection](evidencias/falhas/prints/01-execucao-fault-injection.png) | ![Comparativo A × B](evidencias/desempenho/prints/07-comparativo-A-B.png) |
 
 ## Vídeo
 
-_Link adicionado no M8._
+**PENDENTE:** `<LINK DO VÍDEO — preencher depois da publicação>`
+
+Ainda não gravado. Deve ser gravado a partir da tag `v1.1`, seguindo [docs/roteiro-video.md](docs/roteiro-video.md). Antes de publicar o link aqui, testar o acesso numa janela anônima.
 
 ## Integrantes
 
-_A preencher._
+| Integrante | GitHub |
+| --- | --- |
+| Carlos Figueiredo | [CarlosJFigueiredo](https://github.com/CarlosJFigueiredo) |
+| Bernardo Alvim | [alvimdev](https://github.com/alvimdev) |
+| Mateus Araujo | [mateusdsoc](https://github.com/mateusdsoc) |
+| Gabriela Alvarenga | [gabialvarenga](https://github.com/gabialvarenga) |
+| Marcos Alberto | [marcosffp](https://github.com/marcosffp) |
+| Rafael Moura | [RafaelMouraG](https://github.com/RafaelMouraG) |
+| Guilherme Vieira | [GuilhermeVieira05](https://github.com/GuilhermeVieira05) |

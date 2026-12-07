@@ -15,7 +15,11 @@ Capturas do Swagger UI da aplicação real (Docker, branch `m3-agendar-cancelar`
 | [09-patch-cancelado-200.png](09-patch-cancelado-200.png) | `PATCH /appointments/3/cancel` | 200, `CANCELLED` com `cancelledAt` (RF04) |
 | [10-patch-ja-cancelado-409.png](10-patch-ja-cancelado-409.png) | `PATCH /appointments/3/cancel` de novo | 409 `ALREADY_CANCELLED` (RN05) |
 | [11-patch-inexistente-404.png](11-patch-inexistente-404.png) | `PATCH /appointments/999/cancel` | 404 `APPOINTMENT_NOT_FOUND` (RN05) |
+| [13-concorrencia-sem-lock.png](13-concorrencia-sem-lock.png) | `ConcorrenciaTest` com o lock removido (experimento) | Falha: até 10 POSTs aceitos para o mesmo horário |
+| [14-concorrencia-com-lock.png](14-concorrencia-com-lock.png) | `ConcorrenciaTest` com o lock, 5 execuções seguidas | 1 aceito e 9 rejeitados em todas |
 | [12-availability-apos-cancelar.png](12-availability-apos-cancelar.png) | `GET /appointments/availability?serviceId=1&date=2027-03-10` | 200: 15:30 e 16:00 voltaram depois do cancelamento da Barba das 16:00 (RN06) |
+
+Os prints 13 e 14 não são do Swagger: mostram, em janela de terminal, as saídas registradas em [../m3-concorrencia.md](../m3-concorrencia.md).
 
 ## Como gerar de novo
 

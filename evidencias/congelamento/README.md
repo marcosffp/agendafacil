@@ -2,6 +2,13 @@
 
 Tag `v1.0` no commit `cd900cd7ac5a15d5d8587ba9e189c920eafddf87` (merge do PR #7), criada em 2026-12-07 depois de validar esse commit num clone limpo do GitHub, seguindo só o README. O clone usou `COMPOSE_PROJECT_NAME=agendafacil-v1`, que isola volumes (inclusive o cache do Maven, baixado do zero) e rede do ambiente de desenvolvimento.
 
+| Print | O que mostra |
+| --- | --- |
+| [prints/01-clone-limpo-testes.png](prints/01-clone-limpo-testes.png) | Clone limpo da `v1.0`: `Tests run: 173, Failures: 0`, `BUILD SUCCESS` |
+| [prints/02-clone-limpo-aplicacao.png](prints/02-clone-limpo-aplicacao.png) | Clone limpo da `v1.0`: aplicação no perfil padrão e no perfil `carga` (`MASSA PRONTA: 567 registros`) |
+
+Prints em janela de terminal com as saídas reais registradas nesta pasta (o cabeçalho de cada print diz o arquivo de origem).
+
 | Arquivo | Conteúdo |
 | --- | --- |
 | [clone-limpo-testes.log](clone-limpo-testes.log) | `docker compose run --rm test`: unitários, integração, concorrência, BDD, Fault Injection e gerador da massa, **173 testes passando** |

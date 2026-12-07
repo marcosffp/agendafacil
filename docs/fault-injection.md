@@ -11,7 +11,7 @@ O enunciado pede no mínimo 2 cenários automatizados, de preferência com condi
 | Latência (a operação demora, sem falhar) | FI4 (criação com a agenda presa) |
 | Resposta malformada (a operação responde, mas com dado inválido) | FI5 (disponibilidade e criação) |
 
-São os três tipos de falha injetável com mocks do material da disciplina: exceção (`mockRejectedValue`), latência (`mockImplementation` com atraso) e resposta malformada (`mockResolvedValue` com dado corrompido).
+Na prática, são os três tipos clássicos de falha que se simulam com dublês de teste: exceção, latência e resposta malformada.
 
 É injeção de falhas de **nível micro** (código): a falha é simulada com Mockito em componentes da própria aplicação, enquanto a aplicação inteira roda de verdade (Spring Boot em porta aleatória, H2 em memória, requisições HTTP reais pelo `RestTestClient`).
 
@@ -31,15 +31,44 @@ São os três tipos de falha injetável com mocks do material da disciplina: exc
 ## Como os testes funcionam
 
 - **Pontos de injeção em componentes próprios.** Os três componentes foram criados no M3 justamente para isso: não têm `@Transactional` próprio (participam da transação de quem chama) e são beans da aplicação, então o `@MockitoSpyBean` envolve o bean real. Repositórios do Spring Data não são espionados, porque são proxies gerados e espioná-los é frágil.
-- **Spy, e não mock.** O spy mantém o comportamento real e só muda o método escolhido, com `doAnswer` (lógica própria, inclusive chamar o método real antes de falhar) ou `doThrow`. No material da disciplina, `doThrow` corresponde ao `mockRejectedValue` (exceção), o `doAnswer` com espera corresponde ao `mockImplementation` com atraso (latência) e o `doAnswer` que devolve dado corrompido corresponde ao `mockResolvedValue` com resposta malformada.
+- **`@MockitoSpyBean` sobre o bean real.** O spy do Mockito mantém o comportamento real e só muda o método escolhido, com `doAnswer` (lógica própria, inclusive chamar o método real antes de falhar) ou `doThrow`. Com `doThrow` se injeta uma exceção; com `doAnswer`, uma espera (latência) ou um dado corrompido (resposta malformada). O papel desse objeto na classificação de dublês está em [Dublês de teste](#dublês-de-teste-stub-mock-e-spy).
+
 - **Um único contexto Spring.** Cada combinação diferente de spies cria um contexto novo. Os três spies ficam juntos numa só classe, o que custa um contexto extra para a suíte. O reset padrão do spy, depois de cada teste, devolve o comportamento real.
 - **Nenhuma asserção dentro do spy.** O spy roda na thread do servidor (Tomcat), não na do teste. Uma asserção lá dentro viraria uma resposta 500 e esconderia a causa. O spy só **guarda** o que observou (`AtomicLong`, `AtomicReference`) e lança a falha; as asserções ficam no teste, depois da resposta.
 - **"Dentro da transação" × "depois da resposta".** Com JPA, gravar não é o mesmo que escrever no banco: o INSERT ou UPDATE pode ficar na memória até o commit. Por isso a criação e o cancelamento usam `saveAndFlush` antes do ponto de falha (decisão 5). Dentro do spy, a conferência é feita com `JdbcTemplate`, que usa **a mesma conexão da transação** em andamento e, por ser SQL puro, **não** dispara o flush automático do Hibernate: o que ele vê é o que já foi escrito. Depois da resposta, a conferência é uma consulta nova ao repositório, fora da transação da requisição. A primeira prova que a escrita aconteceu; a segunda prova que ela foi desfeita.
 - **Sem `@Transactional` no teste.** A transação do teste esconderia o rollback real. A rotina comum de limpeza (`LimpezaDoBanco`) roda antes de cada teste, pela `IntegrationTestBase`.
 - **Recuperação.** Todo cenário termina removendo a falha (`reset` do spy) e repetindo a operação, que precisa funcionar na hora.
+- **Isolamento do FI4.** O FI4 dispara o POST lento numa thread própria. No encerramento, mesmo se uma asserção falhar no meio, o teste libera o latch e **espera** esse POST terminar (no máximo 30 s) antes de acabar. Sem isso, o POST lento gravaria 10:00 depois da limpeza do teste seguinte e o contaminaria (corrigido na `v1.1`; contraprova 5 em [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md#5-isolamento-do-fi4-uma-falha-no-fi4-não-pode-contaminar-o-teste-seguinte-versão-final-v11)).
 - **Linha de resumo no log.** Cada teste escreve uma linha `FIx | ...` com o estado antes, dentro, depois e a recuperação. É a base das evidências.
 
 Critério 503 × 500 (contrato): 503 `SERVICE_UNAVAILABLE` significa que uma dependência (o banco) falhou e a operação pode ser repetida depois; 500 `INTERNAL_ERROR` significa defeito inesperado da aplicação. Os FI simulam falhas de banco e por isso esperam 503; a variante do FI1 simula um defeito e espera 500.
+
+### Dublês de teste: Stub, Mock e Spy
+
+**Test Double** é o termo genérico para qualquer objeto que finge ser outro durante o teste. Meszaros (*xUnit Test Patterns*, 2007) define 5 tipos: Dummy, Stub, Spy, Mock e Fake. A diferença que mais gera confusão, entre Stub e Mock, está **em como o dublê é usado na verificação**, e não no que ele é:
+
+| Tipo | Propósito | Verificação |
+| --- | --- | --- |
+| **Stub** | fornecer respostas controladas ("enlatadas") para o código testado | **de estado**: confere o resultado (`assertEquals`) |
+| **Mock** | registrar as interações para conferir depois se a chamada esperada aconteceu | **de comportamento**: `verify(mock, times(1))...` |
+
+A palavra **Spy** tem dois sentidos, que não são a mesma coisa:
+
+| Termo | De onde vem | O que é |
+| --- | --- | --- |
+| **Test Spy** (tipo de dublê) | Meszaros, *xUnit Test Patterns* (2007) | Dublê que **registra as chamadas** que recebe, para que o teste as verifique **depois** |
+| **`spy` do Mockito** (`@MockitoSpyBean`) | Recurso da ferramenta (documentação do Mockito) | Envolve um **objeto real**: executa o código real nos métodos não configurados (**comportamento parcial**), deixa substituir só os métodos escolhidos e registra as chamadas recebidas, o que habilita o `verify` |
+
+O `@MockitoSpyBean` é, portanto, **a ferramenta**, e não um papel conceitual: o mesmo objeto do Mockito cumpre papéis diferentes, conforme a linha do teste. Spy e Mock também não são sinônimos.
+
+| No teste | Papel conceitual | O que se verifica |
+| --- | --- | --- |
+| O bean real (`ConfirmacaoDeAgendamento`, `AtualizacaoDeStatus`, `ConsultaDeConflitos`) é envolvido pelo spy do Mockito e continua executando o código real nos métodos não configurados | Nenhum, por si só: é o recurso da ferramenta (objeto parcial) que permite injetar a falha num único método, sem trocar o componente inteiro | — |
+| `doThrow(...)` e `doAnswer(...)` configuram a falha: exceção, latência ou dado corrompido | **Stub** (preparação de comportamento: resposta controlada) | **estado**: status HTTP, corpo de erro, linhas e status no banco, horários livres |
+| `verify(confirmacao, never()).confirmar(any())` no FI3 e no FI5 | **Mock** (verificação de comportamento, pelo `verify`) | **interação**: a confirmação **não** pode ter sido chamada quando a verificação de conflito falhou |
+| Registro das chamadas: o `verify` acima só funciona porque o spy do Mockito registra as chamadas recebidas; no FI5, o `doAnswer` também guarda quantas vezes a falha foi entregue (`chamadas`) e o que foi entregue (`entregues`) | **Spy** no sentido de Meszaros (registrar as chamadas para verificar depois) | quantas vezes a falha chegou a cada fluxo e com qual dado |
+
+Por isso a verificação principal de todos os cenários é **de estado** (a resposta e os dados), e a de comportamento entra só onde a pergunta é "isso não pode ter acontecido".
 
 ## Resumo dos cenários
 
@@ -52,15 +81,19 @@ Critério 503 × 500 (contrato): 503 `SERVICE_UNAVAILABLE` significa que uma dep
 | FI4 | RF02 criar (decisão 7) | latência na consulta de conflitos de um pedido, que fica segurando a agenda | 503 para o outro pedido após ~10 s; 201 para o lento | exatamente 1 agendamento, nada duplicado |
 | FI5 | RF05 disponibilidade e RF02 criar | consulta de conflitos devolve registro corrompido (fim antes do início) | 500 sem `slots` na disponibilidade; 409 na criação, decidido sobre o registro corrompido (o spy confirma que a falha chegou aos dois fluxos) | nenhum horário informado como livre; nada gravado (0 `PENDING`, `confirmar` nunca chamado); registro real intacto |
 
+Execução da classe no Docker (`docker compose run --rm test test -Dtest=InjecaoDeFalhasTest`), com a linha de resumo que cada cenário escreve e `Tests run: 6, Failures: 0`:
+
+![Execução dos testes de Fault Injection](../evidencias/falhas/prints/01-execucao-fault-injection.png)
+
 Nenhum dos cenários revelou defeito: em todos, a resposta e o estado dos dados foram os esperados, e a aplicação se recuperou assim que a falha foi removida. O FI4 e o FI5 expuseram **limitações de projeto** (operações lentas não têm timeout; um registro corrompido derruba a disponibilidade do dia inteiro), registradas nas fichas e nas melhorias.
 
 ### Correção × resiliência
 
-No material da disciplina, testes tradicionais validam a **correção** (o software faz a coisa certa) e a injeção de falhas valida a **resiliência** (o software reage bem quando a coisa errada acontece). Um sistema **frágil** deixa a falha de uma parte derrubar o fluxo principal ou corromper os dados; um sistema **resiliente** captura a falha, informa o usuário e não interrompe o que não depende dela. Nos cenários:
+Testes tradicionais validam a **correção** (o software faz a coisa certa) e a injeção de falhas valida a **resiliência** (o software reage bem quando a coisa errada acontece). Um sistema **frágil** deixa a falha de uma parte derrubar o fluxo principal ou corromper os dados; um sistema **resiliente** captura a falha, informa o usuário e não interrompe o que não depende dela. Nos cenários:
 
 - **Consistência sob falha (FI1, FI2):** a falha no meio da escrita não deixa dado pela metade. A contraprova mostra a versão frágil: sem `@Transactional`, o mesmo FI1 deixa um `PENDING` órfão.
 - **Falhar de forma segura (FI3, FI5):** quando não dá para verificar o conflito, a aplicação nunca diz que um horário está livre nem grava sem checar.
-- **Isolamento da falha (FI4):** com a criação travada por uma operação lenta, as consultas continuam respondendo normalmente (disponibilidade em poucos ms durante a espera). A falha numa parte não derruba as outras, que é o exemplo de sistema resiliente da aula.
+- **Isolamento da falha (FI4):** com a criação travada por uma operação lenta, as consultas continuam respondendo normalmente (disponibilidade em poucos ms durante a espera). A falha numa parte não derruba as outras, que é o comportamento de um sistema resiliente.
 - **Recuperação:** em todos os cenários, removida a falha, a mesma operação funciona na hora, sem intervenção manual.
 
 ---
@@ -85,7 +118,7 @@ No material da disciplina, testes tradicionais validam a **correção** (o softw
 | Dentro da transação (no spy) | 1 linha, status `PENDING` |
 | Resposta | 503 `{"code":"SERVICE_UNAVAILABLE","message":"Serviço temporariamente indisponível; tente novamente"}` |
 | Depois da resposta | 0 linhas, 0 `PENDING`; 10:00 continua na disponibilidade (19 horários livres) |
-| Recuperação | mesmo POST → 201 `CONFIRMED` em 15 ms |
+| Recuperação | mesmo POST → 201 `CONFIRMED` em 20 ms |
 | Log | `WARN ... Falha de acesso ao banco (DataAccessResourceFailureException): conexão com o banco perdida (falha injetada no FI1)` |
 
 **6. Análise e melhorias.** A transação cumpriu o papel: o INSERT chegou ao banco (visto dentro da transação) e foi desfeito pela exceção, então o cliente nunca vê um agendamento `PENDING` nem um horário bloqueado por um pedido que falhou. A recuperação imediata mostra também que o lock da agenda (`ReservaDeHorario`) é liberado no `finally` mesmo quando a criação falha; se não fosse, o pedido seguinte esperaria 10 s e receberia 503. Como nada foi gravado, repetir o pedido depois de um 503 é seguro. Melhorias: devolver `Retry-After` no 503 para orientar o cliente; aceitar um cabeçalho `Idempotency-Key` no POST, para que uma repetição depois de uma falha **após** o commit (resposta perdida na rede) devolva o mesmo agendamento em vez de um 409 contra o próprio cliente; incluir um id de requisição no log e no corpo do erro (MDC) para rastrear a falha.
@@ -151,21 +184,21 @@ No material da disciplina, testes tradicionais validam a **correção** (o softw
 | Momento | Observado |
 | --- | --- |
 | Pedido lento (10:00) | preso na consulta de conflitos, segurando a agenda |
-| Disponibilidade durante a espera | 200 em 9 ms, 19 horários (o pedido lento ainda não gravou nada) |
-| Outro pedido (14:00) | 503 `SERVICE_UNAVAILABLE` depois de 10.014 ms (entre 10.008 e 10.027 ms em todas as execuções registradas no Docker) |
+| Disponibilidade durante a espera | 200 em 11 ms, 19 horários (o pedido lento ainda não gravou nada) |
+| Outro pedido (14:00) | 503 `SERVICE_UNAVAILABLE` depois de 10.020 ms (entre 10.008 e 10.027 ms em todas as execuções registradas no Docker) |
 | Banco durante a espera | 0 agendamentos |
 | Pedido lento, depois de liberado | 201 |
 | Depois | 1 agendamento (sem duplicar) |
-| Recuperação | pedido das 14:00 de novo → 201 em 10 ms |
+| Recuperação | pedido das 14:00 de novo → 201 em 9 ms |
 | Log | `WARN ... Falha de acesso ao banco (CannotAcquireLockException): Agenda ocupada por outra criação por mais de 10 s` |
 
-**6. Análise e melhorias.** A proteção da decisão 7 se comportou como projetada: sob latência, os outros pedidos não ficam presos para sempre, não passam por cima da checagem de conflito e recebem uma resposta que pode ser repetida (503). O impacto ficou restrito à criação; as consultas continuaram respondendo. É o comportamento de sistema resiliente descrito no material: a falha numa parte (a criação) não derruba o restante (as consultas). O cenário também mostra limitações: (a) **a operação lenta não tem timeout**, então segura o lock e uma conexão do pool pelo tempo que a consulta durar, e todas as outras criações da agenda única ficam bloqueadas nesse período; (b) quem é recusado espera 10 s inteiros antes de saber, um tempo longo para uma API; (c) a disponibilidade mostrou 10:00 como livre enquanto o pedido das 10:00 estava em andamento. Esse último ponto não é defeito: a disponibilidade mostra o que está confirmado, e um pedido para 10:00 nesse momento esperaria a agenda e receberia 409. Melhorias: configurar um timeout de transação/consulta **menor** que a espera do lock (`@Transactional(timeout = ...)` ou `spring.transaction.default-timeout`), lembrando que a `TransactionTimedOutException` do Spring **não** é uma `DataAccessException` e cairia no 500 do tratador genérico, então precisaria ser mapeada para 503; tornar a espera do lock configurável (hoje é uma constante, por isso o teste leva 10 s); devolver `Retry-After` no 503; medir o tempo de espera do lock (métrica) para detectar contenção.
+**6. Análise e melhorias.** A proteção da decisão 7 se comportou como projetada: sob latência, os outros pedidos não ficam presos para sempre, não passam por cima da checagem de conflito e recebem uma resposta que pode ser repetida (503). O impacto ficou restrito à criação; as consultas continuaram respondendo. É o comportamento de um sistema resiliente: a falha numa parte (a criação) não derruba o restante (as consultas). O cenário também mostra limitações: (a) **a operação lenta não tem timeout**, então segura o lock e uma conexão do pool pelo tempo que a consulta durar, e todas as outras criações da agenda única ficam bloqueadas nesse período; (b) quem é recusado espera 10 s inteiros antes de saber, um tempo longo para uma API; (c) a disponibilidade mostrou 10:00 como livre enquanto o pedido das 10:00 estava em andamento. Esse último ponto não é defeito: a disponibilidade mostra o que está confirmado, e um pedido para 10:00 nesse momento esperaria a agenda e receberia 409. Melhorias: configurar um timeout de transação/consulta **menor** que a espera do lock (`@Transactional(timeout = ...)` ou `spring.transaction.default-timeout`), lembrando que a `TransactionTimedOutException` do Spring **não** é uma `DataAccessException` e cairia no 500 do tratador genérico, então precisaria ser mapeada para 503; tornar a espera do lock configurável (hoje é uma constante, por isso o teste leva 10 s); devolver `Retry-After` no 503; medir o tempo de espera do lock (métrica) para detectar contenção.
 
 ### FI5 - Dado malformado na consulta de conflitos (RF05 e RF02)
 
 **1. Funcionalidade e ponto de processamento.** O mesmo ponto do FI3, `ConsultaDeConflitos.ativosQueSobrepoem`, nos dois fluxos que o usam: `GET /appointments/availability` (RF05) e `POST /appointments` (RF02).
 
-**2. Falha introduzida.** Resposta malformada, e não exceção: o spy executa a consulta real e devolve cada registro **corrompido**, com o fim 60 minutos **antes** do início (como uma linha editada à mão no banco ou gravada por outro sistema sem validação). A consulta "funciona", mas o conteúdo é inválido. As cópias corrompidas são objetos novos, fora do contexto de persistência, para que a corrupção nunca seja gravada. É o equivalente, no material da disciplina, ao `mockResolvedValue({ status: null, data: 'corrompido' })`. O spy também **conta as chamadas e guarda o que entregou** (sem fazer asserções, pela regra de não afirmar dentro do spy), para que o teste prove que a falha chegou de fato a cada fluxo.
+**2. Falha introduzida.** Resposta malformada, e não exceção: o spy executa a consulta real e devolve cada registro **corrompido**, com o fim 60 minutos **antes** do início (como uma linha editada à mão no banco ou gravada por outro sistema sem validação). A consulta "funciona", mas o conteúdo é inválido. As cópias corrompidas são objetos novos, fora do contexto de persistência, para que a corrupção nunca seja gravada. O spy também **conta as chamadas e guarda o que entregou** (sem fazer asserções, pela regra de não afirmar dentro do spy), para que o teste prove que a falha chegou de fato a cada fluxo.
 
 **3. Comportamento esperado.** A aplicação não pode "adivinhar" com um dado inválido. A disponibilidade não pode devolver lista de horários (nem vazia nem cheia), e a resposta não pode vazar detalhes internos. A criação no horário do registro corrompido, **recebendo** esse registro da consulta de conflitos, deve continuar tratando o horário como ocupado (RN04) e não pode gravar nada: nenhuma linha nova, nenhum `PENDING`, nenhuma confirmação, e o registro real sem alteração.
 
@@ -196,6 +229,13 @@ Para mostrar que os testes não passam "por acaso", regressões foram introduzid
 | Trocar `saveAndFlush` por `save` em `AtualizacaoDeStatus.cancelar` | FI2 falha na conferência de dentro da transação: o UPDATE ainda não foi escrito no momento da falha. Prova que a conferência mede a escrita real no banco (decisão 5) |
 | A criação decide o conflito pelo fim dos registros devolvidos (`a.getEndAt().isAfter(inicio)`), confiando no dado em memória | FI5 falha: com o fim corrompido, a criação às 10:00 é aceita (201) por cima do registro real. Sem a falha a mudança seria inofensiva, então só o FI5 a revela |
 | A criação consulta o repositório direto, sem passar por `ConsultaDeConflitos` (o ponto de injeção) | FI5 falha na conferência de que a criação passou pela consulta corrompida (esperado 1 chamada, obtido 0). Antes da revisão de 2026-12-07 o teste **passava** com essa mudança: o 409 continuava vindo do registro real e nada provava que a falha tinha chegado à criação |
+| O tratador de erros responde 500 para falhas de banco (contraprova do isolamento do FI4, versão `v1.1`) | FI1, FI2, FI3 e FI4 falham; a variante do FI1 **não** é contaminada pela falha do FI4 |
+
+| | |
+| --- | --- |
+| ![Sem @Transactional: FI1 falha](../evidencias/falhas/prints/02-contraprova-sem-transactional.png) | ![save sem flush: FI2 falha](../evidencias/falhas/prints/03-contraprova-save-sem-flush.png) |
+| ![FI5: dado em memória](../evidencias/falhas/prints/04-contraprova-fi5-dado-em-memoria.png) | ![FI5: sem ponto de injeção](../evidencias/falhas/prints/05-contraprova-fi5-sem-ponto-de-injecao.png) |
+| ![Isolamento do FI4](../evidencias/falhas/prints/06-contraprova-isolamento-fi4.png) | |
 
 ## Limitações
 
@@ -233,6 +273,15 @@ A classe leva cerca de 15 s no Docker, dos quais ~10 s são a espera real da age
 
 ## Evidências
 
-- [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md): por cenário, o que foi observado antes, dentro da transação, na resposta, depois e na recuperação; a contraprova (inclusive as duas regressões do FI5)
-- [evidencias/falhas/m5-falhas-terminal.log](../evidencias/falhas/m5-falhas-terminal.log): saída da execução da classe, com as linhas de resumo e os logs do tratador de erros
-- [evidencias/falhas/m5-testes.log](../evidencias/falhas/m5-testes.log): suíte completa passando (174 testes)
+Prints (em [evidencias/falhas/prints/](../evidencias/falhas/prints/)), gerados a partir da saída real registrada de cada execução:
+
+| Print | O que mostra |
+| --- | --- |
+| [01-execucao-fault-injection.png](../evidencias/falhas/prints/01-execucao-fault-injection.png) | Execução da classe: avisos do tratador (`WARN Falha de acesso ao banco ...`), linhas `FI1 \|` a `FI5 \|` e `Tests run: 6, Failures: 0` |
+| [02](../evidencias/falhas/prints/02-contraprova-sem-transactional.png) a [06](../evidencias/falhas/prints/06-contraprova-isolamento-fi4.png) | As 5 contraprovas: cada regressão temporária e o teste que a detecta |
+
+Detalhes e saídas em texto:
+
+- [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md): por cenário, o que foi observado antes, dentro da transação, na resposta, depois e na recuperação; a estabilidade em execuções repetidas; as 5 contraprovas
+- [evidencias/falhas/m5-falhas-terminal.log](../evidencias/falhas/m5-falhas-terminal.log): saída da execução da classe (fonte do print 01)
+- [evidencias/falhas/m5-testes.log](../evidencias/falhas/m5-testes.log): suíte completa passando (174 testes; print em [evidencias/bdd/prints/03-suite-completa.png](../evidencias/bdd/prints/03-suite-completa.png))

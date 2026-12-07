@@ -54,6 +54,31 @@ Corpo de `POST /appointments`:
 }
 ```
 
+Validação dos campos (a primeira regra violada é a que responde; ordem completa em `docs/regras-e-decisoes.md`):
+
+| Campo | Regra | Erro |
+| --- | --- | --- |
+| `clientName` | obrigatório, não pode ser vazio nem só espaços, no máximo 120 caracteres; espaços nas pontas são removidos antes de gravar (RN01) | 400 `VALIDATION_ERROR` |
+| `clientContact` | mesmas regras de `clientName` (telefone ou e-mail; o formato não é validado) (RN01) | 400 `VALIDATION_ERROR` |
+| `serviceId` | obrigatório, numérico; precisa existir (RN02) | 400 `VALIDATION_ERROR` se ausente; 404 `SERVICE_NOT_FOUND` se não existir |
+| `startAt` | obrigatório, formato `yyyy-MM-dd'T'HH:mm` (com segundos é recusado); não pode ser antes do "agora" (RN03; o próprio "agora" é aceito); início às 08:00 ou depois e fim às 18:00 ou antes; sem sobreposição com agendamento ativo de qualquer serviço (RN04) | 400 `VALIDATION_ERROR`, 400 `PAST_DATE`, 400 `OUTSIDE_BUSINESS_HOURS`, 409 `TIME_CONFLICT` |
+
+Resposta 201 de `POST /appointments` (o mesmo formato de `GET /appointments/{id}`; o cabeçalho `Location` traz a URL absoluta do agendamento; `createdAt` vem do `Clock`):
+
+```json
+{
+  "id": 1,
+  "clientName": "Ana Souza",
+  "clientContact": "ana@email.com",
+  "serviceId": 1,
+  "startAt": "2027-03-10T10:00",
+  "endAt": "2027-03-10T11:00",
+  "status": "CONFIRMED",
+  "createdAt": "2027-03-01T09:00",
+  "cancelledAt": null
+}
+```
+
 Resposta de `GET /appointments/availability?serviceId=1&date=2027-03-10`:
 
 ```json
@@ -68,7 +93,7 @@ Resposta de `GET /appointments/availability?serviceId=1&date=2027-03-10`:
 }
 ```
 
-Regra de cálculo dos horários livres: candidatos a cada 30 minutos, das 08:00 até o último início cujo fim seja no máximo 18:00. Um candidato aparece se não conflita (RN04) com nenhum agendamento ativo. Para a data de hoje, só aparecem candidatos depois do "agora" do `Clock`.
+Regra de cálculo dos horários livres: candidatos a cada 30 minutos, das 08:00 até o último início cujo fim seja no máximo 18:00. Um candidato aparece se não conflita (RN04) com nenhum agendamento ativo. Para a data de hoje, só aparecem candidatos que começam a partir do "agora" do `Clock` (inclusive).
 
 Detalhes fechados no M2:
 

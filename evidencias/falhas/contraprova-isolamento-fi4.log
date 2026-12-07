@@ -1,0 +1,8 @@
+# Contraprova do P12: mutação M5 (DataAccessException -> 500) aplicada numa cópia descartável da v1.1; só InjecaoDeFalhasTest. Antes da correção do P12 a variante do FI1 também falhava (409 por contaminação do FI4); depois, só FI1, FI2, FI3 e FI4 falham, todos por causa da mutação.
+[ERROR] Tests run: 6, Failures: 4, Errors: 0, Skipped: 0, Time elapsed: 15.42 s <<< FAILURE! -- in Fault Injection (M5)
+[ERROR]   InjecaoDeFalhasTest.fi1FalhaDepoisDeGravarAntesDeConfirmar:130 Status expected:<503 SERVICE_UNAVAILABLE> but was:<500 INTERNAL_SERVER_ERROR>
+[ERROR]   InjecaoDeFalhasTest.fi2FalhaDepoisDeAtualizarStatus:212 Status expected:<503 SERVICE_UNAVAILABLE> but was:<500 INTERNAL_SERVER_ERROR>
+[ERROR]   InjecaoDeFalhasTest.fi3TimeoutNaConsultaDeConflitos:260 Status expected:<503 SERVICE_UNAVAILABLE> but was:<500 INTERNAL_SERVER_ERROR>
+[ERROR]   InjecaoDeFalhasTest.fi4LatenciaNaConsultaDeConflitosSeguraAAgenda:327 
+[ERROR] Tests run: 6, Failures: 4, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
