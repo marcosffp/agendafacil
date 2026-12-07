@@ -1,12 +1,28 @@
 # Evidências M4 - BDD
 
-Execução no Docker (`docker compose run --rm test test`, container `eclipse-temurin:21.0.13_9-jdk-noble`). Histórico: primeira execução na branch `m4-bdd`; regeneradas na branch `marcosffp/m6` (2026-12-07) depois da revisão do M4 (C8 e C9, linguagem do negócio no C1 e um único "Quando" no C4); **regeneradas de novo na branch `marcosffp/validacao` (2026-12-07) depois da revisão da auditoria**: C3 passou a esquema com os dois sentidos do horário encostado, C7 passou a avançar o relógio antes da nova tentativa e a redação dos cenários foi padronizada (ver [docs/bdd.md](../../docs/bdd.md)). As versões anteriores destes arquivos estão no histórico do Git.
+Execução no Docker (`docker compose run --rm test test`, container `eclipse-temurin:21.0.13_9-jdk-noble`). Histórico: primeira execução na branch `m4-bdd`; regeneradas na branch `marcosffp/m6` (2026-12-07) depois da revisão do M4 (C8 e C9, linguagem do negócio no C1 e um único "Quando" no C4); **regeneradas de novo na branch `marcosffp/validacao` (2026-12-07) depois da revisão de 2026-12-07**: C3 passou a esquema com os dois sentidos do horário encostado, C7 passou a avançar o relógio antes da nova tentativa e a redação dos cenários foi padronizada (ver [docs/bdd.md](../../docs/bdd.md)). **Regeneradas pela última vez na versão final (`v1.1`, 2026-12-07)**, a partir da suíte completa (`docker compose run --rm test`): a funcionalidade de `exemplo.feature` passou a se chamar "Consulta de serviços (RF01)"; os cenários e as contagens não mudaram. As versões anteriores destes arquivos estão no histórico do Git.
+
+## Prints
+
+| Print | O que mostra |
+| --- | --- |
+| [prints/00-resumo-cucumber.png](prints/00-resumo-cucumber.png) | Cabeçalho do relatório HTML do Cucumber: `100% (15 / 15) passed` |
+| [prints/01-relatorio-cucumber.png](prints/01-relatorio-cucumber.png) | Captura de tela do relatório HTML com as 3 funcionalidades expandidas (todos os cenários, exemplos e passos aprovados) |
+| [prints/02-execucao-cucumber.png](prints/02-execucao-cucumber.png) | Saída do terminal: cada passo com ✔ e `Tests run: 15, Failures: 0` |
+| [prints/03-suite-completa.png](prints/03-suite-completa.png) | Suíte completa: `Tests run: 174, Failures: 0, Errors: 0`, `BUILD SUCCESS` |
+
+![Resumo do relatório do Cucumber](prints/00-resumo-cucumber.png)
+
+Os prints 00 e 01 são capturas de tela do próprio `cucumber-report.html` (expandido); 02 e 03 são prints em janela de terminal com as saídas reais registradas nesta pasta (o cabeçalho de cada print diz o arquivo de origem).
+
+## Saídas em texto
+
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| [cucumber-report.html](cucumber-report.html) | Relatório HTML do Cucumber (cópia de `target/cucumber-report.html`): 2 funcionalidades, 9 cenários (14 execuções com os exemplos) e o cenário de exemplo do M1, todos aprovados |
+| [cucumber-report.html](cucumber-report.html) | Relatório HTML do Cucumber (cópia de `target/cucumber-report.html`): 3 funcionalidades: os 9 cenários de criação e cancelamento (14 execuções com os exemplos) e o cenário de consulta de serviços (RF01), todos aprovados |
 | [m4-bdd-terminal.log](m4-bdd-terminal.log) | Saída do Cucumber na execução acima: cada passo com ✔ e o resumo `Tests run: 15, Failures: 0` |
-| [m4-testes.log](m4-testes.log) | Resumo da suíte completa no Docker: 174 testes passando (159 fora do Cucumber, 14 execuções dos cenários BDD e o cenário de exemplo do M1) |
+| [m4-testes.log](m4-testes.log) | Resumo da suíte completa no Docker: 174 testes passando (159 fora do Cucumber, 14 execuções dos cenários BDD e o cenário de consulta de serviços) |
 
 ## Contraprova
 
@@ -81,7 +97,7 @@ Falham os dois exemplos (ontem às 10:00 e hoje às 08:30):
 [ERROR] Tests run: 15, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 5.559 s <<< FAILURE! -- in com.agendafacil.bdd.RunCucumberTest
 ```
 
-## Estabilidade depois da revisão da auditoria (2026-12-07)
+## Estabilidade depois da revisão de 2026-12-07
 
 Três execuções seguidas no mesmo container, cada uma com `-Dtest="RunCucumberTest,InjecaoDeFalhasTest#fi5*"`. Nessa combinação o FI5 roda **antes** do Cucumber, na ordem inversa da suíte completa, o que também mostra que o relógio avançado no C7 e os spies do FI5 não vazam de um teste para outro.
 

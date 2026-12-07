@@ -32,4 +32,6 @@ $ SPRING_PROFILES_ACTIVE=carga docker compose restart app   (zera e gera de novo
 registros depois do reinício: 567
 ```
 
+![Massa do perfil carga](prints/08-massa-perfil-carga.png)
+
 O reinício confirma que o banco é zerado: depois dele continuam existindo 567 registros, e não 1.134.

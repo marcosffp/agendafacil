@@ -1,0 +1,54 @@
+# VALIDAÇÃO DO SCRIPT, NÃO É MEDIÇÃO. docker compose -p agendafacil-carga run --rm k6 run -e VUS=10 -e DURACAO=10s -e NOME=teste-validacao-thresholds carga.js
+# 2026-12-07, macOS (Docker Desktop), perfil carga recém-subido (MASSA PRONTA: 567 registros), SEM aquecimento, 10 s. Objetivo: conferir a sintaxe e a avaliação dos thresholds da v1.1 (p(95)<2000 e rate<0.01). Os tempos não são comparáveis às rodadas do M7 (outra máquina, sem aquecimento, 10 s) e não entram em nenhuma análise. Linhas de progresso removidas. k6 exit=0.
+ Container agendafacil-carga-app-1 Running 
+ Container agendafacil-carga-app-1 Waiting 
+ Container agendafacil-carga-app-1 Healthy 
+ Container agendafacil-carga-k6-run-02808a1e8b75 Creating 
+ Container agendafacil-carga-k6-run-02808a1e8b75 Created 
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: carga.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 10 max VUs, 40s max duration (incl. graceful stop):
+              * default: 10 looping VUs for 10s (gracefulStop: 30s)
+
+
+
+
+
+
+
+
+
+
+
+     ✓ status 200
+     ✓ tem lista de horários
+     ✓ 2 horários livres (12:00 e 17:00)
+
+     checks.........................: 100.00% ✓ 2790      ✗ 0   
+     data_received..................: 400 kB  40 kB/s
+     data_sent......................: 109 kB  11 kB/s
+     http_req_blocked...............: avg=8.4µs    min=833ns    med=4.66µs   p(90)=10.12µs  p(95)=11.6µs   max=463.87µs
+     http_req_connecting............: avg=1.74µs   min=0s       med=0s       p(90)=0s       p(95)=0s       max=416.08µs
+   ✓ http_req_duration..............: avg=6.12ms   min=906.75µs med=5.66ms   p(90)=8.26ms   p(95)=9.07ms   max=42.33ms 
+       { expected_response:true }...: avg=6.12ms   min=906.75µs med=5.66ms   p(90)=8.26ms   p(95)=9.07ms   max=42.33ms 
+   ✓ http_req_failed................: 0.00%   ✓ 0         ✗ 932 
+     http_req_receiving.............: avg=41.06µs  min=6.33µs   med=23.91µs  p(90)=57.56µs  p(95)=74.99µs  max=6.61ms  
+     http_req_sending...............: avg=16.9µs   min=2.5µs    med=12.08µs  p(90)=29.66µs  p(95)=40.28µs  max=225.12µs
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       p(90)=0s       p(95)=0s       max=0s      
+     http_req_waiting...............: avg=6.07ms   min=860.12µs med=5.61ms   p(90)=8.2ms    p(95)=8.99ms   max=42.28ms 
+     http_reqs......................: 932     92.186275/s
+     iteration_duration.............: avg=108.22ms min=101.46ms med=107.89ms p(90)=111.06ms p(95)=112.28ms max=146.72ms
+     iterations.....................: 930     91.98845/s
+     vus............................: 10      min=10      max=10
+     vus_max........................: 10      min=10      max=10
+default ✓ [ 100% ] 10 VUs  10s

@@ -1,6 +1,9 @@
 # AgendaFácil - Plano de execução do TP (v3)
 
-Dec 4, 2026 · @marcos · revisão 3, depois da segunda auditoria
+> **Documento histórico.** Este é o plano usado para guiar a execução do trabalho (revisão 3, de 2026-12-04). Ele **não** representa o estado atual do projeto: números como "plano: 7 cenários" e "fichas das 3 falhas" e o checklist desmarcado são do planejamento. O estado atual está no [README](../../README.md) e em [docs/](../). Movido da raiz do repositório na `v1.1`, sem alteração do conteúdo abaixo.
+
+
+Dec 4, 2026 · @marcos · revisão 3
 
 ## Resumo e decisões iniciais
 

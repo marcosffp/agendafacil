@@ -15,7 +15,7 @@ O enunciado pede no mínimo 3 cenários (sucesso, falha e regra de negócio). En
 | Configuração Spring do Cucumber | [src/test/java/com/agendafacil/bdd/CucumberSpringConfiguration.java](../src/test/java/com/agendafacil/bdd/CucumberSpringConfiguration.java) |
 | Executor (JUnit Platform Suite) | [src/test/java/com/agendafacil/bdd/RunCucumberTest.java](../src/test/java/com/agendafacil/bdd/RunCucumberTest.java) |
 
-O cenário `exemplo.feature` (consultar serviços) é do M1 e ficou como teste da pilha; ele não conta entre os 9.
+O cenário de `exemplo.feature` ("Consultar os serviços cadastrados", funcionalidade "Consulta de serviços (RF01)") nasceu no M1 para validar a pilha. Na `v1.1`, a descrição técnica da funcionalidade foi trocada por uma narrativa de negócio (Como cliente / Quero ver os serviços oferecidos / Para escolher o que agendar); os passos e as verificações não mudaram. Ele continua **fora** da contagem dos 9 cenários, que cobrem a criação e o cancelamento.
 
 ## Cenários
 
@@ -41,7 +41,7 @@ O cenário `exemplo.feature` (consultar serviços) é do M1 e ficou como teste d
 | RN04 sem conflito | C2 (três formas de sobreposição) |
 | RN05 cancelar só ativo | C7 |
 | RN06 liberar horário | C4 (disponibilidade e nova criação) |
-| RN07 confirmar após validar | C1 (resposta, banco e ausência de `PENDING`) |
+| RN07 confirmar após validar | C1 comprova o resultado da confirmação (201, `CONFIRMED` na resposta e no banco, nenhum `PENDING`); C5, C6, C8 e C9 comprovam o outro lado da regra: quando uma validação falha, o pedido é rejeitado e **nada é gravado** (passo "nenhum agendamento deve ter sido gravado", que confere `count() == 0`) |
 | Decisão 2 horário de funcionamento | C9 (antes da abertura e depois do fechamento) |
 | Decisão 3 encostar não é conflito | C3 (nos dois sentidos: começar quando o outro termina e terminar quando o outro começa) |
 
@@ -74,10 +74,17 @@ O relatório HTML é gerado em `target/cucumber-report.html` a cada execução.
 
 ## Evidências
 
-- [evidencias/bdd/cucumber-report.html](../evidencias/bdd/cucumber-report.html): relatório HTML do Cucumber (abrir no navegador)
-- [evidencias/bdd/m4-bdd-terminal.log](../evidencias/bdd/m4-bdd-terminal.log): saída do terminal com cada passo marcado como aprovado (`Tests run: 15`: 14 execuções dos 9 cenários e o cenário de exemplo do M1)
-- [evidencias/bdd/m4-testes.log](../evidencias/bdd/m4-testes.log): suíte completa com 174 testes passando
-- [evidencias/bdd/README.md](../evidencias/bdd/README.md#contraprova): contraprova (regressões temporárias que os cenários detectam)
+Execução no Docker (`docker compose run --rm test`, versão final `v1.1`). Relatório HTML do Cucumber, com as 15 execuções aprovadas (10 cenários, contando os exemplos):
+
+![Resumo do relatório do Cucumber: 100% (15/15) passed](../evidencias/bdd/prints/00-resumo-cucumber.png)
+
+| Print | O que mostra |
+| --- | --- |
+| [01-relatorio-cucumber.png](../evidencias/bdd/prints/01-relatorio-cucumber.png) | Captura do relatório HTML do Cucumber com as 3 funcionalidades expandidas: cada cenário, cada exemplo e cada passo aprovado |
+| [02-execucao-cucumber.png](../evidencias/bdd/prints/02-execucao-cucumber.png) | Saída do terminal (plugin `pretty`): cada passo com ✔ e `Tests run: 15, Failures: 0` |
+| [03-suite-completa.png](../evidencias/bdd/prints/03-suite-completa.png) | Suíte completa: `Tests run: 174, Failures: 0, Errors: 0` e `BUILD SUCCESS` |
+
+Arquivos de origem: [cucumber-report.html](../evidencias/bdd/cucumber-report.html) (abrir no navegador), [m4-bdd-terminal.log](../evidencias/bdd/m4-bdd-terminal.log) e [m4-testes.log](../evidencias/bdd/m4-testes.log). A contraprova (regressões temporárias que os cenários detectam) está em [evidencias/bdd/README.md](../evidencias/bdd/README.md#contraprova).
 
 ## Contraprova: os cenários detectam a regressão
 

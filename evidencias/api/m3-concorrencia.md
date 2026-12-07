@@ -11,6 +11,8 @@ Teste: `src/test/java/com/agendafacil/web/ConcorrenciaTest.java`. Em cada rodada
 
 ## Antes: sem o lock (experimento)
 
+![Concorrência sem o lock](prints-m3/13-concorrencia-sem-lock.png)
+
 `ReservaDeHorario.reservar` foi alterado temporariamente para chamar `criacao.criar(novo)` direto, sem adquirir o lock, e a classe de teste foi executada uma vez. A alteração **não** foi versionada.
 
 ```text
@@ -31,6 +33,8 @@ $ docker compose run --rm test test -Dtest=ConcorrenciaTest
 "Expected size: 1 but was: N" é a quantidade de respostas 201: sem o lock, de 2 a 10 requisições foram aceitas para horários que se sobrepõem, todas as 10 rodadas de criação violaram a RN04. Os cenários sem conflito e de cancelamento (que não dependem desse lock) continuaram passando.
 
 ## Depois: com o lock, 5 execuções seguidas da classe
+
+![Concorrência com o lock](prints-m3/14-concorrencia-com-lock.png)
 
 Cada execução roda os 4 cenários 5 vezes (20 testes); no total, 25 rodadas de cada cenário, todas passando.
 

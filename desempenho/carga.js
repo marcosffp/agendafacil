@@ -15,10 +15,18 @@ const DURACAO = __ENV.DURACAO || '1m';
 const NOME = __ENV.NOME || `exp-${VUS}vus`;
 const MASSA_MINIMA = Number(__ENV.MASSA_MINIMA || 567);
 
+// thresholds = critério de aprovação do teste (SLO de referência), não mudam a carga gerada.
+// Valores de um SLO de referência didática: p95 < 2 s e erros < 1%.
+// Referência didática adotada para a análise, não um requisito formal do projeto (docs/desempenho.md).
+// Adicionados depois das 6 rodadas do M7, que usaram este script sem thresholds (commit 149966b).
 export const options = {
   vus: VUS,
   duration: DURACAO,
   summaryTrendStats: ['avg', 'min', 'med', 'p(90)', 'p(95)', 'max'],
+  thresholds: {
+    http_req_duration: ['p(95)<2000'],
+    http_req_failed: ['rate<0.01'],
+  },
 };
 
 export function setup() {
