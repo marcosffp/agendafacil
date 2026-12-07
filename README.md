@@ -14,7 +14,7 @@ O AgendaFácil atende um pequeno negócio com **uma agenda única** (um atendime
 | --- | --- |
 | [`v1.0`](https://github.com/marcosffp/agendafacil/releases/tag/v1.0) (`cd900cd`) | Versão **medida** nos testes de desempenho |
 | [`v1.1`](https://github.com/marcosffp/agendafacil/releases/tag/v1.1) (`eb1706e`) | Versão final anterior (substituída pela `v1.2`) |
-| [`v1.2`](https://github.com/marcosffp/agendafacil/releases/tag/v1.2) (`61dfc25`) | Versão **final** (entrega e gravação do vídeo): completa no BDD a cobertura de RN01 (sem nome) e RN05 (agendamento inexistente) e corrige as evidências de BDD e Fault Injection |
+| [`v1.2`](https://github.com/marcosffp/agendafacil/releases/tag/v1.2) (`878f415`) | Versão **final** (entrega e gravação do vídeo): completa no BDD a cobertura de RN01 (sem nome) e RN05 (agendamento inexistente) , corrige as evidências de BDD e Fault Injection e salva um log por contraprova |
 
 Depois da `v1.0` mudaram só testes, documentação, evidências e o script k6 (que ganhou `thresholds`, sem mudar a carga). O código de produção é o mesmo, então as medições da `v1.0` valem para a `v1.2`. Para conferir, a saída deve ser vazia:
 
