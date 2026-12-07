@@ -1,0 +1,14 @@
+{
+  "experimento": "A-rodada3",
+  "vus": 10,
+  "duracao": "1m",
+  "data_consultada": "2027-03-10",
+  "tempo_medio_ms": 1.3952648678474147,
+  "mediana_ms": 1.3719655,
+  "p95_ms": 1.96379865,
+  "max_ms": 4.943577,
+  "rps": 97.7317433868694,
+  "taxa_erros_pct": 0,
+  "total_requisicoes": 5872,
+  "checks_ok_pct": 100
+}

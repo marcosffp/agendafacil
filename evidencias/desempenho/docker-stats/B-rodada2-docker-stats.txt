@@ -1,0 +1,11 @@
+agendafacil-carga-k6-run-2454038dcade cpu=11.42% mem=24.52MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=45.31% mem=495.9MiB / 11.52GiB
+agendafacil-carga-k6-run-2454038dcade cpu=10.39% mem=26.35MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=12.26% mem=507.4MiB / 11.52GiB
+agendafacil-carga-k6-run-2454038dcade cpu=8.69% mem=26.3MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=12.00% mem=508.1MiB / 11.52GiB
+agendafacil-carga-k6-run-2454038dcade cpu=9.65% mem=27.05MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=12.22% mem=529.9MiB / 11.52GiB
+agendafacil-carga-k6-run-2454038dcade cpu=8.44% mem=27.94MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=11.40% mem=531.1MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=0.26% mem=522.3MiB / 11.52GiB

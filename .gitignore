@@ -5,6 +5,7 @@ data/
 *.iml
 .vscode/
 .DS_Store
-desempenho/resultados/*
-!desempenho/resultados/.gitkeep
+# Resultados do k6: as rodadas do M7 são versionadas; aquecimentos e testes locais, não.
+desempenho/resultados/aquecimento-*
+desempenho/resultados/teste-*
 

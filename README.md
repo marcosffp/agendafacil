@@ -85,6 +85,33 @@ SPRING_PROFILES_ACTIVE=carga docker compose up -d --build app     # Linux / macO
 docker compose logs -f app
 ```
 
+### Teste de desempenho (M7)
+
+Endpoint medido: `GET /appointments/availability?serviceId=1&date=2027-03-10`, com a massa do perfil `carga`. Script: [`desempenho/carga.js`](desempenho/carga.js). Experimento A: 10 VUs por 1 minuto; experimento B: 30 VUs por 1 minuto. São 3 rodadas de cada, alternando A e B. Método completo e resultados em [docs/desempenho.md](docs/desempenho.md).
+
+O projeto Compose `agendafacil-carga` (`-p`) isola a medição do volume de dados do perfil padrão. A variável `SPRING_PROFILES_ACTIVE=carga` precisa estar definida também no `run` do k6, senão o Compose recria a aplicação no perfil padrão.
+
+```bash
+# Linux / macOS (no PowerShell: $env:SPRING_PROFILES_ACTIVE="carga" antes dos comandos)
+export SPRING_PROFILES_ACTIVE=carga
+
+# Cada rodada: reiniciar a aplicação (zera o banco e gera a massa de novo) e esperar "MASSA PRONTA"
+docker compose -p agendafacil-carga rm -sf app
+docker compose -p agendafacil-carga up -d --build app
+docker compose -p agendafacil-carga logs app | grep "MASSA PRONTA"
+
+# Aquecimento descartado (JIT do Java)
+docker compose -p agendafacil-carga run --rm k6 run -e VUS=10 -e DURACAO=30s -e NOME=aquecimento carga.js
+
+# Experimento (trocar por VUS=30 e NOME=B-rodadaN no experimento B)
+docker compose -p agendafacil-carga run --rm k6 run -e VUS=10 -e NOME=A-rodada1 carga.js
+
+# Ao final
+docker compose -p agendafacil-carga down -v
+```
+
+Sem Docker: subir com o perfil `carga` (abaixo) e rodar `cd desempenho && k6 run -e VUS=10 -e NOME=A-rodada1 carga.js`. Cada execução grava `desempenho/resultados/<NOME>.json` (tudo) e `<NOME>-resumo.json` (tempo médio, p95, RPS e taxa de erros). O script baixa o `textSummary` de `jslib.k6.io`; sem internet, remover esse `import` e a linha `stdout` do `handleSummary`.
+
 No Windows (PowerShell), o perfil `carga` é definido antes do comando: `$env:SPRING_PROFILES_ACTIVE="carga"; docker compose up -d --build app`. Depois de medir, `docker compose down` e subir de novo sem a variável volta ao perfil padrão (mas o banco ficou com a massa; `docker compose down -v` apaga).
 
 Endereços com a aplicação rodando:
@@ -115,6 +142,7 @@ mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=carga     # Windows
 
 # k6
 cd desempenho && k6 run smoke.js
+cd desempenho && k6 run -e VUS=10 -e NOME=A-rodada1 carga.js   # M7, com o perfil carga no ar
 ```
 
 Sem Docker, o banco fica em `./data/agendafacil.mv.db`. Apagar a pasta `data/` zera o banco.
@@ -142,7 +170,7 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 - [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md): RN01 a RN07 e decisões da equipe
 - [docs/bdd.md](docs/bdd.md): os 9 cenários BDD, a regra que cada um cobre e como os steps funcionam
 - [docs/fault-injection.md](docs/fault-injection.md): os 5 cenários de injeção de falhas, com a ficha de 6 itens de cada um, limitações e melhorias
-- [docs/desempenho.md](docs/desempenho.md): versão congelada (`v1.0` e hash), massa de dados e, no M7, método, resultados e análise
+- [docs/desempenho.md](docs/desempenho.md): versão congelada (`v1.0` e hash), massa de dados, método, resultados das 6 rodadas, análise, limitações e melhorias
 - [docs/roteiro-video.md](docs/roteiro-video.md): roteiro dos trechos do vídeo
 
 ## Evidências
@@ -154,7 +182,7 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 - [evidencias/falhas/](evidencias/falhas/): estado observado antes, dentro da transação, depois e na recuperação de cada falha, a contraprova (regressões que os testes detectam), a saída da classe de Fault Injection e a suíte completa passando (174 testes)
 - [evidencias/desempenho/m6-massa.md](evidencias/desempenho/m6-massa.md): massa do perfil `carga` (567 registros, 2 horários livres por dia) gerada na aplicação real
 - [evidencias/congelamento/](evidencias/congelamento/): clone limpo da `v1.0`: 173 testes passando e aplicação no perfil padrão e no perfil `carga`
-- `evidencias/desempenho/`: preenchida no próximo macro
+- [evidencias/desempenho/](evidencias/desempenho/): M7, execução das 6 rodadas a partir do clone limpo da `v1.0`, uso de CPU e memória e prints
 
 ## Vídeo
 

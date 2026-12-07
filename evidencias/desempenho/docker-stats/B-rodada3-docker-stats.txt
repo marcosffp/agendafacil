@@ -1,0 +1,11 @@
+agendafacil-carga-k6-run-05d720c701e3 cpu=10.17% mem=24.65MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=40.25% mem=545.3MiB / 11.52GiB
+agendafacil-carga-k6-run-05d720c701e3 cpu=10.04% mem=25.21MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=14.04% mem=579.1MiB / 11.52GiB
+agendafacil-carga-k6-run-05d720c701e3 cpu=10.46% mem=25.63MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=13.94% mem=581.9MiB / 11.52GiB
+agendafacil-carga-k6-run-05d720c701e3 cpu=7.51% mem=27.85MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=11.77% mem=603MiB / 11.52GiB
+agendafacil-carga-k6-run-05d720c701e3 cpu=9.39% mem=27.86MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=11.21% mem=597.5MiB / 11.52GiB
+agendafacil-carga-app-1 cpu=0.26% mem=597.8MiB / 11.52GiB
