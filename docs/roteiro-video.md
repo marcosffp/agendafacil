@@ -116,7 +116,7 @@ Marcar cada item **durante** a gravação; nada aqui está feito antes disso.
 export SPRING_PROFILES_ACTIVE=carga            # PowerShell: $env:SPRING_PROFILES_ACTIVE="carga"
 docker compose down                            # liberar a porta 8080 do perfil padrão
 docker compose -p agendafacil-carga up -d --build app
-docker compose -p agendafacil-carga logs app | grep "MASSA PRONTA"     # esperar: MASSA PRONTA: 567 registros
+docker compose -p agendafacil-carga logs app | grep "MASSA PRONTA"     # esperar: MASSA PRONTA: 567 registros (PowerShell: | Select-String "MASSA PRONTA")
 docker compose -p agendafacil-carga run --rm k6 run -e VUS=10 -e DURACAO=30s -e NOME=aquecimento-video carga.js   # fora da gravação
 docker compose -p agendafacil-carga run --rm k6 run -e VUS=10 -e NOME=video-A carga.js                            # gravar
 docker compose -p agendafacil-carga down -v

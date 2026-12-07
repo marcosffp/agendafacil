@@ -98,7 +98,7 @@ Os experimentos A e B são **testes de carga**:
 
 ![Comparativo A × B: mediana das 3 rodadas de cada experimento](../evidencias/desempenho/prints/07-comparativo-A-B.png)
 
-Mediana das 3 rodadas (valores de cada rodada entre parênteses, na ordem 1, 2, 3):
+Mediana das 3 rodadas (valores de cada rodada entre parênteses, na ordem 1, 2, 3). Os valores vêm de [`desempenho/resultados/*-resumo.json`](../desempenho/resultados/), arredondados a 2 casas; a variação é calculada com os valores completos dos JSON (por isso 1,43 ÷ 1,41 dá +1,4% com os números exibidos, mas +1,5% com os completos: 1,4291 ÷ 1,4082).
 
 | Métrica | Campo no k6 | A (10 VUs, 1 min) | B (30 VUs, 1 min) | Variação |
 | --- | --- | --- | --- | --- |
@@ -107,7 +107,9 @@ Mediana das 3 rodadas (valores de cada rodada entre parênteses, na ordem 1, 2, 
 | Requisições por segundo | `http_reqs` rate | **97,73** (97,71 · 97,75 · 97,73) | **293,15** (293,15 · 293,13 · 293,31) | +200,0% (×3,00) |
 | Taxa de erros (%) | `http_req_failed` rate × 100 | **0** (0 · 0 · 0) | **0** (0 · 0 · 0) | — |
 
-Resumo do k6 de cada rodada (saída do terminal registrada em [m7-terminal.log](../evidencias/desempenho/m7-terminal.log)):
+Resumo do k6 de cada rodada (saída do terminal registrada em [m7-terminal.log](../evidencias/desempenho/m7-terminal.log); os PNG são renderizados a partir desse log por [`gerar-prints.mjs`](../evidencias/desempenho/gerar-prints.mjs), não são capturas de tela).
+
+**Diferença de 0,01 ms entre os prints e a tabela.** O resumo de texto do k6 **trunca** os valores, enquanto a tabela **arredonda** os valores completos dos JSON. Por isso o print pode mostrar 0,01 ms a menos: em B1, o JSON tem tempo médio 1,4291 ms e p95 2,2774 ms; o terminal mostra `avg=1.42ms` e `p(95)=2.27ms`, e a tabela, 1,43 e 2,28. A fonte dos números da tabela são os JSON.
 
 | Rodada | A (10 VUs) | B (30 VUs) |
 | --- | --- | --- |
@@ -126,15 +128,15 @@ Métricas auxiliares (mediana das 3 rodadas):
 | Requisições por rodada | 5.872 | 17.612 |
 | Duração de uma iteração (`iteration_duration` avg, ms) | 102,3 | 102,3 |
 | Checks aprovados | 100% (17.610 por rodada) | 100% (52.830 por rodada) |
-| CPU da aplicação em regime (`docker stats`, 100% = 1 núcleo) | 4% a 19% (uma amostra isolada de 36% em A1) | 10% a 14% (40% a 45% na primeira amostra) |
+| CPU da aplicação em regime (`docker stats`, 100% = 1 núcleo) | ~4% a 19% (uma amostra isolada de 36% em A1) | ~10% a 14% (9,7% a 14,0%; 40% a 45% na primeira amostra) |
 | CPU do k6 | ~5% | ~10% |
-| Memória da aplicação | 490 a 550 MiB | 500 a 600 MiB |
+| Memória da aplicação | ~490 a 550 MiB | ~500 a 600 MiB (495,9 a 603 MiB) |
 
 ![docker stats durante o experimento B, rodada 1](../evidencias/desempenho/prints/09-docker-stats-B-rodada1.png)
 
-**O que as métricas contêm.** Os valores do k6 incluem, além das requisições ao endpoint medido, as **2 requisições do `setup()`** (`GET /services` e `GET /appointments`, que conferem se a API está no ar e se a massa está completa). Isso vale para **todas** as métricas da tabela, e não só para o RPS: `http_reqs` (contagem e taxa), `http_req_failed` e `http_req_duration` (médio, p95, mediana e máximo). São 2 de 5.872 requisições em A (0,03%) e 2 de 17.612 em B (0,01%). No tempo médio e no p95 o efeito é desprezível: 2 amostras não deslocam o percentil 95 de 5.872. No **tempo máximo**, não é possível dizer, com os arquivos guardados, se o maior valor de cada rodada veio do endpoint medido ou de uma das requisições do `setup()`, porque o k6 não separa as amostras por endpoint no resumo. Por isso o máximo é só uma métrica auxiliar. Os resultados guardados não foram recalculados; uma nova medição só com o endpoint (requisições marcadas com uma tag e a submétrica correspondente) está nas melhorias.
+**O que as métricas contêm.** Os valores do k6 incluem, além das requisições ao endpoint medido, as **2 requisições do `setup()`** (`GET /services` e `GET /appointments`, que conferem se a API está no ar e se a massa está completa). Isso vale para **todas** as métricas da tabela, e não só para o RPS: `http_reqs` (contagem e taxa), `http_req_failed` e `http_req_duration` (médio, p95, mediana e máximo). São 2 de 5.872 requisições em A (0,03%) e 2 de 17.612 em B (0,01%). No tempo médio e no p95 o efeito é desprezível: 2 amostras não deslocam o percentil 95 de 5.872. No **tempo máximo**, não é possível dizer, com os arquivos guardados, se o maior valor de cada rodada veio do endpoint medido ou de uma das requisições do `setup()`, porque o k6 não separa as amostras por endpoint no resumo. Há só um indício indireto, pela duração das iterações (ver [Limitações](#limitações)). Por isso o máximo é só uma métrica auxiliar. Os resultados guardados não foram recalculados; uma nova medição só com o endpoint (requisições marcadas com uma tag e a submétrica correspondente) está nas melhorias.
 
-As 6 rodadas ficaram muito próximas entre si (RPS com variação abaixo de 0,1%; p95 dentro de ±0,04 ms), o que dá confiança à mediana. Arquivos: [desempenho/resultados/](../desempenho/resultados/). Prints: [evidencias/desempenho/prints/](../evidencias/desempenho/prints/), com o comparativo em [07-comparativo-A-B.png](../evidencias/desempenho/prints/07-comparativo-A-B.png).
+As 6 rodadas ficaram muito próximas entre si (RPS com variação abaixo de 0,1%; p95 com amplitude de 0,08 ms em A e de 0,07 ms em B, ou seja, até 0,06 ms da mediana), o que dá confiança à mediana. Arquivos: [desempenho/resultados/](../desempenho/resultados/). Prints: [evidencias/desempenho/prints/](../evidencias/desempenho/prints/), com o comparativo em [07-comparativo-A-B.png](../evidencias/desempenho/prints/07-comparativo-A-B.png).
 
 ## SLO de referência e critério de aceitação
 
@@ -151,7 +153,7 @@ O projeto **não tem** um SLO formal de produção, e o enunciado diz que não e
 | p95 de `http_req_duration` | < 2.000 ms | 2,01 ms | 2,33 ms | 2,34 ms (B2) | Sim, nas 6 rodadas |
 | Taxa de erros (`http_req_failed`) | < 1% | 0% | 0% | 0% | Sim, nas 6 rodadas |
 
-A partir da `v1.1`, o script declara essa referência como `thresholds` do k6 (`p(95)<2000` e `rate<0.01`): o resumo mostra ✓ ou ✗ em cada critério, e o k6 termina com erro se algum falhar. Os `thresholds` não mudam a carga. As 6 rodadas foram executadas antes de eles existirem, e a tabela acima aplica o mesmo critério aos valores guardados. Validação do script com os `thresholds` (execução curta, de 10 s e sem aquecimento, só para conferir a sintaxe e a avaliação do critério; **não é medição** e não entra na análise; saída em [k6-validacao-thresholds.txt](../evidencias/desempenho/k6-validacao-thresholds.txt)):
+A partir da `v1.1`, o script declara essa referência como `thresholds` do k6 (`p(95)<2000` e `rate<0.01`): o resumo mostra ✓ ou ✗ em cada critério, e o k6 termina com erro se algum falhar. Os `thresholds` não mudam a carga. As 6 rodadas foram executadas antes de eles existirem, e a tabela acima aplica o mesmo critério aos valores guardados. Validação do script com os `thresholds` (execução curta, de 10 s e sem aquecimento, feita **em outra máquina (macOS)**, e não na máquina das medições, só para conferir a sintaxe e a avaliação do critério; **não é medição** e não entra na análise; saída em [k6-validacao-thresholds.txt](../evidencias/desempenho/k6-validacao-thresholds.txt)):
 
 ![Validação dos thresholds no k6: ✓ http_req_duration e ✓ http_req_failed](../evidencias/desempenho/prints/10-k6-validacao-thresholds.png)
 
@@ -159,19 +161,21 @@ A partir da `v1.1`, o script declara essa referência como `thresholds` do k6 (`
 
 ## Análise
 
+As perguntas abaixo respondem aos itens de análise do enunciado: resultados e comparação de 10 × 30 usuários (seção [Resultados](#resultados) e primeira pergunta), aumento de tempo de resposta e de erros (segunda e terceira), limitações da aplicação com o aumento da carga (quarta) e melhorias (seção [Melhorias propostas](#melhorias-propostas)).
+
 **O RPS cresceu perto de 3 vezes?** Sim, exatamente: 97,73 → 293,15 req/s (×3,00). No modelo fechado, cada VU completa uma iteração a cada 0,1 s de pausa + o tempo da requisição. Com iterações de 102,3 ms, o teto teórico é 10 ÷ 0,1023 = 97,8 req/s em A e 30 ÷ 0,1023 = 293,3 req/s em B, praticamente o que foi medido. Ou seja, a vazão foi ditada pela pausa dos usuários virtuais, e não pela aplicação: o servidor atendeu tudo o que foi pedido, sem fila visível. Não há sinal de saturação.
 
-**Média e p95 se afastaram?** Pouco. A média quase não mudou (+1,5%) e a mediana até caiu (1,37 → 1,28 ms). O p95 subiu 16% (2,01 → 2,33 ms) e a distância entre média e p95 passou de 0,60 para 0,90 ms; o máximo também foi maior em B (até 14,3 ms numa rodada, valor que pode incluir as requisições do `setup()`). Isso mostra uma cauda um pouco mais pesada com 30 VUs. Uma explicação compatível, **não verificada** (não houve medição de filas, threads nem pausas da JVM), é que de vez em quando duas ou mais requisições chegam juntas e uma espera a outra. Em valores absolutos o efeito é de décimos de milissegundo, longe de formar fila. A mediana menor em B é compatível com a JVM mais "quente" (mais requisições compiladas pelo JIT e dados em cache) quando o tráfego é maior, mas essa explicação não foi verificada.
+**Média e p95 se afastaram?** Pouco. A média quase não mudou (+1,5%) e a mediana até caiu (1,37 → 1,28 ms). O p95 subiu 16% (2,01 → 2,33 ms) e a distância entre média e p95 passou de 0,60 para 0,90 ms; o máximo também foi maior em B (até 14,3 ms numa rodada; há indício de que veio do endpoint medido, ver [Limitações](#limitações)). Isso mostra uma cauda um pouco mais pesada com 30 VUs. Uma explicação compatível, **não verificada** (não houve medição de filas, threads nem pausas da JVM), é que de vez em quando duas ou mais requisições chegam juntas e uma espera a outra. Em valores absolutos o efeito é de décimos de milissegundo, longe de formar fila. A mediana menor em B é compatível com a JVM mais "quente" (mais requisições compiladas pelo JIT e dados em cache) quando o tráfego é maior, mas essa explicação não foi verificada.
 
 **Houve erros?** Não. Nenhuma requisição falhou nas 6 rodadas (`http_req_failed` = 0%) e todos os checks passaram, inclusive o que confere que a resposta traz exatamente os 2 horários livres esperados. A aplicação respondeu certo sob carga, e não apenas rápido.
 
-**Gargalo provável.** Nenhum recurso chegou perto do limite nesse perfil de carga; o fator limitante foi a pausa do próprio script. As evidências:
+**A aplicação apresentou limitações com o aumento da carga? Qual o gargalo provável?** Não: de 10 para 30 usuários, a aplicação atendeu 3 vezes mais requisições sem erros e com tempo médio praticamente igual; só a cauda (p95) subiu, em 0,3 ms. Nenhum recurso chegou perto do limite nesse perfil de carga; o fator limitante foi a pausa do próprio script. As evidências:
 
-- CPU da aplicação entre 10% e 14% de **um** núcleo em B, numa VM com 16; o pico de 36% a 45% aparece só na primeira amostra, logo após o início, e cai em seguida.
+- CPU da aplicação entre ~10% e 14% de **um** núcleo em B, numa VM com 16; o pico de 36% a 45% aparece só na primeira amostra, logo após o início, e cai em seguida.
 - Pela lei de Little, a concorrência média dentro do servidor é RPS × tempo = 293 × 0,00143 s ≈ 0,4 requisição em B. O pool padrão do HikariCP (10 conexões) e o do Tomcat (200 threads) ficam praticamente ociosos.
 - O k6 usou cerca de 10% de um núcleo em B: a disputa de CPU com a aplicação existiu, mas foi pequena.
 
-O gargalo que aparece primeiro quando a carga ou os dados crescerem é a consulta de conflitos (`AppointmentRepository.findAtivosQueSobrepoem`). A tabela `appointments` não tem índice em `start_at` nem em `status`, então cada chamada varre a tabela inteira. Com 567 linhas isso custa pouco, mas o custo cresce com o número de agendamentos, e não com o número de agendamentos do dia consultado.
+O gargalo que aparece primeiro quando a carga ou os dados crescerem é a consulta de conflitos (`AppointmentRepository.findAtivosQueSobrepoem`). A tabela `appointments` não tem índice em `start_at` nem em `status` (a entidade só declara a chave primária), então o esperado é que cada chamada varra a tabela inteira. Isso **não foi verificado** com `EXPLAIN` no H2. Com 567 linhas isso custa pouco, mas o custo cresce com o número de agendamentos, e não com o número de agendamentos do dia consultado.
 
 ## Limitações
 
@@ -182,12 +186,13 @@ O gargalo que aparece primeiro quando a carga ou os dados crescerem é a consult
 - `docker stats` dá uma amostra pontual a cada ~9 s (5 a 6 por experimento), suficiente para mostrar a ordem de grandeza, mas não picos curtos.
 - Docker Desktop no Windows (WSL2) acrescenta uma camada de virtualização; em Linux nativo os números absolutos podem ser diferentes.
 - O script `carga.js` foi escrito depois da tag. Ele não muda a aplicação: a aplicação medida é a `v1.0` (`cd900cd`), construída a partir do clone limpo.
-- Tempo máximo isolado de 14,3 ms em B2 (1 requisição em 17.612). A causa **não foi verificada**: pode ter sido uma das requisições do `setup()`, uma pausa da JVM (coleta de lixo) ou do sistema, e os arquivos guardados não permitem distinguir. Não altera a média nem o p95.
+- Tempo máximo isolado de 14,3 ms em B2 (1 requisição em 17.612). A causa **não foi verificada** (uma pausa da JVM, como coleta de lixo, ou do sistema). Há um indício de que veio do endpoint medido, e não do `setup()`: a iteração mais longa de B2 durou 115,1 ms (`iteration_duration` max), o que corresponde a 100 ms de pausa + uma requisição de ~14 ms; nas outras rodadas a iteração mais longa ficou entre 105,8 e 108,5 ms. As requisições do `setup()` não fazem parte de nenhuma iteração. Não altera a média nem o p95.
+- O aquecimento não tem saída guardada (só o marcador no log), e as amostras de `docker stats` não registram o horário de cada uma: o intervalo de ~9 s vem do roteiro usado, e não de um carimbo de tempo.
 - O SLO usado na análise é uma referência didática, e não um requisito do projeto.
 
 ## Melhorias propostas
 
-1. **Índice em `appointments (status, start_at)`** (ou `(start_at, end_at)` com filtro de status). Faz a consulta de conflitos ler só o dia pedido, em vez da tabela toda, e mantém o tempo estável quando a massa crescer. O filtro por período e status já é feito no banco (JPQL), então falta só o índice.
+1. **Índice em `appointments (start_at)` e um limite inferior na consulta.** A consulta filtra `start_at < :fim and end_at > :inicio and status <> :cancelado`. Um índice só em `start_at` limita apenas um lado (tudo o que começa antes do fim do período), então sozinho ainda leria os dias anteriores. Como nenhum agendamento atravessa o dia (expediente das 08:00 às 18:00), a consulta pode ganhar a condição `start_at >= :inicioDoDia`, que não muda o resultado; com ela, o índice em `start_at` localiza só as linhas do dia, e o filtro de status é aplicado nessas poucas linhas. Pôr `status` na primeira coluna não ajudaria, porque a condição sobre ele é uma desigualdade (`<>`). Assim o tempo fica estável quando a massa crescer (conferir com `EXPLAIN`). O filtro por período e status já é feito no banco (JPQL); faltam o índice e o limite inferior.
 2. **Cache da disponibilidade por (serviço, data)**, invalidado na criação e no cancelamento de agendamentos daquele dia. A rota é muito mais lida do que escrita; o cuidado é invalidar corretamente para não oferecer um horário já ocupado (RN04).
 3. **Ajuste do pool de conexões (HikariCP)** só se um teste mais pesado mostrar espera por conexão. Nas medições, a concorrência média foi de ~0,4 requisição, longe das 10 conexões padrão.
 4. **PostgreSQL no lugar do H2 em arquivo** para um ambiente real: concorrência de escrita melhor, plano de execução visível (`EXPLAIN`) e índices mais previsíveis.

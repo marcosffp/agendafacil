@@ -1,6 +1,7 @@
 // Teste de desempenho do M7: GET /appointments/availability com a massa do perfil "carga".
-// Docker:  docker compose -p agendafacil-carga run --rm k6 run -e VUS=10 -e NOME=A-rodada1 carga.js
-// Local:   cd desempenho && k6 run -e VUS=10 -e NOME=A-rodada1 carga.js
+// Docker:  docker compose -p agendafacil-carga run --rm k6 run -e VUS=10 -e NOME=teste-A carga.js
+// Local:   cd desempenho && k6 run -e VUS=10 -e NOME=teste-A carga.js
+// Use NOME começando com "teste-" (ignorado pelo Git): A-rodadaN e B-rodadaN são as rodadas oficiais do M7.
 // Variáveis: BASE_URL, SERVICE_ID (1), DATA (2027-03-10), VUS (10), DURACAO (1m), NOME, MASSA_MINIMA (567).
 // Sem internet: remover o import do textSummary e a linha "stdout" do handleSummary.
 import http from 'k6/http';
