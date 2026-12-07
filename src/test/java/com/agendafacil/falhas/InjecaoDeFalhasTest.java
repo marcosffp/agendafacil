@@ -77,7 +77,7 @@ class InjecaoDeFalhasTest extends IntegrationTestBase {
 
     private static final String DIA = "2027-03-10";
     private static final LocalDateTime DIA_10_AS_10 = LocalDateTime.of(2027, 3, 10, 10, 0);
-    private static final LocalDateTime DIA_14_AS_14 = LocalDateTime.of(2027, 3, 10, 14, 0);
+    private static final LocalDateTime DIA_10_AS_14 = LocalDateTime.of(2027, 3, 10, 14, 0);
     private static final String MENSAGEM_503 = ErrorCode.SERVICE_UNAVAILABLE.mensagemPadrao();
 
     /** Candidatos de 60 min entre 08:00 e 17:00, a cada 30 min, num dia sem agendamentos. */
@@ -264,7 +264,7 @@ class InjecaoDeFalhasTest extends IntegrationTestBase {
                 .jsonPath("$.slots").doesNotExist();
 
         // RF02: sem a checagem de conflito, nada é gravado nem confirmado (RN04 e RN07 preservadas).
-        criar("Bruno Lima", DIA_14_AS_14)
+        criar("Bruno Lima", DIA_10_AS_14)
                 .expectStatus().isEqualTo(503)
                 .expectBody().jsonPath("$.code").isEqualTo("SERVICE_UNAVAILABLE");
         long depois = appointmentRepository.count();
@@ -275,7 +275,7 @@ class InjecaoDeFalhasTest extends IntegrationTestBase {
         reset(consultaDeConflitos);
         List<String> slots = slotsLivres();
         assertThat(slots).hasSize(16).doesNotContain("2027-03-10T10:00").contains("2027-03-10T14:00");
-        criar("Bruno Lima", DIA_14_AS_14).expectStatus().isCreated();
+        criar("Bruno Lima", DIA_10_AS_14).expectStatus().isCreated();
         assertThat(appointmentRepository.count()).isEqualTo(antes + 1);
 
         log.info("FI3 | antes={} | disponibilidade: 503 sem slots | criação: 503 | depois: {} linha(s), confirmar() "
@@ -318,7 +318,7 @@ class InjecaoDeFalhasTest extends IntegrationTestBase {
                 assertThat(disponibilidade).isLessThan(Duration.ofSeconds(5));
 
                 // Outra criação, num horário sem conflito, espera a agenda até o limite e desiste com 503.
-                outra = pool.submit(() -> medir(() -> criar("Bruno Lima", DIA_14_AS_14))).get(30, TimeUnit.SECONDS);
+                outra = pool.submit(() -> medir(() -> criar("Bruno Lima", DIA_10_AS_14))).get(30, TimeUnit.SECONDS);
                 assertThat(appointmentRepository.count()).as("nada gravado enquanto a agenda está presa").isZero();
             } finally {
                 liberar.countDown(); // nunca deixar a thread do servidor presa
@@ -336,7 +336,7 @@ class InjecaoDeFalhasTest extends IntegrationTestBase {
 
             // Recuperação: com a agenda livre, o pedido recusado é aceito na hora.
             long inicio = System.nanoTime();
-            criar("Bruno Lima", DIA_14_AS_14).expectStatus().isCreated();
+            criar("Bruno Lima", DIA_10_AS_14).expectStatus().isCreated();
             Duration recuperacao = desde(inicio);
             assertThat(recuperacao).isLessThan(Duration.ofSeconds(5));
             assertThat(appointmentRepository.countByStatus(AppointmentStatus.CONFIRMED)).isEqualTo(2);

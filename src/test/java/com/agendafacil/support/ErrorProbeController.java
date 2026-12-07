@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotNull;
 
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.QueryTimeoutException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -58,6 +59,11 @@ public class ErrorProbeController {
     @GetMapping("/db-timeout")
     public String dbTimeout() {
         throw new QueryTimeoutException("timeout (simulado)");
+    }
+
+    @GetMapping("/db-no-transaction")
+    public String dbNoTransaction() {
+        throw new CannotCreateTransactionException("não foi possível abrir a conexão (simulado)");
     }
 
     @GetMapping("/bug")

@@ -7,9 +7,5 @@ package com.agendafacil.domain;
 public enum AppointmentStatus {
     PENDING,
     CONFIRMED,
-    CANCELLED;
-
-    public boolean isAtivo() {
-        return this != CANCELLED;
-    }
+    CANCELLED
 }

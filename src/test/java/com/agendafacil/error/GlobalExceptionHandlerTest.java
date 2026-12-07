@@ -87,6 +87,11 @@ class GlobalExceptionHandlerTest extends IntegrationTestBase {
     }
 
     @Test
+    void bancoForaDoArAoAbrirTransacaoVira503() {
+        assertErro(get("/test-probe/db-no-transaction"), HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", null);
+    }
+
+    @Test
     void defeitoInesperadoVira500SemStackTrace() {
         String corpo = client.get().uri("/test-probe/bug")
                 .exchange()

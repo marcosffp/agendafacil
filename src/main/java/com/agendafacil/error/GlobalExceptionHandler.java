@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -106,6 +107,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<ErrorResponse> handleDataAccess(DataAccessException ex) {
         log.warn("Falha de acesso ao banco ({}): {}", ex.getClass().getSimpleName(), ex.getMessage());
+        return responder(ErrorCode.SERVICE_UNAVAILABLE, ErrorCode.SERVICE_UNAVAILABLE.mensagemPadrao());
+    }
+
+    /**
+     * Banco fora do ar antes de a transação começar: o Spring não consegue obter a conexão e lança
+     * CannotCreateTransactionException, que não é uma DataAccessException. Também é falha de dependência.
+     */
+    @ExceptionHandler(CannotCreateTransactionException.class)
+    public ResponseEntity<ErrorResponse> handleSemTransacao(CannotCreateTransactionException ex) {
+        log.warn("Falha ao abrir transação ({}): {}", ex.getClass().getSimpleName(), ex.getMessage());
         return responder(ErrorCode.SERVICE_UNAVAILABLE, ErrorCode.SERVICE_UNAVAILABLE.mensagemPadrao());
     }
 

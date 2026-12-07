@@ -13,7 +13,8 @@ import com.agendafacil.repository.AppointmentRepository;
  * com a mesma regra de {@link Periodo#sobrepoe}: {@code inicio < fimExistente e fim > inicioExistente}.
  *
  * <p>Usado pela disponibilidade (RF05, M2) e pela criação de agendamentos (RF02, M3).
- * É o ponto de injeção do FI3 (timeout na consulta de conflitos): por ser um componente da
+ * É o ponto de injeção do FI3 (timeout na consulta de conflitos), do FI4 (latência com a agenda
+ * presa) e do FI5 (dado malformado): por ser um componente da
  * própria aplicação, pode ser espionado com {@code @MockitoSpyBean} sem depender do proxy
  * gerado pelo Spring Data.
  */
