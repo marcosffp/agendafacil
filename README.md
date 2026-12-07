@@ -13,7 +13,7 @@ O AgendaFácil atende um pequeno negócio com **uma agenda única** (um atendime
 | Tag | Papel |
 | --- | --- |
 | [`v1.0`](https://github.com/marcosffp/agendafacil/releases/tag/v1.0) (`cd900cd`) | Versão **medida** nos testes de desempenho |
-| `v1.1` | Versão **final** (entrega e gravação do vídeo) |
+| [`v1.1`](https://github.com/marcosffp/agendafacil/releases/tag/v1.1) (`eb1706e`) | Versão **final** (entrega e gravação do vídeo) |
 
 Depois da `v1.0` mudaram só testes, documentação, evidências e o script k6 (que ganhou `thresholds`, sem mudar a carga). O código de produção é o mesmo, então as medições da `v1.0` valem para a `v1.1`. Para conferir, a saída deve ser vazia:
 
