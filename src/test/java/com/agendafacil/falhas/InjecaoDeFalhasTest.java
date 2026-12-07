@@ -19,6 +19,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -353,18 +354,25 @@ class InjecaoDeFalhasTest extends IntegrationTestBase {
     // ---------------------------------------------------------------------------------------------
 
     @Test
-    @DisplayName("FI5 (RF05 e RF02): consulta de conflitos devolve registro corrompido -> nenhum horário informado e nada gravado")
+    @DisplayName("FI5 (RF05 e RF02): consulta de conflitos devolve registro corrompido -> nenhum horário informado, "
+            + "criação recusada com base no registro corrompido e nada gravado")
     void fi5DadoMalformadoNaConsultaDeConflitos() {
-        massa.confirmado(corte, "Ana Souza", DIA_10_AS_10);
+        Appointment real = massa.confirmado(corte, "Ana Souza", DIA_10_AS_10);
         long antes = appointmentRepository.count();
 
         // A consulta "funciona" (não lança exceção), mas cada registro volta corrompido: fim 60 min ANTES do
         // início, como uma linha editada à mão no banco. As cópias são objetos novos, fora do contexto de
-        // persistência, então a corrupção nunca é gravada.
+        // persistência, então a corrupção nunca é gravada. O spy guarda quantas vezes foi chamado e o que
+        // entregou, para provar que a falha chegou a cada fluxo (as asserções ficam fora do spy).
+        AtomicInteger chamadas = new AtomicInteger();
+        AtomicReference<List<Appointment>> entregues = new AtomicReference<>();
         doAnswer(invocacao -> {
             @SuppressWarnings("unchecked")
             List<Appointment> reais = (List<Appointment>) invocacao.callRealMethod();
-            return reais.stream().map(InjecaoDeFalhasTest::corrompido).toList();
+            List<Appointment> corrompidos = reais.stream().map(InjecaoDeFalhasTest::corrompido).toList();
+            entregues.set(corrompidos);
+            chamadas.incrementAndGet();
+            return corrompidos;
         }).when(consultaDeConflitos).ativosQueSobrepoem(any());
 
         // RF05: com um dado inválido, a disponibilidade não pode adivinhar o que está livre.
@@ -375,25 +383,48 @@ class InjecaoDeFalhasTest extends IntegrationTestBase {
                 .doesNotContain("\"slots\"")
                 .doesNotContain("IllegalArgumentException")
                 .doesNotContain("at com.agendafacil");
+        assertThat(chamadas.get()).as("a disponibilidade passou pela consulta corrompida").isEqualTo(1);
+        assertCorrompido(entregues.get());
 
-        // RF02: o registro corrompido ainda conta como ocupado; o pedido para o mesmo horário é recusado.
+        // RF02: a criação às 10:00 recebe o registro corrompido e mesmo assim o trata como ocupado (RN04).
+        // Sem as duas conferências do spy, o 409 poderia vir de um caminho que nem passou pela falha.
+        chamadas.set(0);
+        entregues.set(null);
         criar("Bruno Lima", DIA_10_AS_10)
                 .expectStatus().isEqualTo(409)
                 .expectBody().jsonPath("$.code").isEqualTo("TIME_CONFLICT");
+        assertThat(chamadas.get()).as("a criação passou pela consulta corrompida").isEqualTo(1);
+        assertCorrompido(entregues.get());
+
+        // Nada gravado: nenhuma linha nova, nenhuma confirmação, nenhum PENDING, registro real intacto.
         long depois = appointmentRepository.count();
         assertThat(depois).isEqualTo(antes);
         verify(confirmacao, never()).confirmar(any());
-        Appointment original = appointmentRepository.findAll().getFirst();
-        assertThat(original.getEndAt()).as("o registro real não foi alterado").isEqualTo(DIA_10_AS_10.plusHours(1));
+        assertThat(appointmentRepository.countByStatus(AppointmentStatus.PENDING)).isZero();
+        Appointment original = appointmentRepository.findById(real.getId()).orElseThrow();
+        assertThat(original.getClientName()).as("o registro real não foi alterado").isEqualTo("Ana Souza");
+        assertThat(original.getStartAt()).isEqualTo(DIA_10_AS_10);
+        assertThat(original.getEndAt()).isEqualTo(DIA_10_AS_10.plusHours(1));
+        assertThat(original.getStatus()).isEqualTo(AppointmentStatus.CONFIRMED);
+        assertThat(original.getCancelledAt()).isNull();
 
         // Recuperação: com a consulta íntegra, a disponibilidade volta (10:00 ocupado).
         reset(consultaDeConflitos);
         List<String> slots = slotsLivres();
         assertThat(slots).hasSize(16).doesNotContain("2027-03-10T10:00");
 
-        log.info("FI5 | antes={} | disponibilidade: 500 INTERNAL_ERROR sem slots e sem stack trace | criação às 10:00: "
-                + "409 TIME_CONFLICT | depois: {} linha(s), confirmar() nunca chamado, registro real intacto "
+        log.info("FI5 | antes={} | disponibilidade: consulta corrompida chamada 1 vez, 500 INTERNAL_ERROR sem slots e "
+                + "sem stack trace | criação às 10:00: consulta corrompida chamada 1 vez (fim antes do início), "
+                + "409 TIME_CONFLICT | depois: {} linha(s), 0 PENDING, confirmar() nunca chamado, registro real intacto "
                 + "| recuperação: disponibilidade 200 ({} slots)", antes, depois, slots.size());
+    }
+
+    /** O spy entregou exatamente o registro das 10:00, com o fim antes do início. */
+    private static void assertCorrompido(List<Appointment> entregues) {
+        assertThat(entregues).as("registros entregues pela consulta corrompida").hasSize(1);
+        Appointment corrompido = entregues.getFirst();
+        assertThat(corrompido.getStartAt()).isEqualTo(DIA_10_AS_10);
+        assertThat(corrompido.getEndAt()).as("fim antes do início").isEqualTo(DIA_10_AS_10.minusHours(1));
     }
 
     // ---------------------------------------------------------------------------------------------

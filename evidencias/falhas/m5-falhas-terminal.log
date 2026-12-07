@@ -1,17 +1,17 @@
-# docker compose run --rm test test (branch marcosffp/m6, 2026-12-07, container eclipse-temurin:21.0.13_9-jdk-noble) - trecho da classe InjecaoDeFalhasTest na suíte completa
+# docker compose run --rm test test (branch marcosffp/validacao, 2026-12-07, container eclipse-temurin:21.0.13_9-jdk-noble) - revisão da auditoria (P-01, P-02, P-03, P-05) - trecho da classe InjecaoDeFalhasTest na suíte completa
 # Linhas de resumo FIx do teste, logs do tratador de erros (com os frames da aplicação nos stack traces) e resumo do Surefire.
 # Omitidas: inicialização do Spring Boot/Hibernate/Tomcat.
 [INFO] Running Fault Injection (M5)
-2026-12-07T06:38:42.292-03:00  WARN 177 --- [agendafacil] [o-auto-2-exec-1] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (DataAccessResourceFailureException): conexão com o banco perdida (falha injetada no FI1)
-2026-12-07T06:38:42.371-03:00  INFO 177 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI1 | antes=0 | dentro da transação: 1 linha(s), status PENDING | resposta 503 SERVICE_UNAVAILABLE | depois: 0 linha(s), 0 PENDING, 10:00 livre (19 slots) | recuperação: 201 em 28 ms
-2026-12-07T06:38:42.407-03:00  WARN 177 --- [agendafacil] [o-auto-2-exec-4] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (QueryTimeoutException): consulta de conflitos excedeu o tempo (falha injetada no FI3)
-2026-12-07T06:38:42.419-03:00  WARN 177 --- [agendafacil] [o-auto-2-exec-5] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (QueryTimeoutException): consulta de conflitos excedeu o tempo (falha injetada no FI3)
-2026-12-07T06:38:42.460-03:00  INFO 177 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI3 | antes=1 | disponibilidade: 503 sem slots | criação: 503 | depois: 1 linha(s), confirmar() nunca chamado | recuperação: disponibilidade 200 (16 slots) e criação 201
-2026-12-07T06:38:52.494-03:00  WARN 177 --- [agendafacil] [-auto-2-exec-10] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (CannotAcquireLockException): Agenda ocupada por outra criação por mais de 10 s
-2026-12-07T06:38:52.526-03:00  INFO 177 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI4 | POST lento segurando a agenda | disponibilidade durante a espera: 200 em 9 ms | outra criação: 503 SERVICE_UNAVAILABLE após 10012 ms | POST lento: 201 | depois: 1 linha (sem duplicar) | recuperação: 201 em 11 ms
-2026-12-07T06:38:52.539-03:00 ERROR 177 --- [agendafacil] [o-auto-2-exec-2] c.a.error.GlobalExceptionHandler         : Erro inesperado
+2026-12-07T07:20:44.797-03:00  WARN 177 --- [agendafacil] [o-auto-2-exec-1] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (DataAccessResourceFailureException): conexão com o banco perdida (falha injetada no FI1)
+2026-12-07T07:20:44.847-03:00  INFO 177 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI1 | antes=0 | dentro da transação: 1 linha(s), status PENDING | resposta 503 SERVICE_UNAVAILABLE | depois: 0 linha(s), 0 PENDING, 10:00 livre (19 slots) | recuperação: 201 em 15 ms
+2026-12-07T07:20:44.865-03:00  WARN 177 --- [agendafacil] [o-auto-2-exec-4] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (QueryTimeoutException): consulta de conflitos excedeu o tempo (falha injetada no FI3)
+2026-12-07T07:20:44.871-03:00  WARN 177 --- [agendafacil] [o-auto-2-exec-5] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (QueryTimeoutException): consulta de conflitos excedeu o tempo (falha injetada no FI3)
+2026-12-07T07:20:44.900-03:00  INFO 177 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI3 | antes=1 | disponibilidade: 503 sem slots | criação: 503 | depois: 1 linha(s), confirmar() nunca chamado | recuperação: disponibilidade 200 (16 slots) e criação 201
+2026-12-07T07:20:54.934-03:00  WARN 177 --- [agendafacil] [-auto-2-exec-10] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (CannotAcquireLockException): Agenda ocupada por outra criação por mais de 10 s
+2026-12-07T07:20:54.962-03:00  INFO 177 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI4 | POST lento segurando a agenda | disponibilidade durante a espera: 200 em 9 ms | outra criação: 503 SERVICE_UNAVAILABLE após 10014 ms | POST lento: 201 | depois: 1 linha (sem duplicar) | recuperação: 201 em 10 ms
+2026-12-07T07:20:54.977-03:00 ERROR 177 --- [agendafacil] [o-auto-2-exec-2] c.a.error.GlobalExceptionHandler         : Erro inesperado
 java.lang.IllegalStateException: defeito simulado (variante do FI1)
-	at com.agendafacil.falhas.InjecaoDeFalhasTest.lambda$fi1VarianteDefeitoInesperado$1(InjecaoDeFalhasTest.java:168) ~[test-classes/:na]
+	at com.agendafacil.falhas.InjecaoDeFalhasTest.lambda$fi1VarianteDefeitoInesperado$1(InjecaoDeFalhasTest.java:169) ~[test-classes/:na]
 	at com.agendafacil.agenda.ConfirmacaoDeAgendamento.confirmar(ConfirmacaoDeAgendamento.java:27) ~[classes/:na]
 	at com.agendafacil.agenda.CriacaoDeAgendamento.criar(CriacaoDeAgendamento.java:79) ~[classes/:na]
 	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:130) ~[spring-tx-7.0.11.jar:7.0.11]
@@ -19,10 +19,10 @@ java.lang.IllegalStateException: defeito simulado (variante do FI1)
 	at com.agendafacil.agenda.ReservaDeHorario.reservar(ReservaDeHorario.java:48) ~[classes/:na]
 	at com.agendafacil.web.AppointmentController.criar(AppointmentController.java:89) ~[classes/:na]
 	... (frames do Mockito, da JDK, do Spring MVC e do Tomcat omitidos)
-2026-12-07T06:38:52.546-03:00  INFO 177 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI1-variante | antes=0 | dentro da transação: 1 linha(s) | resposta 500 INTERNAL_ERROR sem stack trace | depois: 0 linha(s)
-2026-12-07T06:38:52.570-03:00  WARN 177 --- [agendafacil] [o-auto-2-exec-4] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (DataAccessResourceFailureException): conexão com o banco perdida depois do UPDATE (falha injetada no FI2)
-2026-12-07T06:38:52.590-03:00  INFO 177 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI2 | antes: CONFIRMED | dentro da transação: status CANCELLED, cancelled_at 2027-03-01 09:00:00.0 | resposta 503 SERVICE_UNAVAILABLE | depois: CONFIRMED, cancelledAt null, 10:00 ocupado (novo POST -> 409) | recuperação: 200 CANCELLED
-2026-12-07T06:38:52.601-03:00 ERROR 177 --- [agendafacil] [o-auto-2-exec-9] c.a.error.GlobalExceptionHandler         : Erro inesperado
+2026-12-07T07:20:54.984-03:00  INFO 177 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI1-variante | antes=0 | dentro da transação: 1 linha(s) | resposta 500 INTERNAL_ERROR sem stack trace | depois: 0 linha(s)
+2026-12-07T07:20:55.010-03:00  WARN 177 --- [agendafacil] [o-auto-2-exec-4] c.a.error.GlobalExceptionHandler         : Falha de acesso ao banco (DataAccessResourceFailureException): conexão com o banco perdida depois do UPDATE (falha injetada no FI2)
+2026-12-07T07:20:55.032-03:00  INFO 177 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI2 | antes: CONFIRMED | dentro da transação: status CANCELLED, cancelled_at 2027-03-01 09:00:00.0 | resposta 503 SERVICE_UNAVAILABLE | depois: CONFIRMED, cancelledAt null, 10:00 ocupado (novo POST -> 409) | recuperação: 200 CANCELLED
+2026-12-07T07:20:55.044-03:00 ERROR 177 --- [agendafacil] [o-auto-2-exec-9] c.a.error.GlobalExceptionHandler         : Erro inesperado
 java.lang.IllegalArgumentException: inicio deve ser anterior a fim: 2027-03-10T10:00 / 2027-03-10T09:00
 	at com.agendafacil.agenda.Periodo.<init>(Periodo.java:18) ~[classes/:na]
 	at com.agendafacil.domain.Appointment.getPeriodo(Appointment.java:74) ~[classes/:na]
@@ -31,12 +31,12 @@ java.lang.IllegalArgumentException: inicio deve ser anterior a fim: 2027-03-10T1
 	at com.agendafacil.agenda.ConsultaDeAgendamentos$$SpringCGLIB$$0.disponibilidade(<generated>) ~[classes/:na]
 	at com.agendafacil.web.AppointmentController.disponibilidade(AppointmentController.java:157) ~[classes/:na]
 	... (frames do Mockito, da JDK, do Spring MVC e do Tomcat omitidos)
-2026-12-07T06:38:52.618-03:00  INFO 177 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI5 | antes=1 | disponibilidade: 500 INTERNAL_ERROR sem slots e sem stack trace | criação às 10:00: 409 TIME_CONFLICT | depois: 1 linha(s), confirmar() nunca chamado, registro real intacto | recuperação: disponibilidade 200 (16 slots)
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.34 s -- in Fault Injection (M5)
+2026-12-07T07:20:55.064-03:00  INFO 177 --- [agendafacil] [           main] c.a.falhas.InjecaoDeFalhasTest           : FI5 | antes=1 | disponibilidade: consulta corrompida chamada 1 vez, 500 INTERNAL_ERROR sem slots e sem stack trace | criação às 10:00: consulta corrompida chamada 1 vez (fim antes do início), 409 TIME_CONFLICT | depois: 1 linha(s), 0 PENDING, confirmar() nunca chamado, registro real intacto | recuperação: disponibilidade 200 (16 slots)
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.29 s -- in Fault Injection (M5)
 # Tempo de cada teste (target/surefire-reports/TEST-com.agendafacil.falhas.InjecaoDeFalhasTest.xml):
-#     0.212 s  ok      fi1FalhaDepoisDeGravarAntesDeConfirmar
-#     0.083 s  ok      fi3TimeoutNaConsultaDeConflitos
-#    10.063 s  ok      fi4LatenciaNaConsultaDeConflitosSeguraAAgenda
-#     0.019 s  ok      fi1VarianteDefeitoInesperado
-#     0.042 s  ok      fi2FalhaDepoisDeAtualizarStatus
-#     0.027 s  ok      fi5DadoMalformadoNaConsultaDeConflitos
+#     0.161 s  ok      fi1FalhaDepoisDeGravarAntesDeConfirmar
+#     0.051 s  ok      fi3TimeoutNaConsultaDeConflitos
+#    10.061 s  ok      fi4LatenciaNaConsultaDeConflitosSeguraAAgenda
+#     0.018 s  ok      fi1VarianteDefeitoInesperado
+#     0.046 s  ok      fi2FalhaDepoisDeAtualizarStatus
+#     0.031 s  ok      fi5DadoMalformadoNaConsultaDeConflitos

@@ -3,6 +3,7 @@ package com.agendafacil.bdd;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -21,6 +22,7 @@ import com.agendafacil.domain.AppointmentStatus;
 import com.agendafacil.domain.Service;
 import com.agendafacil.repository.AppointmentRepository;
 import com.agendafacil.repository.ServiceRepository;
+import com.agendafacil.support.RelogioDeTeste;
 
 import io.cucumber.java.ParameterType;
 import io.cucumber.java.pt.Dado;
@@ -33,7 +35,8 @@ import io.cucumber.java.pt.Quando;
  *
  * <p>As ações passam pela API real (porta aleatória, {@link RestTestClient}); as verificações conferem
  * status, código de erro, mensagem e o estado no banco. "Hoje", "amanhã" e "ontem" vêm do mesmo
- * {@link Clock} fixo da aplicação (2027-03-01T09:00), nunca de {@code LocalDate.now()}.
+ * {@link Clock} da aplicação, parado em 2027-03-01T09:00, nunca de {@code LocalDate.now()}. Nos testes esse
+ * relógio é o {@link RelogioDeTeste}: o C7 o avança, e ele volta às 09:00 antes de cada cenário.
  * A limpeza do banco antes de cada cenário é o hook {@code @Before} de {@link ServicoSteps}.
  */
 public class AgendamentoSteps {
@@ -46,6 +49,9 @@ public class AgendamentoSteps {
 
     @Autowired
     private Clock clock;
+
+    @Autowired
+    private RelogioDeTeste relogio;
 
     @Autowired
     private ServiceRepository serviceRepository;
@@ -81,11 +87,31 @@ public class AgendamentoSteps {
         idAgendamento = idDaResposta();
     }
 
+    /**
+     * Primeiro cancelamento (pré-condição do C7). Guarda o instante em que ele aconteceu e confere que a
+     * resposta e o banco registraram exatamente esse instante.
+     */
     @E("esse agendamento já foi cancelado")
     public void esseAgendamentoJaFoiCancelado() {
+        LocalDateTime momentoDoCancelamento = LocalDateTime.now(clock);
         cancelar();
         assertThat(resposta.getStatus().value()).as("pré-condição: primeiro cancelamento").isEqualTo(200);
+        assertThat(corpo().get("status")).as("pré-condição: status do primeiro cancelamento").isEqualTo("CANCELLED");
+        assertThat(corpo().get("cancelledAt")).as("pré-condição: cancelledAt na resposta")
+                .isEqualTo(momentoDoCancelamento.toString());
         cancelledAtOriginal = appointmentRepository.findById(idAgendamento).orElseThrow().getCancelledAt();
+        assertThat(cancelledAtOriginal).as("pré-condição: cancelledAt gravado").isEqualTo(momentoDoCancelamento);
+    }
+
+    /**
+     * Faz o tempo passar para toda a aplicação (o {@link Clock} é o {@link RelogioDeTeste}). Sem isso, uma
+     * regravação indevida do {@code cancelledAt} gravaria o mesmo valor e não seria detectada.
+     */
+    @E("passaram-se {int} minutos desde o cancelamento")
+    public void passaramSeMinutos(int minutos) {
+        LocalDateTime antes = LocalDateTime.now(clock);
+        relogio.avancar(Duration.ofMinutes(minutos));
+        assertThat(LocalDateTime.now(clock)).as("o relógio da aplicação avançou").isEqualTo(antes.plusMinutes(minutos));
     }
 
     // ---------------------------------------------------------------- Quando
@@ -95,8 +121,15 @@ public class AgendamentoSteps {
         solicitar(nome, contato, dia, horario);
     }
 
+    /** Usado quando já existe o agendamento de outra pessoa no "Dado" (C2, C3). */
     @Quando("outro cliente solicita um agendamento {dia} às {string}")
     public void outroClienteSolicita(LocalDate dia, String horario) {
+        solicitar("Bruno Lima", "bruno@email.com", dia, horario);
+    }
+
+    /** Usado quando não existe nenhum agendamento antes (C5, C9). */
+    @Quando("um cliente solicita um agendamento {dia} às {string}")
+    public void umClienteSolicita(LocalDate dia, String horario) {
         solicitar("Bruno Lima", "bruno@email.com", dia, horario);
     }
 
@@ -112,6 +145,11 @@ public class AgendamentoSteps {
 
     @Quando("o cliente cancela esse agendamento")
     public void oClienteCancela() {
+        cancelar();
+    }
+
+    @Quando("o cliente tenta cancelar esse agendamento novamente")
+    public void oClienteTentaCancelarNovamente() {
         cancelar();
     }
 
@@ -212,11 +250,19 @@ public class AgendamentoSteps {
                 .contains(LocalDateTime.of(dia, LocalTime.parse(horario)).toString());
     }
 
-    @E("o agendamento deve continuar cancelado com a mesma data de cancelamento")
-    public void continuaCanceladoComMesmaData() {
+    /**
+     * RN05: a tentativa repetida não altera o registro. O relógio já avançou desde o primeiro cancelamento,
+     * então uma regravação do {@code cancelledAt} teria um valor diferente e seria detectada aqui.
+     */
+    @E("o agendamento deve continuar cancelado com a data do primeiro cancelamento")
+    public void continuaCanceladoComDataDoPrimeiroCancelamento() {
         Appointment a = appointmentRepository.findById(idAgendamento).orElseThrow();
         assertThat(a.getStatus()).isEqualTo(AppointmentStatus.CANCELLED);
-        assertThat(a.getCancelledAt()).isEqualTo(cancelledAtOriginal);
+        assertThat(a.getCancelledAt()).as("cancelledAt continua o do primeiro cancelamento")
+                .isEqualTo(cancelledAtOriginal);
+        assertThat(a.getCancelledAt()).as("cancelledAt não foi regravado com o horário da nova tentativa")
+                .isNotEqualTo(LocalDateTime.now(clock));
+        assertThat(appointmentRepository.count()).as("nenhum registro novo").isEqualTo(1);
     }
 
     // ---------------------------------------------------------------- apoio

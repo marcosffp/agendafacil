@@ -83,3 +83,4 @@ Fichas completas em [fault-injection.md](fault-injection.md). Todos os testes es
 | FI2 falha depois de atualizar o status | RF04 e RN06 (rollback do UPDATE; horário não é liberado) | `agenda/AtualizacaoDeStatus.cancelar` | `fi2FalhaDepoisDeAtualizarStatus` |
 | FI3 timeout na consulta de conflitos | RN04 e RF05 (nenhum horário informado como livre; nada gravado) | `agenda/ConsultaDeConflitos.ativosQueSobrepoem` | `fi3TimeoutNaConsultaDeConflitos` |
 | FI4 latência com a agenda presa | decisão 7 (espera limitada a 10 s → 503; sem duplicar) | `agenda/ConsultaDeConflitos.ativosQueSobrepoem` | `fi4LatenciaNaConsultaDeConflitosSeguraAAgenda` |
+| FI5 dado malformado (fim antes do início) na consulta de conflitos | RN04 e RF05 (nenhum horário informado como livre; a criação recebe o registro corrompido e o trata como ocupado; nada gravado) | `agenda/ConsultaDeConflitos.ativosQueSobrepoem` | `fi5DadoMalformadoNaConsultaDeConflitos` |
