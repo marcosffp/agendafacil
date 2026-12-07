@@ -13,9 +13,7 @@ Funcionalidade: Cancelamento de agendamentos
     Quando o cliente cancela esse agendamento
     Então o sistema deve confirmar o cancelamento com status 200
     E o horário das "10:00" de amanhã deve aparecer na disponibilidade
-    Quando outro cliente solicita um agendamento amanhã às "10:00"
-    Então o sistema deve confirmar o agendamento com status 201
-    E devem existir 1 agendamentos ativos amanhã
+    E outro cliente deve conseguir agendar amanhã às "10:00"
 
   # C7 - falha e regra de negócio (RN05)
   Cenário: Rejeitar cancelamento repetido

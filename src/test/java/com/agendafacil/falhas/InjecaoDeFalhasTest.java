@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -342,8 +343,57 @@ class InjecaoDeFalhasTest extends IntegrationTestBase {
                     disponibilidade.toMillis(), outra.status(), "SERVICE_UNAVAILABLE", outra.tempo().toMillis(),
                     resultadoDaLenta.status(), recuperacao.toMillis());
         } finally {
+            liberar.countDown(); // também se uma asserção falhar antes do try interno
             pool.shutdownNow();
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // FI5 - RF05 e RF02: consulta de conflitos devolve dado malformado (fim antes do início)
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("FI5 (RF05 e RF02): consulta de conflitos devolve registro corrompido -> nenhum horário informado e nada gravado")
+    void fi5DadoMalformadoNaConsultaDeConflitos() {
+        massa.confirmado(corte, "Ana Souza", DIA_10_AS_10);
+        long antes = appointmentRepository.count();
+
+        // A consulta "funciona" (não lança exceção), mas cada registro volta corrompido: fim 60 min ANTES do
+        // início, como uma linha editada à mão no banco. As cópias são objetos novos, fora do contexto de
+        // persistência, então a corrupção nunca é gravada.
+        doAnswer(invocacao -> {
+            @SuppressWarnings("unchecked")
+            List<Appointment> reais = (List<Appointment>) invocacao.callRealMethod();
+            return reais.stream().map(InjecaoDeFalhasTest::corrompido).toList();
+        }).when(consultaDeConflitos).ativosQueSobrepoem(any());
+
+        // RF05: com um dado inválido, a disponibilidade não pode adivinhar o que está livre.
+        String corpo = disponibilidade()
+                .expectStatus().isEqualTo(500)
+                .expectBody(String.class).returnResult().getResponseBody();
+        assertThat(corpo).contains("\"code\":\"INTERNAL_ERROR\"")
+                .doesNotContain("\"slots\"")
+                .doesNotContain("IllegalArgumentException")
+                .doesNotContain("at com.agendafacil");
+
+        // RF02: o registro corrompido ainda conta como ocupado; o pedido para o mesmo horário é recusado.
+        criar("Bruno Lima", DIA_10_AS_10)
+                .expectStatus().isEqualTo(409)
+                .expectBody().jsonPath("$.code").isEqualTo("TIME_CONFLICT");
+        long depois = appointmentRepository.count();
+        assertThat(depois).isEqualTo(antes);
+        verify(confirmacao, never()).confirmar(any());
+        Appointment original = appointmentRepository.findAll().getFirst();
+        assertThat(original.getEndAt()).as("o registro real não foi alterado").isEqualTo(DIA_10_AS_10.plusHours(1));
+
+        // Recuperação: com a consulta íntegra, a disponibilidade volta (10:00 ocupado).
+        reset(consultaDeConflitos);
+        List<String> slots = slotsLivres();
+        assertThat(slots).hasSize(16).doesNotContain("2027-03-10T10:00");
+
+        log.info("FI5 | antes={} | disponibilidade: 500 INTERNAL_ERROR sem slots e sem stack trace | criação às 10:00: "
+                + "409 TIME_CONFLICT | depois: {} linha(s), confirmar() nunca chamado, registro real intacto "
+                + "| recuperação: disponibilidade 200 ({} slots)", antes, depois, slots.size());
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -399,6 +449,13 @@ class InjecaoDeFalhasTest extends IntegrationTestBase {
         long inicio = System.nanoTime();
         EntityExchangeResult<String> resultado = requisicao.get().expectBody(String.class).returnResult();
         return new Resposta(resultado.getStatus().value(), resultado.getResponseBody(), desde(inicio));
+    }
+
+    /** Cópia nova (não gerenciada pelo JPA) do agendamento, com o fim 60 min antes do início. */
+    private static Appointment corrompido(Appointment real) {
+        Service duracaoNegativa = new Service("corrompido", null, BigDecimal.ZERO, -60);
+        return new Appointment(real.getClientName(), real.getClientContact(), duracaoNegativa,
+                real.getStartAt(), real.getStatus(), real.getCreatedAt());
     }
 
     private static Duration desde(long inicioNanos) {

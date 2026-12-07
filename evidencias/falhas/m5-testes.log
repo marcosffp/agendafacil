@@ -1,17 +1,17 @@
-# docker compose run --rm test test (branch m5-fault-injection, 2026-12-06, container eclipse-temurin:21.0.13_9-jdk-noble) - linhas de resumo do Maven Surefire
-[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.382 s -- in com.agendafacil.agenda.GradeDeHorariosTest
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.285 s -- in com.agendafacil.agenda.HorarioDeFuncionamentoTest
-[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.065 s -- in com.agendafacil.agenda.PeriodoTest
-[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.022 s -- in com.agendafacil.config.ClockConfigTest
-[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 24.51 s -- in com.agendafacil.error.GlobalExceptionHandlerTest
-[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 16.32 s -- in Fault Injection (M5)
-[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.656 s -- in com.agendafacil.web.AppointmentCancelTest
-[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.223 s -- in com.agendafacil.web.AppointmentCreationTest
-[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.275 s -- in com.agendafacil.web.AppointmentQueryTest
-[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.450 s -- in com.agendafacil.web.AvailabilityTest
-[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.126 s -- in com.agendafacil.web.ConcorrenciaTest
-[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.463 s -- in com.agendafacil.web.ConsultasErrosDeEntradaTest
-[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.134 s -- in com.agendafacil.web.ServiceControllerTest
-[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.432 s -- in com.agendafacil.bdd.RunCucumberTest
-[INFO] Tests run: 167, Failures: 0, Errors: 0, Skipped: 0
+# docker compose run --rm test test (branch marcosffp/m6, 2026-12-07, container eclipse-temurin:21.0.13_9-jdk-noble) - depois dos ajustes do M4 e do M5 - linhas de resumo do Maven Surefire
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.089 s -- in com.agendafacil.config.ClockConfigTest
+[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.599 s -- in com.agendafacil.web.ConcorrenciaTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.144 s -- in com.agendafacil.web.AppointmentCancelTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.112 s -- in com.agendafacil.web.AvailabilityTest
+[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.324 s -- in com.agendafacil.web.AppointmentCreationTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.059 s -- in com.agendafacil.web.AppointmentQueryTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.029 s -- in com.agendafacil.web.ServiceControllerTest
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.142 s -- in com.agendafacil.web.ConsultasErrosDeEntradaTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.34 s -- in Fault Injection (M5)
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.018 s -- in com.agendafacil.agenda.HorarioDeFuncionamentoTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in com.agendafacil.agenda.PeriodoTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in com.agendafacil.agenda.GradeDeHorariosTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.140 s -- in com.agendafacil.error.GlobalExceptionHandlerTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.711 s -- in com.agendafacil.bdd.RunCucumberTest
+[INFO] Tests run: 171, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS

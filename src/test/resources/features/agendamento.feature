@@ -15,9 +15,7 @@ Funcionalidade: Agendamento de serviços
     Quando o cliente "Ana Souza" com contato "ana@email.com" solicita um agendamento amanhã às "10:00"
     Então o sistema deve confirmar o agendamento com status 201
     E o agendamento deve terminar amanhã às "11:00"
-    E o agendamento deve estar gravado como "CONFIRMED"
-    E nenhum agendamento deve ficar pendente
-    E devem existir 1 agendamentos ativos amanhã
+    E deve existir 1 agendamento ativo amanhã
 
   # C2 - falha e regra de negócio (RN04)
   Esquema do Cenário: Rejeitar horário que conflita com agendamento ativo
@@ -60,3 +58,22 @@ Funcionalidade: Agendamento de serviços
     E deve informar o código "VALIDATION_ERROR"
     E a mensagem deve ser "clientContact: é obrigatório"
     E nenhum agendamento deve ter sido gravado
+
+  # C8 - falha e regra de negócio (RN02)
+  Cenário: Rejeitar agendamento de serviço não cadastrado
+    Quando um cliente solicita um agendamento amanhã às "10:00" para um serviço que não existe
+    Então o sistema deve rejeitar a solicitação com status 404
+    E deve informar o código "SERVICE_NOT_FOUND"
+    E nenhum agendamento deve ter sido gravado
+
+  # C9 - falha e regra de negócio (decisão 2: atendimento das 08:00 às 18:00)
+  Esquema do Cenário: Rejeitar agendamento fora do horário de funcionamento
+    Quando outro cliente solicita um agendamento amanhã às "<horario>"
+    Então o sistema deve rejeitar a solicitação com status 400
+    E deve informar o código "OUTSIDE_BUSINESS_HOURS"
+    E nenhum agendamento deve ter sido gravado
+
+    Exemplos:
+      | horario | caso                                   |
+      | 07:30   | começa antes da abertura               |
+      | 17:30   | termina às 18:30, depois do fechamento |

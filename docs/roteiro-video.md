@@ -30,23 +30,25 @@ Pré-condição: aplicação no ar com o banco zerado (`docker compose down -v` 
 4. `PATCH /appointments/{id}/cancel` no agendamento das 11:00: 200, `CANCELLED` com `cancelledAt` (RF04). Repetir o PATCH: 409 `ALREADY_CANCELLED` (RN05).
 5. Fechar mostrando no terminal o teste de concorrência (`docker compose run --rm test test -Dtest=ConcorrenciaTest`): 10 requisições simultâneas, 1 aceita e 9 rejeitadas, 5 rodadas seguidas. Citar em uma frase que, sem o lock, o mesmo teste aceitou até 10 (`evidencias/api/m3-concorrencia.md`).
 
-## BDD (45 s) - escrito no M4
+## BDD (2 min) - escrito no M4, revisado em 2026-12-07
 
 Pré-condição: terminal na pasta do projeto e `evidencias/bdd/cucumber-report.html` (ou `target/cucumber-report.html` depois da execução) pronto para abrir no navegador.
 
-1. Abrir `src/test/resources/features/agendamento.feature`: mostrar o `Contexto` e o esquema C2 (conflito exato, começa durante e termina durante) lendo um cenário em voz alta. Citar que são 7 cenários, cobrindo RN01, RN03 a RN07 e a decisão 3 (`docs/bdd.md`).
-2. Mostrar rapidamente um step em `AgendamentoSteps.java`: a ação vai pela API real e o "Então" confere status, código, mensagem e o banco. "Amanhã" vem do `Clock` fixo, não da data do computador.
-3. Rodar `docker compose run --rm test test -Dtest=RunCucumberTest` e mostrar os passos com ✔ e `Tests run: 11, Failures: 0`.
-4. Abrir o relatório HTML do Cucumber e expandir C4 "Cancelar libera o horário".
+1. Ideia em uma frase (15 s): BDD descreve o comportamento do ponto de vista do usuário, em Dado → Quando → Então, numa linguagem que o PO consegue ler e validar; o Cucumber liga cada frase a um método Java.
+2. Abrir `src/test/resources/features/agendamento.feature` (30 s): mostrar o cabeçalho "Como… / Quero… / Para…", o `Contexto` e o esquema C2 (conflito exato, começa durante e termina durante), lendo um cenário em voz alta. Citar que são 9 cenários, cobrindo RN01 a RN07 e as decisões 2 e 3, com sucesso, falha e regra de negócio (`docs/bdd.md`).
+3. Mostrar `AgendamentoSteps.java` (30 s): o texto do `@Quando` bate com a frase do `.feature` e `{string}`/`{dia}` viram parâmetros; a ação vai pela API real e o "Então" confere status, código, mensagem e o banco. Apontar que `deveConfirmarOAgendamento` confere no banco o `CONFIRMED` e a ausência de `PENDING`, que ficaram fora do `.feature` por serem detalhes internos. "Amanhã" vem do `Clock` fixo, não da data do computador.
+4. Rodar `docker compose run --rm test test -Dtest=RunCucumberTest` (30 s, cortar a espera da compilação) e mostrar os passos com ✔ e `Tests run: 14, Failures: 0`.
+5. Abrir o relatório HTML do Cucumber (15 s) e expandir C4 "Cancelar libera o horário": cancelado, o horário volta à disponibilidade e outro cliente consegue agendar.
 
 ## Fault Injection (2,5 min) - escrito no M5
 
 Pré-condição: terminal na pasta do projeto, `docs/fault-injection.md` aberto e o editor em `src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java`.
 
-1. Ideia em uma frase: "quebrar de propósito, num ambiente controlado, e conferir se a aplicação responde direito **e** mantém os dados consistentes". Mostrar a tabela "Resumo dos cenários" de `docs/fault-injection.md`: 4 cenários, três condições (exceção depois de gravar, timeout antes de gravar, latência).
+1. Ideia em uma frase: "quebrar de propósito, num ambiente controlado, e conferir se a aplicação responde direito **e** mantém os dados consistentes". Mostrar a tabela "Resumo dos cenários" de `docs/fault-injection.md`: 5 cenários, quatro condições (exceção depois de gravar, timeout antes de gravar, latência e resposta malformada), os mesmos tipos de falha da aula (`mockRejectedValue`, `mockImplementation` com atraso e `mockResolvedValue` com dado corrompido).
 2. Pontos de injeção: abrir `ConfirmacaoDeAgendamento.confirmar` e `AtualizacaoDeStatus.cancelar` (chamados depois do `saveAndFlush`, dentro da transação) e `ConsultaDeConflitos`. Citar que são componentes da própria aplicação, espionados com `@MockitoSpyBean`, nunca repositórios.
 3. No teste do FI1, mostrar o `doAnswer`: conta as linhas **dentro** da transação e lança `DataAccessResourceFailureException`. Explicar "dentro × depois": dentro havia 1 linha `PENDING`, depois da resposta 0, ou seja, rollback.
-4. Rodar `docker compose run --rm test test -Dtest=InjecaoDeFalhasTest` e mostrar as linhas `FI1 | ...` a `FI4 | ...` e os `WARN Falha de acesso ao banco (...)`. Cortar na edição a espera de ~10 s do FI4. Fechar no `Tests run: 5, Failures: 0`.
-5. FI4 em uma frase: com uma consulta lenta segurando a agenda, a outra criação espera 10 s e recebe 503, sem duplicar nada; mas a operação lenta não tem timeout (limitação).
-6. Contraprova em uma frase: sem o `@Transactional` na criação, o mesmo FI1 falha porque o `PENDING` fica órfão no banco (`evidencias/falhas/m5-fault-injection.md`).
-7. Melhorias (tabela final de `docs/fault-injection.md`): `Retry-After` no 503, `Idempotency-Key`, timeout menor que a espera do lock, circuit breaker.
+4. Rodar `docker compose run --rm test test -Dtest=InjecaoDeFalhasTest` e mostrar as linhas `FI1 | ...` a `FI5 | ...` e os `WARN Falha de acesso ao banco (...)`. Cortar na edição a espera de ~10 s do FI4. Fechar no `Tests run: 6, Failures: 0`.
+5. FI4 em uma frase, com a palavra "resiliência": com uma consulta lenta segurando a agenda, a outra criação espera 10 s e recebe 503, sem duplicar nada, **e as consultas continuam respondendo**: a falha numa parte não derruba as outras (sistema resiliente × frágil, da aula). Limitação: a operação lenta não tem timeout.
+6. FI5 em uma frase: com um registro corrompido (fim antes do início), a disponibilidade responde 500 sem inventar horários livres e a criação é recusada; limitação: um único registro ruim derruba a disponibilidade do dia inteiro (melhoria: `CHECK (end_at > start_at)` no banco).
+7. Contraprova em uma frase: sem o `@Transactional` na criação, o mesmo FI1 falha porque o `PENDING` fica órfão no banco (`evidencias/falhas/m5-fault-injection.md`).
+8. Melhorias (tabela final de `docs/fault-injection.md`): `Retry-After` no 503, `Idempotency-Key`, timeout menor que a espera do lock, circuit breaker.
