@@ -4,7 +4,7 @@ A gravação acontece no M8, a partir da tag **`v1.2`** (versão final). O rotei
 
 ## Antes de gravar - escrito no M6
 
-1. **Versão: tag `v1.2`** (versão final; ver a seção "Versões" do README). Gravar a partir de um clone da tag: `git checkout v1.2` e conferir com `git describe --tags` (deve mostrar `v1.2`) e `git rev-parse --short HEAD` (deve mostrar o commit da tag no README). A `v1.2` tem os testes e a documentação revisados (176 testes; Cucumber com `Tests run: 17`; FI com `Tests run: 6`) e o **mesmo código de produção** da `v1.0`, que foi a versão medida no M7. Prova, com saída vazia: `git diff --stat v1.0 v1.2 -- src/main pom.xml Dockerfile docker-compose.yml`.
+1. **Versão: tag `v1.2`** (versão final; ver a seção "Versões" do README). Gravar a partir de um clone da tag: `git checkout v1.2` e conferir com `git describe --tags` (deve mostrar `v1.2`) e `git rev-parse --short HEAD` (deve mostrar `61dfc25`). A `v1.2` tem os testes e a documentação revisados (176 testes; Cucumber com `Tests run: 17`; FI com `Tests run: 6`) e o **mesmo código de produção** da `v1.0`, que foi a versão medida no M7. Prova, com saída vazia: `git diff --stat v1.0 v1.2 -- src/main pom.xml Dockerfile docker-compose.yml`.
 2. Não gravar a partir da `v1.0` nem da `v1.1`: elas mostrariam `Tests run: 14` e `Tests run: 15` no Cucumber, o que contradiz a documentação. Se depois da `v1.2` entrar uma correção de **defeito** (que muda `src/main`), criar `v1.2.1`, repetir as medições e regravar os trechos afetados.
 3. Padrão comum: 1920×1080, fonte grande no terminal e no editor, mesmo tema e mesmo ajuste de volume.
 
@@ -88,7 +88,7 @@ Marcar cada item **durante** a gravação; nada aqui está feito antes disso.
 
 ### A. Versão
 
-- [ ] Tag `v1.2` publicada no GitHub
+- [x] Tag `v1.2` publicada no GitHub (commit `61dfc25`)
 - [ ] Clone limpo: `git clone https://github.com/marcosffp/agendafacil.git && cd agendafacil && git checkout v1.2`
 - [ ] `git describe --tags` mostra `v1.2`
 - [ ] `git diff --stat v1.0 v1.2 -- src/main pom.xml Dockerfile docker-compose.yml` sem saída (falar isso em uma frase na apresentação)
