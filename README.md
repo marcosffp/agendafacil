@@ -76,7 +76,14 @@ docker compose down
 
 # Parar e APAGAR o banco
 docker compose down -v
+
+# Perfil "carga" (testes de desempenho): zera o banco e gera a massa a cada subida.
+# Esperar a linha "MASSA PRONTA: 567 registros" no log antes de medir.
+SPRING_PROFILES_ACTIVE=carga docker compose up -d --build app     # Linux / macOS
+docker compose logs -f app
 ```
+
+No Windows (PowerShell), o perfil `carga` é definido antes do comando: `$env:SPRING_PROFILES_ACTIVE="carga"; docker compose up -d --build app`. Depois de medir, `docker compose down` e subir de novo sem a variável volta ao perfil padrão (mas o banco ficou com a massa; `docker compose down -v` apaga).
 
 Endereços com a aplicação rodando:
 
@@ -100,6 +107,10 @@ Observação para Linux: o container de testes roda como root e escreve em `targ
 mvnw.cmd spring-boot:run
 mvnw.cmd test
 
+# Perfil "carga" (massa dos testes de desempenho)
+./mvnw spring-boot:run -Dspring-boot.run.profiles=carga       # Linux / macOS
+mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=carga     # Windows
+
 # k6
 cd desempenho && k6 run smoke.js
 ```
@@ -117,6 +128,7 @@ Sem Docker, o banco fica em `./data/agendafacil.mv.db`. Apagar a pasta `data/` z
 | Concorrência (10 threads, 5 rodadas por cenário) | `src/test/java/com/agendafacil/web/ConcorrenciaTest.java` | `docker compose run --rm test test -Dtest=ConcorrenciaTest` |
 | BDD (Cucumber, 9 cenários de criação e cancelamento) | `src/test/resources/features`, `src/test/java/com/agendafacil/bdd` | `docker compose run --rm test test -Dtest=RunCucumberTest` |
 | Fault Injection (5 cenários e 1 variante, Mockito `@MockitoSpyBean`) | `src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java` | `docker compose run --rm test test -Dtest=InjecaoDeFalhasTest` |
+| Gerador da massa de desempenho (perfil `carga`) | `src/test/java/com/agendafacil/carga/GeradorDeMassaTest.java` | `docker compose run --rm test test -Dtest=GeradorDeMassaTest` |
 
 Relatório do Cucumber: `target/cucumber-report.html`, gerado a cada execução.
 
@@ -137,6 +149,7 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 - [evidencias/api/m3-agendar-cancelar.md](evidencias/api/m3-agendar-cancelar.md): criação e cancelamento na aplicação real (201 com `Location`, conflitos, encostado, todos os erros, RN06 e 10 requisições paralelas); [prints-m3/](evidencias/api/prints-m3/): prints do Swagger com POST e PATCH; [m3-concorrencia.md](evidencias/api/m3-concorrencia.md): teste de concorrência sem o lock (falha) e com o lock (5 execuções seguidas); [m3-testes.log](evidencias/api/m3-testes.log): 152 testes passando no Docker
 - [evidencias/bdd/](evidencias/bdd/): relatório HTML do Cucumber, saída do terminal com os 9 cenários aprovados e a suíte completa com 171 testes passando
 - [evidencias/falhas/](evidencias/falhas/): estado observado antes, dentro da transação, depois e na recuperação de cada falha, a contraprova (regressões que os testes detectam), a saída da classe de Fault Injection e a suíte completa passando
+- [evidencias/desempenho/m6-massa.md](evidencias/desempenho/m6-massa.md): massa do perfil `carga` (567 registros, 2 horários livres por dia) gerada na aplicação real
 - `evidencias/desempenho/`: preenchida no próximo macro
 
 ## Vídeo
