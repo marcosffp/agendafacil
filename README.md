@@ -3,6 +3,8 @@
 API REST de agendamento de serviços, desenvolvida para o Trabalho Final de Teste de Software (BDD, Fault Injection e Teste de Desempenho).
 
 > Estado atual: **Macro 6 (congelamento) concluído**. A versão medida no M7 e gravada no vídeo é a tag [`v1.0`](https://github.com/marcosffp/agendafacil/releases/tag/v1.0) (commit `cd900cd`). Depois dela, só entram correções de defeito (com nova tag) e documentação. Este README cresce a cada macro e é finalizado no M8.
+>
+> Revisão da auditoria (branch `marcosffp/validacao`, 2026-12-07): mudaram **só testes, evidências e documentação** (FI5, C3, C7 e a redação dos cenários BDD; ver [docs/bdd.md](docs/bdd.md) e [docs/fault-injection.md](docs/fault-injection.md)). O código de produção (`src/main`) continua idêntico ao da `v1.0`, então a versão medida no M7 não muda. Um clone da `v1.0` ainda traz os testes anteriores à revisão (173 testes); a branch atual tem 174.
 
 ## Funcionalidades
 
@@ -132,7 +134,7 @@ Sem Docker, o banco fica em `./data/agendafacil.mv.db`. Apagar a pasta `data/` z
 
 Relatório do Cucumber: `target/cucumber-report.html`, gerado a cada execução.
 
-Os testes de integração sobem a aplicação em porta aleatória, usam H2 em memória com nome único por contexto, relógio fixo em `2027-03-01T09:00` (fuso America/Sao_Paulo) e limpam o banco antes de cada teste. A classe base é `src/test/java/com/agendafacil/support/IntegrationTestBase.java`.
+Os testes de integração sobem a aplicação em porta aleatória, usam H2 em memória com nome único por contexto, relógio parado em `2027-03-01T09:00` (fuso America/Sao_Paulo) e limpam o banco antes de cada teste. O relógio é o `RelogioDeTeste` (`src/test/java/com/agendafacil/support/`): um teste pode avançá-lo (o C7 do BDD faz isso) e ele volta às 09:00 antes de cada teste e de cada cenário. A classe base é `src/test/java/com/agendafacil/support/IntegrationTestBase.java`.
 
 ## Documentação
 
@@ -148,8 +150,8 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 - [evidencias/fundacao/](evidencias/fundacao/): persistência entre reinícios, Swagger no ar, k6 mínimo e execução dos testes
 - [evidencias/api/m2-consultas.md](evidencias/api/m2-consultas.md): rotas de consulta na aplicação real (serviços, agendamentos, disponibilidade com ativo, cancelado e outro serviço, erros e Swagger); [prints-m2/](evidencias/api/prints-m2/): prints do Swagger com as requisições executadas; [m2-testes.log](evidencias/api/m2-testes.log): 89 testes passando no Docker
 - [evidencias/api/m3-agendar-cancelar.md](evidencias/api/m3-agendar-cancelar.md): criação e cancelamento na aplicação real (201 com `Location`, conflitos, encostado, todos os erros, RN06 e 10 requisições paralelas); [prints-m3/](evidencias/api/prints-m3/): prints do Swagger com POST e PATCH; [m3-concorrencia.md](evidencias/api/m3-concorrencia.md): teste de concorrência sem o lock (falha) e com o lock (5 execuções seguidas); [m3-testes.log](evidencias/api/m3-testes.log): 152 testes passando no Docker
-- [evidencias/bdd/](evidencias/bdd/): relatório HTML do Cucumber, saída do terminal com os 9 cenários aprovados e a suíte completa com 171 testes passando
-- [evidencias/falhas/](evidencias/falhas/): estado observado antes, dentro da transação, depois e na recuperação de cada falha, a contraprova (regressões que os testes detectam), a saída da classe de Fault Injection e a suíte completa passando
+- [evidencias/bdd/](evidencias/bdd/): relatório HTML do Cucumber, saída do terminal com os 9 cenários aprovados (14 execuções), a suíte completa com 174 testes passando e a contraprova (regressões que os cenários detectam)
+- [evidencias/falhas/](evidencias/falhas/): estado observado antes, dentro da transação, depois e na recuperação de cada falha, a contraprova (regressões que os testes detectam), a saída da classe de Fault Injection e a suíte completa passando (174 testes)
 - [evidencias/desempenho/m6-massa.md](evidencias/desempenho/m6-massa.md): massa do perfil `carga` (567 registros, 2 horários livres por dia) gerada na aplicação real
 - [evidencias/congelamento/](evidencias/congelamento/): clone limpo da `v1.0`: 173 testes passando e aplicação no perfil padrão e no perfil `carga`
 - `evidencias/desempenho/`: preenchida no próximo macro

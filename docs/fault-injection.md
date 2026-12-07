@@ -50,7 +50,7 @@ Critério 503 × 500 (contrato): 503 `SERVICE_UNAVAILABLE` significa que uma dep
 | FI2 | RF04 cancelar | `DataAccessResourceFailureException` depois do `saveAndFlush` do `CANCELLED` | 503 | UPDATE visto dentro da transação e desfeito; continua `CONFIRMED`; horário continua ocupado |
 | FI3 | RF05 disponibilidade e RF02 criar | `QueryTimeoutException` na consulta de conflitos | 503 nas duas rotas | nenhum horário informado como livre; nada gravado; confirmação nunca chamada |
 | FI4 | RF02 criar (decisão 7) | latência na consulta de conflitos de um pedido, que fica segurando a agenda | 503 para o outro pedido após ~10 s; 201 para o lento | exatamente 1 agendamento, nada duplicado |
-| FI5 | RF05 disponibilidade e RF02 criar | consulta de conflitos devolve registro corrompido (fim antes do início) | 500 sem `slots` na disponibilidade; 409 na criação | nenhum horário informado como livre; nada gravado; registro real intacto |
+| FI5 | RF05 disponibilidade e RF02 criar | consulta de conflitos devolve registro corrompido (fim antes do início) | 500 sem `slots` na disponibilidade; 409 na criação, decidido sobre o registro corrompido (o spy confirma que a falha chegou aos dois fluxos) | nenhum horário informado como livre; nada gravado (0 `PENDING`, `confirmar` nunca chamado); registro real intacto |
 
 Nenhum dos cenários revelou defeito: em todos, a resposta e o estado dos dados foram os esperados, e a aplicação se recuperou assim que a falha foi removida. O FI4 e o FI5 expuseram **limitações de projeto** (operações lentas não têm timeout; um registro corrompido derruba a disponibilidade do dia inteiro), registradas nas fichas e nas melhorias.
 
@@ -85,7 +85,7 @@ No material da disciplina, testes tradicionais validam a **correção** (o softw
 | Dentro da transação (no spy) | 1 linha, status `PENDING` |
 | Resposta | 503 `{"code":"SERVICE_UNAVAILABLE","message":"Serviço temporariamente indisponível; tente novamente"}` |
 | Depois da resposta | 0 linhas, 0 `PENDING`; 10:00 continua na disponibilidade (19 horários livres) |
-| Recuperação | mesmo POST → 201 `CONFIRMED` em 28 ms |
+| Recuperação | mesmo POST → 201 `CONFIRMED` em 15 ms |
 | Log | `WARN ... Falha de acesso ao banco (DataAccessResourceFailureException): conexão com o banco perdida (falha injetada no FI1)` |
 
 **6. Análise e melhorias.** A transação cumpriu o papel: o INSERT chegou ao banco (visto dentro da transação) e foi desfeito pela exceção, então o cliente nunca vê um agendamento `PENDING` nem um horário bloqueado por um pedido que falhou. A recuperação imediata mostra também que o lock da agenda (`ReservaDeHorario`) é liberado no `finally` mesmo quando a criação falha; se não fosse, o pedido seguinte esperaria 10 s e receberia 503. Como nada foi gravado, repetir o pedido depois de um 503 é seguro. Melhorias: devolver `Retry-After` no 503 para orientar o cliente; aceitar um cabeçalho `Idempotency-Key` no POST, para que uma repetição depois de uma falha **após** o commit (resposta perdida na rede) devolva o mesmo agendamento em vez de um 409 contra o próprio cliente; incluir um id de requisição no log e no corpo do erro (MDC) para rastrear a falha.
@@ -152,11 +152,11 @@ No material da disciplina, testes tradicionais validam a **correção** (o softw
 | --- | --- |
 | Pedido lento (10:00) | preso na consulta de conflitos, segurando a agenda |
 | Disponibilidade durante a espera | 200 em 9 ms, 19 horários (o pedido lento ainda não gravou nada) |
-| Outro pedido (14:00) | 503 `SERVICE_UNAVAILABLE` depois de 10.012 ms (entre 10.008 e 10.027 ms nas 13 execuções no Docker, somando as do M5 e as da revisão) |
+| Outro pedido (14:00) | 503 `SERVICE_UNAVAILABLE` depois de 10.014 ms (entre 10.008 e 10.027 ms em todas as execuções registradas no Docker) |
 | Banco durante a espera | 0 agendamentos |
 | Pedido lento, depois de liberado | 201 |
 | Depois | 1 agendamento (sem duplicar) |
-| Recuperação | pedido das 14:00 de novo → 201 em 11 ms |
+| Recuperação | pedido das 14:00 de novo → 201 em 10 ms |
 | Log | `WARN ... Falha de acesso ao banco (CannotAcquireLockException): Agenda ocupada por outra criação por mais de 10 s` |
 
 **6. Análise e melhorias.** A proteção da decisão 7 se comportou como projetada: sob latência, os outros pedidos não ficam presos para sempre, não passam por cima da checagem de conflito e recebem uma resposta que pode ser repetida (503). O impacto ficou restrito à criação; as consultas continuaram respondendo. É o comportamento de sistema resiliente descrito no material: a falha numa parte (a criação) não derruba o restante (as consultas). O cenário também mostra limitações: (a) **a operação lenta não tem timeout**, então segura o lock e uma conexão do pool pelo tempo que a consulta durar, e todas as outras criações da agenda única ficam bloqueadas nesse período; (b) quem é recusado espera 10 s inteiros antes de saber, um tempo longo para uma API; (c) a disponibilidade mostrou 10:00 como livre enquanto o pedido das 10:00 estava em andamento. Esse último ponto não é defeito: a disponibilidade mostra o que está confirmado, e um pedido para 10:00 nesse momento esperaria a agenda e receberia 409. Melhorias: configurar um timeout de transação/consulta **menor** que a espera do lock (`@Transactional(timeout = ...)` ou `spring.transaction.default-timeout`), lembrando que a `TransactionTimedOutException` do Spring **não** é uma `DataAccessException` e cairia no 500 do tratador genérico, então precisaria ser mapeada para 503; tornar a espera do lock configurável (hoje é uma constante, por isso o teste leva 10 s); devolver `Retry-After` no 503; medir o tempo de espera do lock (métrica) para detectar contenção.
@@ -165,9 +165,9 @@ No material da disciplina, testes tradicionais validam a **correção** (o softw
 
 **1. Funcionalidade e ponto de processamento.** O mesmo ponto do FI3, `ConsultaDeConflitos.ativosQueSobrepoem`, nos dois fluxos que o usam: `GET /appointments/availability` (RF05) e `POST /appointments` (RF02).
 
-**2. Falha introduzida.** Resposta malformada, e não exceção: o spy executa a consulta real e devolve cada registro **corrompido**, com o fim 60 minutos **antes** do início (como uma linha editada à mão no banco ou gravada por outro sistema sem validação). A consulta "funciona", mas o conteúdo é inválido. As cópias corrompidas são objetos novos, fora do contexto de persistência, para que a corrupção nunca seja gravada. É o equivalente, no material da disciplina, ao `mockResolvedValue({ status: null, data: 'corrompido' })`.
+**2. Falha introduzida.** Resposta malformada, e não exceção: o spy executa a consulta real e devolve cada registro **corrompido**, com o fim 60 minutos **antes** do início (como uma linha editada à mão no banco ou gravada por outro sistema sem validação). A consulta "funciona", mas o conteúdo é inválido. As cópias corrompidas são objetos novos, fora do contexto de persistência, para que a corrupção nunca seja gravada. É o equivalente, no material da disciplina, ao `mockResolvedValue({ status: null, data: 'corrompido' })`. O spy também **conta as chamadas e guarda o que entregou** (sem fazer asserções, pela regra de não afirmar dentro do spy), para que o teste prove que a falha chegou de fato a cada fluxo.
 
-**3. Comportamento esperado.** A aplicação não pode "adivinhar" com um dado inválido. A disponibilidade não pode devolver lista de horários (nem vazia nem cheia), e a resposta não pode vazar detalhes internos. A criação no horário do registro corrompido não pode gravar nada.
+**3. Comportamento esperado.** A aplicação não pode "adivinhar" com um dado inválido. A disponibilidade não pode devolver lista de horários (nem vazia nem cheia), e a resposta não pode vazar detalhes internos. A criação no horário do registro corrompido, **recebendo** esse registro da consulta de conflitos, deve continuar tratando o horário como ocupado (RN04) e não pode gravar nada: nenhuma linha nova, nenhum `PENDING`, nenhuma confirmação, e o registro real sem alteração.
 
 **4. Teste automatizado.** [`InjecaoDeFalhasTest.fi5DadoMalformadoNaConsultaDeConflitos`](../src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java)
 
@@ -176,24 +176,26 @@ No material da disciplina, testes tradicionais validam a **correção** (o softw
 | Momento | Observado |
 | --- | --- |
 | Antes | 1 agendamento (10:00 às 11:00) |
-| Disponibilidade | 500 `INTERNAL_ERROR`, corpo sem `slots`, sem nome de exceção e sem stack trace |
-| Criação às 10:00 | 409 `TIME_CONFLICT`: o registro corrompido continua contando como ocupado |
-| Depois | 1 agendamento; `confirmar` nunca chamado; o registro real continua terminando às 11:00 |
+| Disponibilidade | consulta corrompida chamada 1 vez, entregando o registro das 10:00 com fim às 09:00; resposta 500 `INTERNAL_ERROR`, corpo sem `slots`, sem nome de exceção e sem stack trace |
+| Criação às 10:00 | consulta corrompida chamada 1 vez, entregando o mesmo registro corrompido; resposta 409 `TIME_CONFLICT`: o registro corrompido continua contando como ocupado |
+| Depois | 1 agendamento; 0 `PENDING`; `confirmar` nunca chamado; o registro real continua com o mesmo cliente, 10:00 às 11:00, `CONFIRMED` e sem `cancelledAt` |
 | Recuperação | disponibilidade 200 com 16 horários (10:00 e vizinhos ocupados) |
 | Log | `ERROR ... Erro inesperado` com `IllegalArgumentException: inicio deve ser anterior a fim: 2027-03-10T10:00 / 2027-03-10T09:00` em `Appointment.getPeriodo` |
 
-**6. Análise e melhorias.** As regras de negócio foram preservadas: nenhum horário foi informado como livre com base num dado inválido, e a criação recusou o pedido em vez de gravar por cima do registro. Quem barrou o dado foi a validação do `Periodo` (o início precisa ser anterior ao fim), que existia desde o M1 por outro motivo. Mas o resultado mostra duas limitações: (a) **um único registro corrompido derruba a disponibilidade do dia inteiro**, e não só o horário afetado; (b) a resposta é 500, o que é coerente com o critério do contrato (não é falha de dependência, é dado inconsistente), mas não diz ao cliente qual registro está com problema nem permite repetir com sucesso. Melhorias: impedir a corrupção na origem com uma restrição no banco (`CHECK (end_at > start_at)`); validar o registro na leitura e registrar no log o id do agendamento inválido; decidir explicitamente a política para o dado inválido (tratar o horário como ocupado e seguir calculando os demais, que preserva a RN04 e degrada só o horário afetado).
+**6. Análise e melhorias.** As regras de negócio foram preservadas: nenhum horário foi informado como livre com base num dado inválido, e a criação recusou o pedido em vez de gravar por cima do registro. Na disponibilidade, quem barrou o dado foi a validação do `Periodo` (o início precisa ser anterior ao fim), que existia desde o M1 por outro motivo. Na criação, o 409 é a **mesma** resposta que a aplicação daria sem a falha, e é isso que se espera dela: a decisão de conflito usa a **existência** de um registro ativo que o banco já encontrou pela sobreposição real (`ConsultaDeConflitos` devolve só os que se sobrepõem) e não o período corrompido em memória. Por isso o teste confere, além do 409, que a criação passou pela consulta corrompida e recebeu o registro com fim antes do início; sem essa conferência, o 409 poderia vir de um caminho que nem passou pela falha (ver a contraprova). Mas o resultado mostra duas limitações: (a) **um único registro corrompido derruba a disponibilidade do dia inteiro**, e não só o horário afetado; (b) a resposta é 500, o que é coerente com o critério do contrato (não é falha de dependência, é dado inconsistente), mas não diz ao cliente qual registro está com problema nem permite repetir com sucesso. Melhorias: impedir a corrupção na origem com uma restrição no banco (`CHECK (end_at > start_at)`); validar o registro na leitura e registrar no log o id do agendamento inválido; decidir explicitamente a política para o dado inválido (tratar o horário como ocupado e seguir calculando os demais, que preserva a RN04 e degrada só o horário afetado).
 
 ---
 
 ## Contraprova: os testes detectam a regressão
 
-Para mostrar que os testes não passam "por acaso", duas regressões foram introduzidas temporariamente no código de produção e os testes foram executados (as alterações **não** foram versionadas). Saídas completas em [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md#contraprova).
+Para mostrar que os testes não passam "por acaso", regressões foram introduzidas temporariamente no código de produção e os testes foram executados (as alterações **não** foram versionadas). Saídas completas em [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md#contraprova).
 
 | Regressão temporária | Resultado esperado |
 | --- | --- |
 | Remover `@Transactional` de `CriacaoDeAgendamento.criar` | FI1 falha: o `PENDING` fica órfão no banco depois do 503. É o sistema "frágil": a falha no meio do processamento deixa dado inconsistente |
 | Trocar `saveAndFlush` por `save` em `AtualizacaoDeStatus.cancelar` | FI2 falha na conferência de dentro da transação: o UPDATE ainda não foi escrito no momento da falha. Prova que a conferência mede a escrita real no banco (decisão 5) |
+| A criação decide o conflito pelo fim dos registros devolvidos (`a.getEndAt().isAfter(inicio)`), confiando no dado em memória | FI5 falha: com o fim corrompido, a criação às 10:00 é aceita (201) por cima do registro real. Sem a falha a mudança seria inofensiva, então só o FI5 a revela |
+| A criação consulta o repositório direto, sem passar por `ConsultaDeConflitos` (o ponto de injeção) | FI5 falha na conferência de que a criação passou pela consulta corrompida (esperado 1 chamada, obtido 0). Antes da revisão de 2026-12-07 o teste **passava** com essa mudança: o 409 continuava vindo do registro real e nada provava que a falha tinha chegado à criação |
 
 ## Limitações
 
@@ -231,6 +233,6 @@ A classe leva cerca de 15 s no Docker, dos quais ~10 s são a espera real da age
 
 ## Evidências
 
-- [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md): por cenário, o que foi observado antes, dentro da transação, na resposta, depois e na recuperação; a contraprova
+- [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md): por cenário, o que foi observado antes, dentro da transação, na resposta, depois e na recuperação; a contraprova (inclusive as duas regressões do FI5)
 - [evidencias/falhas/m5-falhas-terminal.log](../evidencias/falhas/m5-falhas-terminal.log): saída da execução da classe, com as linhas de resumo e os logs do tratador de erros
-- [evidencias/falhas/m5-testes.log](../evidencias/falhas/m5-testes.log): suíte completa passando
+- [evidencias/falhas/m5-testes.log](../evidencias/falhas/m5-testes.log): suíte completa passando (174 testes)

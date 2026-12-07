@@ -2,7 +2,7 @@
 
 Cenários escritos em Gherkin, em português (`# language: pt`), executados com Cucumber 8.1 sobre a aplicação real (Spring Boot em porta aleatória, H2 em memória, `RestTestClient`).
 
-O enunciado pede no mínimo 3 cenários (sucesso, falha e regra de negócio). Entregamos **9**, para que toda regra documentada da criação e do cancelamento (RN01 a RN07 e as decisões 2 e 3) tenha pelo menos um cenário. Com os exemplos dos esquemas, são 13 execuções.
+O enunciado pede no mínimo 3 cenários (sucesso, falha e regra de negócio). Entregamos **9**, para que toda regra documentada da criação e do cancelamento (RN01 a RN07 e as decisões 2 e 3) tenha pelo menos um cenário. Com os exemplos dos esquemas, são 14 execuções.
 
 ## Onde está
 
@@ -21,15 +21,15 @@ O cenário `exemplo.feature` (consultar serviços) é do M1 e ficou como teste d
 
 | Cenário | Tipo | Regra | Dado | Quando | Então |
 | --- | --- | --- | --- | --- | --- |
-| C1 Agendamento com sucesso | sucesso | RN07 | serviço de 60 min | Ana pede amanhã às 10:00 | 201 confirmado, termina às 11:00, 1 ativo amanhã (o passo de confirmação confere também, no banco, o status `CONFIRMED` e a ausência de `PENDING`) |
+| C1 Agendar com sucesso em horário livre | sucesso | RN07 | serviço de 60 min | Ana pede amanhã às 10:00 | 201 confirmado, termina às 11:00, 1 ativo amanhã (o passo de confirmação confere também, no banco, o status `CONFIRMED` e a ausência de `PENDING`) |
 | C2 Rejeitar horário conflitante (esquema: 10:00 exata, 10:30 começa durante, 09:30 termina durante) | falha e regra | RN04 | agendamento ativo amanhã às 10:00 | outro cliente pede o horário do exemplo | 409 `TIME_CONFLICT`, "Horário não está disponível", continua 1 ativo |
-| C3 Aceitar horário encostado no fim de outro | sucesso e regra | decisão 3 | agendamento ativo amanhã às 10:00 | outro cliente pede 11:00 | 201 `CONFIRMED`, 2 ativos amanhã |
-| C4 Cancelar libera o horário | sucesso e regra | RN06 | agendamento ativo amanhã às 10:00 | o cliente cancela | 200 `CANCELLED` com `cancelledAt`; 10:00 volta à disponibilidade; outro cliente consegue agendar 10:00 (201, 1 ativo) |
-| C5 Rejeitar data passada (esquema: ontem 10:00, hoje 08:30) | falha e regra | RN03 | relógio em 2027-03-01 09:00 | cliente pede um horário já passado | 400 `PAST_DATE`, nada gravado |
+| C3 Aceitar horário encostado em outro agendamento (esquema: 11:00 começa quando o existente termina, 09:00 termina quando o existente começa) | sucesso e regra | decisão 3 | agendamento ativo amanhã das 10:00 às 11:00 | outro cliente pede o horário do exemplo | 201 `CONFIRMED`, o novo termina exatamente no limite do existente (12:00 ou 10:00), 2 ativos amanhã |
+| C4 Cancelar agendamento e liberar o horário | sucesso e regra | RN06 | agendamento ativo amanhã às 10:00 | o cliente cancela | 200 `CANCELLED` com `cancelledAt`; 10:00 volta à disponibilidade; outro cliente consegue agendar 10:00 (201, 1 ativo) |
+| C5 Rejeitar data passada (esquema: ontem 10:00, hoje 08:30) | falha e regra | RN03 | relógio em 2027-03-01 09:00 | um cliente pede um horário já passado | 400 `PAST_DATE`, nada gravado |
 | C6 Rejeitar agendamento sem contato | falha | RN01 | serviço de 60 min | cliente pede sem `clientContact` | 400 `VALIDATION_ERROR`, "clientContact: é obrigatório", nada gravado |
-| C7 Rejeitar cancelamento repetido | falha e regra | RN05 | agendamento já cancelado | o cliente cancela de novo | 409 `ALREADY_CANCELLED`, continua cancelado com o mesmo `cancelledAt` |
+| C7 Rejeitar cancelamento repetido | falha e regra | RN05 | agendamento cancelado às 09:00 (a resposta e o banco registram `cancelledAt` = 09:00) e, depois, passam-se 30 minutos | o cliente tenta cancelar de novo, às 09:30 | 409 `ALREADY_CANCELLED`; continua cancelado com `cancelledAt` = 09:00 (o do primeiro cancelamento, e não o horário da nova tentativa) e nenhum registro novo |
 | C8 Rejeitar serviço não cadastrado | falha e regra | RN02 | serviço de 60 min | cliente pede um serviço que não existe | 404 `SERVICE_NOT_FOUND`, nada gravado |
-| C9 Rejeitar fora do horário de funcionamento (esquema: 07:30 começa antes da abertura, 17:30 termina depois do fechamento) | falha e regra | decisão 2 | serviço de 60 min | cliente pede o horário do exemplo | 400 `OUTSIDE_BUSINESS_HOURS`, nada gravado |
+| C9 Rejeitar fora do horário de funcionamento (esquema: 07:30 começa antes da abertura, 17:30 termina depois do fechamento) | falha e regra | decisão 2 | serviço de 60 min | um cliente pede o horário do exemplo | 400 `OUTSIDE_BUSINESS_HOURS`, nada gravado |
 
 ### Cobertura das regras
 
@@ -43,7 +43,7 @@ O cenário `exemplo.feature` (consultar serviços) é do M1 e ficou como teste d
 | RN06 liberar horário | C4 (disponibilidade e nova criação) |
 | RN07 confirmar após validar | C1 (resposta, banco e ausência de `PENDING`) |
 | Decisão 2 horário de funcionamento | C9 (antes da abertura e depois do fechamento) |
-| Decisão 3 encostar não é conflito | C3 |
+| Decisão 3 encostar não é conflito | C3 (nos dois sentidos: começar quando o outro termina e terminar quando o outro começa) |
 
 A agenda única (decisão 1) e o cancelamento de horário passado (decisão 6) estão cobertos pelos testes de integração do M3 (`AppointmentCreationTest`, `AppointmentCancelTest`); a concorrência (decisão 7), pelo `ConcorrenciaTest`. São decisões técnicas da equipe, com pouco valor como especificação para o usuário.
 
@@ -54,7 +54,9 @@ A agenda única (decisão 1) e o cancelamento de horário passado (decisão 6) e
 - **Linguagem do negócio no `.feature`, detalhes técnicos no step.** O BDD descreve o comportamento do ponto de vista do usuário, numa linguagem que o PO consegue ler. Por isso o `.feature` diz "o sistema deve confirmar o agendamento", e não "gravado como `CONFIRMED`" ou "nenhum `PENDING`": `PENDING` é um estado interno que só existe dentro da transação. Essas conferências continuam sendo feitas, dentro do step `deveConfirmarOAgendamento`. Os status HTTP e os códigos de erro ficam no `.feature` porque, numa API, eles fazem parte do contrato que o cliente vê (`docs/contrato.md`).
 - **Um comportamento por cenário.** Cada cenário tem uma única ação ("Quando"). No C4, a nova solicitação depois do cancelamento é um resultado esperado ("E outro cliente deve conseguir agendar..."), como no exemplo do enunciado ("E deve liberar o horário para uma nova solicitação").
 - **Banco limpo antes de cada cenário.** O hook `@Before` de `ServicoSteps` chama a rotina comum `LimpezaDoBanco` (a mesma dos testes de integração). Os steps não usam `@Transactional`, para que commits e rollbacks sejam os reais.
-- **Datas relativas pelo `Clock`.** "hoje", "amanhã" e "ontem" são um tipo de parâmetro do Cucumber (`@ParameterType("hoje|amanhã|ontem")`) calculado com `LocalDate.now(clock)`, usando o mesmo bean `Clock` fixo da aplicação (2027-03-01T09:00, America/Sao_Paulo). Nunca é usado `LocalDate.now()` sem o relógio, então os cenários não dependem do dia em que rodam.
+- **Datas relativas pelo `Clock`.** "hoje", "amanhã" e "ontem" são um tipo de parâmetro do Cucumber (`@ParameterType("hoje|amanhã|ontem")`) calculado com `LocalDate.now(clock)`, usando o mesmo `Clock` da aplicação, parado em 2027-03-01T09:00 (America/Sao_Paulo). Nunca é usado `LocalDate.now()` sem o relógio, então os cenários não dependem do dia em que rodam.
+- **Tempo que passa, quando o cenário precisa.** Nos testes, o `Clock` da aplicação é o `RelogioDeTeste` (`src/test/java/com/agendafacil/support/`), que começa em 2027-03-01T09:00 e pode ser avançado por um passo ("passaram-se 30 minutos desde o cancelamento", no C7). Ele volta às 09:00 no hook `@Before` de cada cenário, então nenhum cenário herda o relógio de outro. Sem isso, com o relógio sempre parado, um segundo cancelamento que regravasse o `cancelledAt` gravaria o mesmo valor, e a conferência da data não provaria nada.
+- **"Um cliente" × "outro cliente".** "Outro cliente" só aparece quando o `Dado` já criou o agendamento de outra pessoa (C2, C3, C4); sem agendamento anterior (C5, C9), o passo é "um cliente solicita...". Os dois passos fazem a mesma requisição.
 - **Mesmo contexto Spring dos testes de integração.** `CucumberSpringConfiguration` usa as mesmas anotações da `IntegrationTestBase`, e o Spring reaproveita o contexto em cache.
 
 ## Como rodar
@@ -73,5 +75,18 @@ O relatório HTML é gerado em `target/cucumber-report.html` a cada execução.
 ## Evidências
 
 - [evidencias/bdd/cucumber-report.html](../evidencias/bdd/cucumber-report.html): relatório HTML do Cucumber (abrir no navegador)
-- [evidencias/bdd/m4-bdd-terminal.log](../evidencias/bdd/m4-bdd-terminal.log): saída do terminal com cada passo marcado como aprovado (`Tests run: 14`: 13 execuções dos 9 cenários e o cenário de exemplo do M1)
-- [evidencias/bdd/m4-testes.log](../evidencias/bdd/m4-testes.log): suíte completa com 171 testes passando
+- [evidencias/bdd/m4-bdd-terminal.log](../evidencias/bdd/m4-bdd-terminal.log): saída do terminal com cada passo marcado como aprovado (`Tests run: 15`: 14 execuções dos 9 cenários e o cenário de exemplo do M1)
+- [evidencias/bdd/m4-testes.log](../evidencias/bdd/m4-testes.log): suíte completa com 174 testes passando
+- [evidencias/bdd/README.md](../evidencias/bdd/README.md#contraprova): contraprova (regressões temporárias que os cenários detectam)
+
+## Contraprova: os cenários detectam a regressão
+
+Para mostrar que os cenários não passam "por acaso", regressões foram introduzidas temporariamente no código de produção, numa cópia descartável do projeto, e só o `RunCucumberTest` foi executado no Docker. Nenhuma alteração foi versionada. Saídas em [evidencias/bdd/README.md](../evidencias/bdd/README.md#contraprova).
+
+| Regressão temporária | Cenário que detecta | Antes da revisão de 2026-12-07 |
+| --- | --- | --- |
+| O segundo cancelamento regrava `cancelledAt` (e faz commit), mas ainda responde 409 | C7: `cancelledAt` esperado 09:00, obtido 09:30 | **não detectada**: com o relógio parado, a regravação gravava o mesmo 09:00 |
+| Conflito inclusivo no início (`startAt <= :fim`): um horário que **termina** quando o outro começa passa a conflitar | C3, exemplo 09:00: esperado 201, obtido 409 | **não detectada**: o C3 só tinha o exemplo 11:00 (a suíte de integração detectava) |
+| Conflito inclusivo no fim (`endAt >= :inicio`): um horário que **começa** quando o outro termina passa a conflitar | C3, exemplo 11:00: esperado 201, obtido 409 | detectada |
+| Cancelados voltam a ocupar o horário | C4: o horário das 10:00 não aparece na disponibilidade | detectada |
+| Sem a checagem de data passada na criação | C5, os dois exemplos: esperado 400, obtido 201 | detectada |

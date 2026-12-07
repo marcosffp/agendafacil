@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import com.agendafacil.domain.Service;
 import com.agendafacil.repository.ServiceRepository;
 import com.agendafacil.support.LimpezaDoBanco;
+import com.agendafacil.support.RelogioDeTeste;
 
 import io.cucumber.java.Before;
 import io.cucumber.java.pt.Dado;
@@ -35,8 +36,13 @@ public class ServicoSteps {
 
     private EntityExchangeResult<List<Map<String, Object>>> resposta;
 
+    @Autowired
+    private RelogioDeTeste relogio;
+
+    /** Cada cenário começa no "agora" fixo (2027-03-01T09:00) e com o banco vazio. */
     @Before
     public void limparBanco() {
+        relogio.restaurar();
         limpeza.limpar();
     }
 

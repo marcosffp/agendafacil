@@ -8,7 +8,7 @@ Funcionalidade: Cancelamento de agendamentos
     Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos
 
   # C4 - sucesso e regra (RN06)
-  Cenário: Cancelar libera o horário
+  Cenário: Cancelar agendamento e liberar o horário
     Dado que existe um agendamento ativo amanhã às "10:00"
     Quando o cliente cancela esse agendamento
     Então o sistema deve confirmar o cancelamento com status 200
@@ -19,7 +19,8 @@ Funcionalidade: Cancelamento de agendamentos
   Cenário: Rejeitar cancelamento repetido
     Dado que existe um agendamento ativo amanhã às "10:00"
     E esse agendamento já foi cancelado
-    Quando o cliente cancela esse agendamento
+    E passaram-se 30 minutos desde o cancelamento
+    Quando o cliente tenta cancelar esse agendamento novamente
     Então o sistema deve rejeitar a solicitação com status 409
     E deve informar o código "ALREADY_CANCELLED"
-    E o agendamento deve continuar cancelado com a mesma data de cancelamento
+    E o agendamento deve continuar cancelado com a data do primeiro cancelamento

@@ -6,6 +6,7 @@ A gravação acontece só no M8, a partir da tag `v1.0`. Cada macro acrescenta a
 
 1. Gravar a partir de um clone da tag: `git checkout v1.0` e `git rev-parse HEAD` deve mostrar `cd900cd7ac5a15d5d8587ba9e189c920eafddf87` (ver `docs/desempenho.md`).
 2. Se depois da tag entrar uma correção (`v1.0.1`), regravar os trechos afetados a partir da nova tag.
+   - **A decidir pela equipe:** a revisão da auditoria (2026-12-07) mudou só testes e documentação, depois da `v1.0` (o `src/main` é o mesmo). Os trechos de BDD e Fault Injection abaixo descrevem os testes **atuais** (15 execuções no Cucumber, FI5 revisado). Gravados a partir da `v1.0`, mostrariam os testes anteriores (`Tests run: 14`). Para mostrar a versão atual, gravar esses dois trechos a partir de um commit que inclua a revisão (ou de uma nova tag).
 3. Padrão comum: 1920×1080, fonte grande no terminal e no editor, mesmo tema e mesmo ajuste de volume.
 
 ## Apresentação (1 min) - escrito no M1
@@ -43,8 +44,8 @@ Pré-condição: terminal na pasta do projeto e `evidencias/bdd/cucumber-report.
 1. Ideia em uma frase (15 s): BDD descreve o comportamento do ponto de vista do usuário, em Dado → Quando → Então, numa linguagem que o PO consegue ler e validar; o Cucumber liga cada frase a um método Java.
 2. Abrir `src/test/resources/features/agendamento.feature` (30 s): mostrar o cabeçalho "Como… / Quero… / Para…", o `Contexto` e o esquema C2 (conflito exato, começa durante e termina durante), lendo um cenário em voz alta. Citar que são 9 cenários, cobrindo RN01 a RN07 e as decisões 2 e 3, com sucesso, falha e regra de negócio (`docs/bdd.md`).
 3. Mostrar `AgendamentoSteps.java` (30 s): o texto do `@Quando` bate com a frase do `.feature` e `{string}`/`{dia}` viram parâmetros; a ação vai pela API real e o "Então" confere status, código, mensagem e o banco. Apontar que `deveConfirmarOAgendamento` confere no banco o `CONFIRMED` e a ausência de `PENDING`, que ficaram fora do `.feature` por serem detalhes internos. "Amanhã" vem do `Clock` fixo, não da data do computador.
-4. Rodar `docker compose run --rm test test -Dtest=RunCucumberTest` (30 s, cortar a espera da compilação) e mostrar os passos com ✔ e `Tests run: 14, Failures: 0`.
-5. Abrir o relatório HTML do Cucumber (15 s) e expandir C4 "Cancelar libera o horário": cancelado, o horário volta à disponibilidade e outro cliente consegue agendar.
+4. Rodar `docker compose run --rm test test -Dtest=RunCucumberTest` (30 s, cortar a espera da compilação) e mostrar os passos com ✔ e `Tests run: 15, Failures: 0`.
+5. Abrir o relatório HTML do Cucumber (15 s) e expandir C4 "Cancelar agendamento e liberar o horário": cancelado, o horário volta à disponibilidade e outro cliente consegue agendar. Se houver tempo, C7: o relógio avança 30 minutos e a nova tentativa de cancelar não muda a data do primeiro cancelamento.
 
 ## Fault Injection (2,5 min) - escrito no M5
 
@@ -55,6 +56,6 @@ Pré-condição: terminal na pasta do projeto, `docs/fault-injection.md` aberto 
 3. No teste do FI1, mostrar o `doAnswer`: conta as linhas **dentro** da transação e lança `DataAccessResourceFailureException`. Explicar "dentro × depois": dentro havia 1 linha `PENDING`, depois da resposta 0, ou seja, rollback.
 4. Rodar `docker compose run --rm test test -Dtest=InjecaoDeFalhasTest` e mostrar as linhas `FI1 | ...` a `FI5 | ...` e os `WARN Falha de acesso ao banco (...)`. Cortar na edição a espera de ~10 s do FI4. Fechar no `Tests run: 6, Failures: 0`.
 5. FI4 em uma frase, com a palavra "resiliência": com uma consulta lenta segurando a agenda, a outra criação espera 10 s e recebe 503, sem duplicar nada, **e as consultas continuam respondendo**: a falha numa parte não derruba as outras (sistema resiliente × frágil, da aula). Limitação: a operação lenta não tem timeout.
-6. FI5 em uma frase: com um registro corrompido (fim antes do início), a disponibilidade responde 500 sem inventar horários livres e a criação é recusada; limitação: um único registro ruim derruba a disponibilidade do dia inteiro (melhoria: `CHECK (end_at > start_at)` no banco).
+6. FI5 em uma frase: com um registro corrompido (fim antes do início), a disponibilidade responde 500 sem inventar horários livres e a criação, que comprovadamente recebe o registro corrompido, o trata como ocupado e não grava nada; limitação: um único registro ruim derruba a disponibilidade do dia inteiro (melhoria: `CHECK (end_at > start_at)` no banco).
 7. Contraprova em uma frase: sem o `@Transactional` na criação, o mesmo FI1 falha porque o `PENDING` fica órfão no banco (`evidencias/falhas/m5-fault-injection.md`).
 8. Melhorias (tabela final de `docs/fault-injection.md`): `Retry-After` no 503, `Idempotency-Key`, timeout menor que a espera do lock, circuit breaker.

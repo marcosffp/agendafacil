@@ -11,7 +11,7 @@ Funcionalidade: Agendamento de serviços
     Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos
 
   # C1 - sucesso (RN07)
-  Cenário: Agendamento com sucesso
+  Cenário: Agendar com sucesso em horário livre
     Quando o cliente "Ana Souza" com contato "ana@email.com" solicita um agendamento amanhã às "10:00"
     Então o sistema deve confirmar o agendamento com status 201
     E o agendamento deve terminar amanhã às "11:00"
@@ -32,24 +32,30 @@ Funcionalidade: Agendamento de serviços
       | 10:30   | começa durante o outro   |
       | 09:30   | termina durante o outro  |
 
-  # C3 - sucesso e regra (decisão 3)
-  Cenário: Aceitar horário encostado no fim de outro agendamento
+  # C3 - sucesso e regra (decisão 3: encostar não é conflito, nos dois sentidos)
+  Esquema do Cenário: Aceitar horário encostado em outro agendamento
     Dado que existe um agendamento ativo amanhã às "10:00"
-    Quando outro cliente solicita um agendamento amanhã às "11:00"
+    Quando outro cliente solicita um agendamento amanhã às "<horario>"
     Então o sistema deve confirmar o agendamento com status 201
+    E o agendamento deve terminar amanhã às "<termino>"
     E devem existir 2 agendamentos ativos amanhã
+
+    Exemplos:
+      | horario | termino | caso                                             |
+      | 11:00   | 12:00   | começa quando o existente (10:00–11:00) termina  |
+      | 09:00   | 10:00   | termina quando o existente (10:00–11:00) começa  |
 
   # C5 - falha e regra de negócio (RN03)
   Esquema do Cenário: Rejeitar agendamento no passado
-    Quando outro cliente solicita um agendamento <dia> às "<horario>"
+    Quando um cliente solicita um agendamento <dia> às "<horario>"
     Então o sistema deve rejeitar a solicitação com status 400
     E deve informar o código "PAST_DATE"
     E nenhum agendamento deve ter sido gravado
 
     Exemplos:
-      | dia   | horario |
-      | ontem | 10:00   |
-      | hoje  | 08:30   |
+      | dia   | horario | caso                     |
+      | ontem | 10:00   | dia anterior             |
+      | hoje  | 08:30   | hoje, antes das 09:00    |
 
   # C6 - falha (RN01)
   Cenário: Rejeitar agendamento sem contato do cliente
@@ -68,7 +74,7 @@ Funcionalidade: Agendamento de serviços
 
   # C9 - falha e regra de negócio (decisão 2: atendimento das 08:00 às 18:00)
   Esquema do Cenário: Rejeitar agendamento fora do horário de funcionamento
-    Quando outro cliente solicita um agendamento amanhã às "<horario>"
+    Quando um cliente solicita um agendamento amanhã às "<horario>"
     Então o sistema deve rejeitar a solicitação com status 400
     E deve informar o código "OUTSIDE_BUSINESS_HOURS"
     E nenhum agendamento deve ter sido gravado
