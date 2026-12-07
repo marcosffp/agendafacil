@@ -84,7 +84,7 @@ Pré-condição: tela com a árvore do repositório ou com o README; se usar um 
 
 ## Checklist operacional da gravação
 
-Marcar cada item **durante** a gravação; nada aqui está feito antes disso.
+Marcar cada item **durante** a gravação. A única exceção é o primeiro item (a tag `v1.2`), já feito antes, porque a gravação parte dela.
 
 ### A. Versão
 

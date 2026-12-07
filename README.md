@@ -127,7 +127,7 @@ docker compose logs -f app
 
 ### Teste de desempenho (M7)
 
-Endpoint medido: `GET /appointments/availability?serviceId=1&date=2027-03-10`, com a massa do perfil `carga`. Script: [`desempenho/carga.js`](desempenho/carga.js). São testes de carga: experimento A com 10 VUs por 1 minuto e experimento B com 30 VUs por 1 minuto, cada VU com pausa de 0,1 s entre as requisições. Foram 3 rodadas de cada, alternando A e B. Na `v1.1`, o script declara como `thresholds` um SLO de referência didática (p95 < 2 s e erros < 1%); o enunciado não fixa meta de desempenho, e os `thresholds` não mudam a carga. Método, tipo de teste, SLO, resultados e análise em [docs/desempenho.md](docs/desempenho.md).
+Endpoint medido: `GET /appointments/availability?serviceId=1&date=2027-03-10`, com a massa do perfil `carga`. Script: [`desempenho/carga.js`](desempenho/carga.js). São testes de carga: experimento A com 10 VUs por 1 minuto e experimento B com 30 VUs por 1 minuto, cada VU com pausa de 0,1 s entre as requisições. Foram 3 rodadas de cada, alternando A e B. A partir da `v1.1`, o script declara como `thresholds` um SLO de referência didática (p95 < 2 s e erros < 1%); o enunciado não fixa meta de desempenho, e os `thresholds` não mudam a carga. Método, tipo de teste, SLO, resultados e análise em [docs/desempenho.md](docs/desempenho.md).
 
 O projeto Compose `agendafacil-carga` (`-p`) isola a medição do volume de dados do perfil padrão. A variável `SPRING_PROFILES_ACTIVE=carga` precisa estar definida também no `run` do k6, senão o Compose recria a aplicação no perfil padrão. Nesse caso o teste **não** aborta (o volume do projeto ainda tem os 567 registros), mas mede uma JVM recém-criada, sem aquecimento e fora do perfil `carga`: o resultado não é comparável.
 
@@ -199,11 +199,11 @@ Sem Docker, o banco fica em `./data/agendafacil.mv.db`. Apagar a pasta `data/` z
 | Integração (consultas RF01, RF03, RF05 e erros de entrada) | `src/test/java/com/agendafacil/web` | `docker compose run --rm test test -Dtest='ServiceControllerTest,AppointmentQueryTest,AvailabilityTest,ConsultasErrosDeEntradaTest'` |
 | Integração (criação RF02 e cancelamento RF04) | `src/test/java/com/agendafacil/web` | `docker compose run --rm test test -Dtest='AppointmentCreationTest,AppointmentCancelTest'` |
 | Concorrência (10 threads, 5 rodadas por cenário) | `src/test/java/com/agendafacil/web/ConcorrenciaTest.java` | `docker compose run --rm test test -Dtest=ConcorrenciaTest` |
-| BDD (Cucumber, 10 cenários de criação e cancelamento) | `src/test/resources/features`, `src/test/java/com/agendafacil/bdd` | `docker compose run --rm test test -Dtest=RunCucumberTest` |
+| BDD (Cucumber, 11 cenários: 10 de criação e cancelamento, C1 a C10, e 1 de consulta de serviços, RF01) | `src/test/resources/features`, `src/test/java/com/agendafacil/bdd` | `docker compose run --rm test test -Dtest=RunCucumberTest` |
 | Fault Injection (5 cenários e 1 variante, Mockito `@MockitoSpyBean`) | `src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java` | `docker compose run --rm test test -Dtest=InjecaoDeFalhasTest` |
 | Gerador da massa de desempenho (perfil `carga`) | `src/test/java/com/agendafacil/carga/GeradorDeMassaTest.java` | `docker compose run --rm test test -Dtest=GeradorDeMassaTest` |
 
-Total: **176 testes** (`docker compose run --rm test`), dos quais 17 são execuções do Cucumber (11 cenários; 17 execuções contando os exemplos) e 6 são de Fault Injection.
+Total: **176 testes** (`docker compose run --rm test`), dos quais 17 são execuções do Cucumber (11 cenários: C1 a C10 e o de RF01; 17 execuções contando os exemplos) e 6 são de Fault Injection.
 
 Relatório do Cucumber: `target/cucumber-report.html`, gerado a cada execução.
 
@@ -222,7 +222,7 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 
 - [docs/contrato.md](docs/contrato.md): rotas, campos, formato de datas, códigos de erro e mapeamento das exceções
 - [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md): RN01 a RN07 e decisões da equipe
-- [docs/bdd.md](docs/bdd.md): os 10 cenários BDD, a regra que cada um cobre e como os steps funcionam
+- [docs/bdd.md](docs/bdd.md): os 10 cenários BDD de criação e cancelamento (C1 a C10; com o de RF01, são 11), a regra que cada um cobre e como os steps funcionam
 - [docs/fault-injection.md](docs/fault-injection.md): os 5 cenários de injeção de falhas, com a ficha de 6 itens de cada um, limitações e melhorias
 - [docs/desempenho.md](docs/desempenho.md): versão medida (`v1.0`), massa de dados, método, tipo de teste (carga), SLO de referência, resultados das 6 rodadas, análise, limitações e melhorias
 - [docs/roteiro-video.md](docs/roteiro-video.md): roteiro completo do vídeo (os 5 pontos do enunciado) e checklist operacional da gravação
@@ -244,15 +244,15 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 
 ## Evidências
 
-Cada pasta tem um README com a lista de prints e as saídas em texto de onde eles vieram. Os prints do Swagger e o do relatório do Cucumber são capturas de tela; os demais mostram, em janela de terminal, a saída real registrada de cada execução.
+Cada pasta tem um README com a lista de prints e as saídas em texto de onde eles vieram. Os prints do Swagger e o do relatório do Cucumber são capturas de tela. Os demais **não são capturas de tela**: mostram, numa janela no estilo de terminal, a saída real registrada de cada execução, que está versionada ao lado do print (o cabeçalho de cada print diz o arquivo de origem; geradores em [`evidencias/gerar-prints.mjs`](evidencias/gerar-prints.mjs) e nos `gerar-prints.mjs` das pastas). As contraprovas do BDD e do Fault Injection têm um log por execução, com o `diff` da alteração temporária, em `evidencias/bdd/contraprovas/` e `evidencias/falhas/contraprovas/`.
 
 | Evidência | Prints | Saídas em texto |
 | --- | --- | --- |
 | Fundação: persistência entre reinícios, k6 mínimo, testes num clone limpo | [evidencias/fundacao/prints/](evidencias/fundacao/prints/) | [evidencias/fundacao/](evidencias/fundacao/) |
 | Consultas (RF01, RF03, RF05) na aplicação real | [evidencias/api/prints-m2/](evidencias/api/prints-m2/) (Swagger) | [m2-consultas.md](evidencias/api/m2-consultas.md), [m2-testes.log](evidencias/api/m2-testes.log) |
 | Agendar e cancelar (RF02, RF04) e concorrência | [evidencias/api/prints-m3/](evidencias/api/prints-m3/) (Swagger e concorrência sem e com o lock) | [m3-agendar-cancelar.md](evidencias/api/m3-agendar-cancelar.md), [m3-concorrencia.md](evidencias/api/m3-concorrencia.md), [m3-testes.log](evidencias/api/m3-testes.log) |
-| BDD: relatório do Cucumber, execução e suíte completa (176 testes) | [evidencias/bdd/prints/](evidencias/bdd/prints/) | [evidencias/bdd/](evidencias/bdd/) |
-| Fault Injection: execução e 5 contraprovas | [evidencias/falhas/prints/](evidencias/falhas/prints/) | [evidencias/falhas/](evidencias/falhas/) |
+| BDD: relatório do Cucumber, execução, suíte completa (176 testes) e 7 contraprovas | [evidencias/bdd/prints/](evidencias/bdd/prints/) | [evidencias/bdd/](evidencias/bdd/), [contraprovas/](evidencias/bdd/contraprovas/) |
+| Fault Injection: execução e 5 contraprovas | [evidencias/falhas/prints/](evidencias/falhas/prints/) | [evidencias/falhas/](evidencias/falhas/), [contraprovas/](evidencias/falhas/contraprovas/) |
 | Congelamento: clone limpo da `v1.0` | [evidencias/congelamento/prints/](evidencias/congelamento/prints/) | [evidencias/congelamento/](evidencias/congelamento/) |
 | Desempenho: massa, 6 rodadas, comparativo, CPU/memória e validação dos `thresholds` | [evidencias/desempenho/prints/](evidencias/desempenho/prints/) | [evidencias/desempenho/](evidencias/desempenho/), [desempenho/resultados/](desempenho/resultados/) |
 

@@ -1,0 +1,325 @@
+# Contraprova 1 (BDD), C7: segundo cancelamento regrava cancelledAt - cenários atuais (v1.2)
+# Cópia descartável do projeto (fora do repositório; o repositório não foi alterado), 2026-12-07 13:13, container eclipse-temurin:21.0.13_9-jdk-noble.
+# Saída sem cortes a partir do início dos testes (omitidos só o download/compilação do Maven, antes de "T E S T S").
+# Alteração temporária no código de produção (diff da cópia contra o repositório):
+--- repositório/src/main/java/com/agendafacil/agenda/CancelamentoDeAgendamento.java
++++ cópia/src/main/java/com/agendafacil/agenda/CancelamentoDeAgendamento.java
+@@ -35,12 +35,13 @@
+         this.atualizacao = atualizacao;
+     }
+ 
+-    @Transactional
++    @Transactional(noRollbackFor = AlreadyCancelledException.class)
+     public Appointment cancelar(Long id) {
+         Appointment agendamento = appointments.findParaAtualizarById(id)
+                 .orElseThrow(() -> new AppointmentNotFoundException("Agendamento " + id + " não encontrado"));
+ 
+         if (agendamento.getStatus() == AppointmentStatus.CANCELLED) {
++            atualizacao.cancelar(agendamento);
+             throw new AlreadyCancelledException("Agendamento " + id + " já está cancelado");
+         }
+ 
+
+$ docker compose run --rm test test -Dtest=RunCucumberTest
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.agendafacil.bdd.RunCucumberTest
+13:14:00.968 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+13:14:01.009 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+13:14:01.038 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+13:14:01.039 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.3)
+
+2026-12-07T13:14:01.161-03:00  INFO 177 --- [agendafacil] [           main] c.a.bdd.CucumberSpringConfiguration      : Starting CucumberSpringConfiguration using Java 21.0.13 with PID 177 (started by root in /workspace)
+2026-12-07T13:14:01.162-03:00  INFO 177 --- [agendafacil] [           main] c.a.bdd.CucumberSpringConfiguration      : The following 1 profile is active: "test"
+2026-12-07T13:14:01.469-03:00  INFO 177 --- [agendafacil] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-07T13:14:01.494-03:00  INFO 177 --- [agendafacil] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 21 ms. Found 2 JPA repository interfaces.
+2026-12-07T13:14:01.685-03:00  INFO 177 --- [agendafacil] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 0 (http)
+2026-12-07T13:14:01.690-03:00  INFO 177 --- [agendafacil] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-07T13:14:01.691-03:00  INFO 177 --- [agendafacil] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-07T13:14:01.707-03:00  INFO 177 --- [agendafacil] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 538 ms
+2026-12-07T13:14:01.780-03:00  INFO 177 --- [agendafacil] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-07T13:14:01.802-03:00  INFO 177 --- [agendafacil] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.15.Final
+2026-12-07T13:14:01.958-03:00  INFO 177 --- [agendafacil] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-07T13:14:01.971-03:00  INFO 177 --- [agendafacil] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-07T13:14:02.039-03:00  INFO 177 --- [agendafacil] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:6fc49a99-3b8a-4047-9b04-70527b38e8e8 user=SA
+2026-12-07T13:14:02.039-03:00  INFO 177 --- [agendafacil] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-07T13:14:02.062-03:00  INFO 177 --- [agendafacil] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:h2:mem:6fc49a99-3b8a-4047-9b04-70527b38e8e8]
+	Database driver: H2 JDBC Driver
+	Database dialect: H2Dialect
+	Database version: 2.4.240
+	Default catalog/schema: 6FC49A99-3B8A-4047-9B04-70527B38E8E8/PUBLIC
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: 100
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-07T13:14:02.383-03:00  INFO 177 --- [agendafacil] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-07T13:14:02.402-03:00  INFO 177 --- [agendafacil] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-07T13:14:02.433-03:00  INFO 177 --- [agendafacil] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-07T13:14:03.009-03:00  INFO 177 --- [agendafacil] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 37735 (http) with context path '/'
+2026-12-07T13:14:03.012-03:00  INFO 177 --- [agendafacil] [           main] c.a.bdd.CucumberSpringConfiguration      : Started CucumberSpringConfiguration in 1.959 seconds (process running for 2.546)
+2026-12-07T13:14:03.014-03:00  WARN 177 --- [agendafacil] [           main] o.s.core.events.SpringDocAppInitializer  : SpringDoc /v3/api-docs endpoint is enabled by default. To disable it in production, set the property 'springdoc.api-docs.enabled=false'
+2026-12-07T13:14:03.014-03:00  WARN 177 --- [agendafacil] [           main] o.s.core.events.SpringDocAppInitializer  : SpringDoc /swagger-ui.html endpoint is enabled by default. To disable it in production, set the property 'springdoc.swagger-ui.enabled=false'
+
+Cenário: Agendar com sucesso em horário livre                                                          # classpath:features/agendamento.feature:14
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos                              # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+2026-12-07T13:14:03.388-03:00  INFO 177 --- [agendafacil] [o-auto-1-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-07T13:14:03.389-03:00  INFO 177 --- [agendafacil] [o-auto-1-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-07T13:14:03.389-03:00  INFO 177 --- [agendafacil] [o-auto-1-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 0 ms
+  ✔ Quando o cliente "Ana Souza" com contato "ana@email.com" solicita um agendamento amanhã às "10:00" # com.agendafacil.bdd.AgendamentoSteps.oClienteSolicita(java.lang.String,java.lang.String,java.time.LocalDate,java.lang.String)
+  ✔ Então o sistema deve confirmar o agendamento com status 201                                        # com.agendafacil.bdd.AgendamentoSteps.deveConfirmarOAgendamento(int)
+  ✔ E o agendamento deve terminar amanhã às "11:00"                                                    # com.agendafacil.bdd.AgendamentoSteps.oAgendamentoDeveTerminar(java.time.LocalDate,java.lang.String)
+  ✔ E deve existir 1 agendamento ativo amanhã                                                          # com.agendafacil.bdd.AgendamentoSteps.deveExistirAtivo(int,java.time.LocalDate)
+2026-12-07T13:14:03.526-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.528-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.529-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.530-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Esquema do Cenário: Rejeitar horário que conflita com agendamento ativo   # classpath:features/agendamento.feature:31
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Dado que existe um agendamento ativo amanhã às "10:00"                # com.agendafacil.bdd.AgendamentoSteps.queExisteUmAgendamentoAtivo(java.time.LocalDate,java.lang.String)
+  ✔ Quando outro cliente solicita um agendamento amanhã às "10:00"        # com.agendafacil.bdd.AgendamentoSteps.outroClienteSolicita(java.time.LocalDate,java.lang.String)
+  ✔ Então o sistema deve rejeitar a solicitação com status 409            # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
+  ✔ E deve informar o código "TIME_CONFLICT"                              # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
+  ✔ E deve informar que o horário não está disponível                     # com.agendafacil.bdd.AgendamentoSteps.deveInformarHorarioIndisponivel()
+  ✔ E deve continuar existindo apenas 1 agendamento ativo amanhã          # com.agendafacil.bdd.AgendamentoSteps.deveContinuarExistindo(int,java.time.LocalDate)
+2026-12-07T13:14:03.551-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.552-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.552-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.553-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Esquema do Cenário: Rejeitar horário que conflita com agendamento ativo   # classpath:features/agendamento.feature:32
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Dado que existe um agendamento ativo amanhã às "10:00"                # com.agendafacil.bdd.AgendamentoSteps.queExisteUmAgendamentoAtivo(java.time.LocalDate,java.lang.String)
+  ✔ Quando outro cliente solicita um agendamento amanhã às "10:30"        # com.agendafacil.bdd.AgendamentoSteps.outroClienteSolicita(java.time.LocalDate,java.lang.String)
+  ✔ Então o sistema deve rejeitar a solicitação com status 409            # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
+  ✔ E deve informar o código "TIME_CONFLICT"                              # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
+  ✔ E deve informar que o horário não está disponível                     # com.agendafacil.bdd.AgendamentoSteps.deveInformarHorarioIndisponivel()
+  ✔ E deve continuar existindo apenas 1 agendamento ativo amanhã          # com.agendafacil.bdd.AgendamentoSteps.deveContinuarExistindo(int,java.time.LocalDate)
+2026-12-07T13:14:03.571-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.572-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.573-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.573-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Esquema do Cenário: Rejeitar horário que conflita com agendamento ativo   # classpath:features/agendamento.feature:33
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Dado que existe um agendamento ativo amanhã às "10:00"                # com.agendafacil.bdd.AgendamentoSteps.queExisteUmAgendamentoAtivo(java.time.LocalDate,java.lang.String)
+  ✔ Quando outro cliente solicita um agendamento amanhã às "09:30"        # com.agendafacil.bdd.AgendamentoSteps.outroClienteSolicita(java.time.LocalDate,java.lang.String)
+  ✔ Então o sistema deve rejeitar a solicitação com status 409            # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
+  ✔ E deve informar o código "TIME_CONFLICT"                              # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
+  ✔ E deve informar que o horário não está disponível                     # com.agendafacil.bdd.AgendamentoSteps.deveInformarHorarioIndisponivel()
+  ✔ E deve continuar existindo apenas 1 agendamento ativo amanhã          # com.agendafacil.bdd.AgendamentoSteps.deveContinuarExistindo(int,java.time.LocalDate)
+2026-12-07T13:14:03.589-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.590-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.590-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.591-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Esquema do Cenário: Aceitar horário encostado em outro agendamento        # classpath:features/agendamento.feature:45
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Dado que existe um agendamento ativo amanhã às "10:00"                # com.agendafacil.bdd.AgendamentoSteps.queExisteUmAgendamentoAtivo(java.time.LocalDate,java.lang.String)
+  ✔ Quando outro cliente solicita um agendamento amanhã às "11:00"        # com.agendafacil.bdd.AgendamentoSteps.outroClienteSolicita(java.time.LocalDate,java.lang.String)
+  ✔ Então o sistema deve confirmar o agendamento com status 201           # com.agendafacil.bdd.AgendamentoSteps.deveConfirmarOAgendamento(int)
+  ✔ E o agendamento deve terminar amanhã às "12:00"                       # com.agendafacil.bdd.AgendamentoSteps.oAgendamentoDeveTerminar(java.time.LocalDate,java.lang.String)
+  ✔ E devem existir 2 agendamentos ativos amanhã                          # com.agendafacil.bdd.AgendamentoSteps.devemExistirAtivos(int,java.time.LocalDate)
+2026-12-07T13:14:03.613-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.614-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.614-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.615-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Esquema do Cenário: Aceitar horário encostado em outro agendamento        # classpath:features/agendamento.feature:46
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Dado que existe um agendamento ativo amanhã às "10:00"                # com.agendafacil.bdd.AgendamentoSteps.queExisteUmAgendamentoAtivo(java.time.LocalDate,java.lang.String)
+  ✔ Quando outro cliente solicita um agendamento amanhã às "09:00"        # com.agendafacil.bdd.AgendamentoSteps.outroClienteSolicita(java.time.LocalDate,java.lang.String)
+  ✔ Então o sistema deve confirmar o agendamento com status 201           # com.agendafacil.bdd.AgendamentoSteps.deveConfirmarOAgendamento(int)
+  ✔ E o agendamento deve terminar amanhã às "10:00"                       # com.agendafacil.bdd.AgendamentoSteps.oAgendamentoDeveTerminar(java.time.LocalDate,java.lang.String)
+  ✔ E devem existir 2 agendamentos ativos amanhã                          # com.agendafacil.bdd.AgendamentoSteps.devemExistirAtivos(int,java.time.LocalDate)
+2026-12-07T13:14:03.632-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.633-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.633-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.633-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Esquema do Cenário: Rejeitar agendamento no passado                       # classpath:features/agendamento.feature:57
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Quando um cliente solicita um agendamento ontem às "10:00"            # com.agendafacil.bdd.AgendamentoSteps.umClienteSolicita(java.time.LocalDate,java.lang.String)
+  ✔ Então o sistema deve rejeitar a solicitação com status 400            # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
+  ✔ E deve informar o código "PAST_DATE"                                  # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
+  ✔ E nenhum agendamento deve ter sido gravado                            # com.agendafacil.bdd.AgendamentoSteps.nenhumAgendamentoGravado()
+2026-12-07T13:14:03.644-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.645-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.645-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.646-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Esquema do Cenário: Rejeitar agendamento no passado                       # classpath:features/agendamento.feature:58
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Quando um cliente solicita um agendamento hoje às "08:30"             # com.agendafacil.bdd.AgendamentoSteps.umClienteSolicita(java.time.LocalDate,java.lang.String)
+  ✔ Então o sistema deve rejeitar a solicitação com status 400            # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
+  ✔ E deve informar o código "PAST_DATE"                                  # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
+  ✔ E nenhum agendamento deve ter sido gravado                            # com.agendafacil.bdd.AgendamentoSteps.nenhumAgendamentoGravado()
+2026-12-07T13:14:03.657-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.658-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.658-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.659-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Esquema do Cenário: Rejeitar agendamento sem nome ou sem contato do cliente         # classpath:features/agendamento.feature:70
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos           # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Quando um cliente solicita um agendamento amanhã às "10:00" sem informar o nome # com.agendafacil.bdd.AgendamentoSteps.clienteSolicitaSemCampo(java.time.LocalDate,java.lang.String,java.lang.String)
+  ✔ Então o sistema deve rejeitar a solicitação com status 400                      # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
+  ✔ E deve informar o código "VALIDATION_ERROR"                                     # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
+  ✔ E a mensagem deve ser "clientName: é obrigatório"                               # com.agendafacil.bdd.AgendamentoSteps.aMensagemDeveSer(java.lang.String)
+  ✔ E nenhum agendamento deve ter sido gravado                                      # com.agendafacil.bdd.AgendamentoSteps.nenhumAgendamentoGravado()
+2026-12-07T13:14:03.672-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.673-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.673-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.674-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Esquema do Cenário: Rejeitar agendamento sem nome ou sem contato do cliente            # classpath:features/agendamento.feature:71
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos              # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Quando um cliente solicita um agendamento amanhã às "10:00" sem informar o contato # com.agendafacil.bdd.AgendamentoSteps.clienteSolicitaSemCampo(java.time.LocalDate,java.lang.String,java.lang.String)
+  ✔ Então o sistema deve rejeitar a solicitação com status 400                         # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
+  ✔ E deve informar o código "VALIDATION_ERROR"                                        # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
+  ✔ E a mensagem deve ser "clientContact: é obrigatório"                               # com.agendafacil.bdd.AgendamentoSteps.aMensagemDeveSer(java.lang.String)
+  ✔ E nenhum agendamento deve ter sido gravado                                         # com.agendafacil.bdd.AgendamentoSteps.nenhumAgendamentoGravado()
+2026-12-07T13:14:03.683-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.683-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.684-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.684-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Cenário: Rejeitar agendamento de serviço não cadastrado                                        # classpath:features/agendamento.feature:74
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos                      # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Quando um cliente solicita um agendamento amanhã às "10:00" para um serviço que não existe # com.agendafacil.bdd.AgendamentoSteps.clienteSolicitaServicoInexistente(java.time.LocalDate,java.lang.String)
+  ✔ Então o sistema deve rejeitar a solicitação com status 404                                 # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
+  ✔ E deve informar o código "SERVICE_NOT_FOUND"                                               # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
+  ✔ E nenhum agendamento deve ter sido gravado                                                 # com.agendafacil.bdd.AgendamentoSteps.nenhumAgendamentoGravado()
+2026-12-07T13:14:03.693-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.693-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.694-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.694-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Esquema do Cenário: Rejeitar agendamento fora do horário de funcionamento # classpath:features/agendamento.feature:89
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Quando um cliente solicita um agendamento amanhã às "07:30"           # com.agendafacil.bdd.AgendamentoSteps.umClienteSolicita(java.time.LocalDate,java.lang.String)
+  ✔ Então o sistema deve rejeitar a solicitação com status 400            # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
+  ✔ E deve informar o código "OUTSIDE_BUSINESS_HOURS"                     # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
+  ✔ E nenhum agendamento deve ter sido gravado                            # com.agendafacil.bdd.AgendamentoSteps.nenhumAgendamentoGravado()
+2026-12-07T13:14:03.704-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.704-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.704-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.705-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Esquema do Cenário: Rejeitar agendamento fora do horário de funcionamento # classpath:features/agendamento.feature:90
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Quando um cliente solicita um agendamento amanhã às "17:30"           # com.agendafacil.bdd.AgendamentoSteps.umClienteSolicita(java.time.LocalDate,java.lang.String)
+  ✔ Então o sistema deve rejeitar a solicitação com status 400            # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
+  ✔ E deve informar o código "OUTSIDE_BUSINESS_HOURS"                     # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
+  ✔ E nenhum agendamento deve ter sido gravado                            # com.agendafacil.bdd.AgendamentoSteps.nenhumAgendamentoGravado()
+2026-12-07T13:14:03.714-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.714-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.715-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.715-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Cenário: Cancelar agendamento e liberar o horário                         # classpath:features/cancelamento.feature:11
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Dado que existe um agendamento ativo amanhã às "10:00"                # com.agendafacil.bdd.AgendamentoSteps.queExisteUmAgendamentoAtivo(java.time.LocalDate,java.lang.String)
+  ✔ Quando o cliente cancela esse agendamento                             # com.agendafacil.bdd.AgendamentoSteps.oClienteCancela()
+  ✔ Então o sistema deve confirmar o cancelamento com status 200          # com.agendafacil.bdd.AgendamentoSteps.deveConfirmarOCancelamento(int)
+  ✔ E o horário das "10:00" de amanhã deve aparecer na disponibilidade    # com.agendafacil.bdd.AgendamentoSteps.horarioDeveAparecerNaDisponibilidade(java.lang.String,java.time.LocalDate)
+  ✔ E outro cliente deve conseguir agendar amanhã às "10:00"              # com.agendafacil.bdd.AgendamentoSteps.outroClienteDeveConseguirAgendar(java.time.LocalDate,java.lang.String)
+2026-12-07T13:14:03.751-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.751-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.751-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.752-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Cenário: Rejeitar cancelamento repetido                                          # classpath:features/cancelamento.feature:19
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos        # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Dado que existe um agendamento ativo amanhã às "10:00"                       # com.agendafacil.bdd.AgendamentoSteps.queExisteUmAgendamentoAtivo(java.time.LocalDate,java.lang.String)
+  ✔ E esse agendamento já foi cancelado                                          # com.agendafacil.bdd.AgendamentoSteps.esseAgendamentoJaFoiCancelado()
+  ✔ E passaram-se 30 minutos desde o cancelamento                                # com.agendafacil.bdd.AgendamentoSteps.passaramSeMinutos(int)
+  ✔ Quando o cliente tenta cancelar esse agendamento novamente                   # com.agendafacil.bdd.AgendamentoSteps.oClienteTentaCancelarNovamente()
+  ✔ Então o sistema deve rejeitar a solicitação com status 409                   # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
+  ✔ E deve informar o código "ALREADY_CANCELLED"                                 # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
+  ✘ E o agendamento deve continuar cancelado com a data do primeiro cancelamento # com.agendafacil.bdd.AgendamentoSteps.continuaCanceladoComDataDoPrimeiroCancelamento()
+        org.opentest4j.AssertionFailedError: [cancelledAt continua o do primeiro cancelamento] 
+        expected: 2027-03-01T09:00 (java.time.LocalDateTime)
+         but was: 2027-03-01T09:30 (java.time.LocalDateTime)
+        when comparing values using 'ChronoLocalDateTime.timeLineOrder()'
+        	at com.agendafacil.bdd.AgendamentoSteps.continuaCanceladoComDataDoPrimeiroCancelamento(AgendamentoSteps.java:280)
+        	at ✽.o agendamento deve continuar cancelado com a data do primeiro cancelamento(classpath:features/cancelamento.feature:26)
+2026-12-07T13:14:03.773-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.774-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.774-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.775-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Cenário: Rejeitar cancelamento de agendamento inexistente                       # classpath:features/cancelamento.feature:29
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos       # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Dado que existe um agendamento ativo amanhã às "10:00"                      # com.agendafacil.bdd.AgendamentoSteps.queExisteUmAgendamentoAtivo(java.time.LocalDate,java.lang.String)
+  ✔ Quando o cliente tenta cancelar um agendamento que não existe               # com.agendafacil.bdd.AgendamentoSteps.oClienteTentaCancelarInexistente()
+  ✔ Então o sistema deve rejeitar a solicitação com status 404                  # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
+  ✔ E deve informar o código "APPOINTMENT_NOT_FOUND"                            # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
+  ✔ E o agendamento existente deve continuar ativo, sem cancelamento registrado # com.agendafacil.bdd.AgendamentoSteps.existenteContinuaAtivo()
+2026-12-07T13:14:03.790-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.791-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+2026-12-07T13:14:03.791-03:00  INFO 177 --- [agendafacil] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.agendafacil.bdd.CucumberSpringConfiguration]: CucumberSpringConfiguration does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-07T13:14:03.791-03:00  INFO 177 --- [agendafacil] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.agendafacil.AgendaFacilApplication for test class com.agendafacil.bdd.CucumberSpringConfiguration
+
+Cenário: Consultar os serviços cadastrados                                      # classpath:features/exemplo.feature:7
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos       # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Quando o cliente consulta a lista de serviços                               # com.agendafacil.bdd.ServicoSteps.oClienteConsultaAListaDeServicos()
+  ✔ Então o sistema deve responder com status 200                               # com.agendafacil.bdd.ServicoSteps.oSistemaDeveResponderComStatus(int)
+  ✔ E a lista deve conter o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.aListaDeveConterOServico(java.lang.String,int)
+[ERROR] Tests run: 17, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 3.104 s <<< FAILURE! -- in com.agendafacil.bdd.RunCucumberTest
+[ERROR] com.agendafacil.bdd.RunCucumberTest.Rejeitar cancelamento repetido -- Time elapsed: 0.022 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+[cancelledAt continua o do primeiro cancelamento] 
+expected: 2027-03-01T09:00 (java.time.LocalDateTime)
+ but was: 2027-03-01T09:30 (java.time.LocalDateTime)
+when comparing values using 'ChronoLocalDateTime.timeLineOrder()'
+	at com.agendafacil.bdd.AgendamentoSteps.continuaCanceladoComDataDoPrimeiroCancelamento(AgendamentoSteps.java:280)
+	at ✽.o agendamento deve continuar cancelado com a data do primeiro cancelamento(classpath:features/cancelamento.feature:26)
+
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Failures: 
+[ERROR]   RunCucumberTest.Rejeitar cancelamento repetido [cancelledAt continua o do primeiro cancelamento] 
+expected: 2027-03-01T09:00 (java.time.LocalDateTime)
+ but was: 2027-03-01T09:30 (java.time.LocalDateTime)
+when comparing values using 'ChronoLocalDateTime.timeLineOrder()'
+[INFO] 
+[ERROR] Tests run: 17, Failures: 1, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  5.090 s
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.6:test (default-test) on project agendafacil: There are test failures.
+[ERROR] 
+[ERROR] See /workspace/target/surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+ Container agendafacil-test-run-7b7a6c991d0e Creating 
+ Container agendafacil-test-run-7b7a6c991d0e Created 
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (/root/.m2/repository/net/bytebuddy/byte-buddy-agent/1.18.17/byte-buddy-agent-1.18.17.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release

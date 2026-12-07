@@ -4,7 +4,7 @@ Execução no Docker (container `eclipse-temurin:21.0.13_9-jdk-noble`), branch `
 
 ## Prints
 
-Prints em janela de terminal com as saídas reais registradas nesta pasta (o cabeçalho de cada print diz o arquivo de origem).
+Os prints **não são capturas de tela**: são as saídas reais registradas nesta pasta, mostradas numa janela no estilo de terminal pelo script [`evidencias/gerar-prints.mjs`](../gerar-prints.mjs), que só lê os arquivos (o cabeçalho de cada print diz o arquivo de origem). Os prints 02 a 05 vêm dos logs em [contraprovas/](contraprovas/) (linhas do `diff`, do comando, do tratador de erros, do resultado e da asserção que falhou).
 
 | Print | O que mostra |
 | --- | --- |
@@ -21,7 +21,8 @@ Prints em janela de terminal com as saídas reais registradas nesta pasta (o cab
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| [m5-fault-injection.md](m5-fault-injection.md) | Por cenário: falha injetada, resposta, estado antes, dentro da transação e depois, recuperação; as 5 execuções seguidas da classe e as 3 execuções depois da revisão de 2026-12-07; a contraprova (regressões temporárias que os testes detectam, inclusive as duas do FI5) |
+| [m5-fault-injection.md](m5-fault-injection.md) | Por cenário: falha injetada, resposta, estado antes, dentro da transação e depois, recuperação; as 5 execuções seguidas da classe e as 3 execuções depois da revisão de 2026-12-07; a contraprova (regressões temporárias que os testes detectam, inclusive as duas do FI5), com trechos copiados dos logs em `contraprovas/` |
 | [m5-falhas-terminal.log](m5-falhas-terminal.log) | Saída da classe `InjecaoDeFalhasTest`: linhas de resumo `FI1 \| ...` a `FI5 \| ...`, logs do tratador de erros, `Tests run: 6, Failures: 0` e o tempo de cada teste (Surefire) |
 | [m5-testes.log](m5-testes.log) | Resumo da suíte completa: 176 testes passando |
+| [contraprovas/](contraprovas/) | Um log por execução das contraprovas 1 a 4 (6 arquivos; a 3 e a 4 também contra o FI5 anterior à revisão): `diff` da alteração temporária e saída do Maven sem cortes a partir de `T E S T S` |
 | [contraprova-isolamento-fi4.log](contraprova-isolamento-fi4.log) | Saídas da contraprova 5, antes e depois da correção do isolamento do FI4 (alteração numa cópia descartável; só `InjecaoDeFalhasTest`) |

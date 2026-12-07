@@ -118,7 +118,7 @@ Testes tradicionais validam a **correção** (o software faz a coisa certa) e a 
 | Dentro da transação (no spy) | 1 linha, status `PENDING` |
 | Resposta | 503 `{"code":"SERVICE_UNAVAILABLE","message":"Serviço temporariamente indisponível; tente novamente"}` |
 | Depois da resposta | 0 linhas, 0 `PENDING`; 10:00 continua na disponibilidade (19 horários livres) |
-| Recuperação | mesmo POST → 201 `CONFIRMED` em 20 ms |
+| Recuperação | mesmo POST → 201 `CONFIRMED` em 23 ms |
 | Log | `WARN ... Falha de acesso ao banco (DataAccessResourceFailureException): conexão com o banco perdida (falha injetada no FI1)` |
 
 **6. Análise e melhorias.** A transação cumpriu o papel: o INSERT chegou ao banco (visto dentro da transação) e foi desfeito pela exceção, então o cliente nunca vê um agendamento `PENDING` nem um horário bloqueado por um pedido que falhou. A recuperação imediata mostra também que o lock da agenda (`ReservaDeHorario`) é liberado no `finally` mesmo quando a criação falha; se não fosse, o pedido seguinte esperaria 10 s e receberia 503. Como nada foi gravado, repetir o pedido depois de um 503 é seguro. Melhorias: devolver `Retry-After` no 503 para orientar o cliente; aceitar um cabeçalho `Idempotency-Key` no POST, para que uma repetição depois de uma falha **após** o commit (resposta perdida na rede) devolva o mesmo agendamento em vez de um 409 contra o próprio cliente; incluir um id de requisição no log e no corpo do erro (MDC) para rastrear a falha.
@@ -184,8 +184,8 @@ Testes tradicionais validam a **correção** (o software faz a coisa certa) e a 
 | Momento | Observado |
 | --- | --- |
 | Pedido lento (10:00) | preso na consulta de conflitos, segurando a agenda |
-| Disponibilidade durante a espera | 200 em 11 ms, 19 horários (o pedido lento ainda não gravou nada) |
-| Outro pedido (14:00) | 503 `SERVICE_UNAVAILABLE` depois de 10.020 ms (entre 10.008 e 10.027 ms em todas as execuções registradas no Docker) |
+| Disponibilidade durante a espera | 200 em 7 ms, 19 horários (o pedido lento ainda não gravou nada) |
+| Outro pedido (14:00) | 503 `SERVICE_UNAVAILABLE` depois de 10.011 ms (entre 10.008 e 10.027 ms em todas as execuções registradas no Docker) |
 | Banco durante a espera | 0 agendamentos |
 | Pedido lento, depois de liberado | 201 |
 | Depois | 1 agendamento (sem duplicar) |
@@ -221,7 +221,7 @@ Testes tradicionais validam a **correção** (o software faz a coisa certa) e a 
 
 ## Contraprova: os testes detectam a regressão
 
-Para mostrar que os testes não passam "por acaso", regressões foram introduzidas temporariamente no código de produção e os testes foram executados (as alterações **não** foram versionadas). Saídas completas em [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md#contraprova).
+Para mostrar que os testes não passam "por acaso", regressões foram introduzidas temporariamente no código de produção e os testes foram executados (as alterações **não** foram versionadas). Trechos em [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md#contraprova); o log de cada execução (com o `diff` da alteração e a saída sem cortes) está em [evidencias/falhas/contraprovas/](../evidencias/falhas/contraprovas/) e [contraprova-isolamento-fi4.log](../evidencias/falhas/contraprova-isolamento-fi4.log).
 
 | Regressão temporária | Resultado esperado |
 | --- | --- |
@@ -278,7 +278,7 @@ Prints (em [evidencias/falhas/prints/](../evidencias/falhas/prints/)), gerados a
 | Print | O que mostra |
 | --- | --- |
 | [01-execucao-fault-injection.png](../evidencias/falhas/prints/01-execucao-fault-injection.png) | Execução da classe: avisos do tratador (`WARN Falha de acesso ao banco ...`), linhas `FI1 \|` a `FI5 \|` e `Tests run: 6, Failures: 0` |
-| [02](../evidencias/falhas/prints/02-contraprova-sem-transactional.png) a [06](../evidencias/falhas/prints/06-contraprova-isolamento-fi4.png) | As 5 contraprovas: cada regressão temporária e o teste que a detecta |
+| [02](../evidencias/falhas/prints/02-contraprova-sem-transactional.png) a [06](../evidencias/falhas/prints/06-contraprova-isolamento-fi4.png) | As 5 contraprovas: cada regressão temporária (`diff`) e o teste que a detecta, a partir dos logs em [contraprovas/](../evidencias/falhas/contraprovas/) e [contraprova-isolamento-fi4.log](../evidencias/falhas/contraprova-isolamento-fi4.log) |
 
 Detalhes e saídas em texto:
 

@@ -2,7 +2,7 @@
 
 Cenários escritos em Gherkin, em português (`# language: pt`), executados com Cucumber 8.1 sobre a aplicação real (Spring Boot em porta aleatória, H2 em memória, `RestTestClient`).
 
-O enunciado pede no mínimo 3 cenários (sucesso, falha e regra de negócio). Entregamos **10**, para que toda regra documentada da criação e do cancelamento (RN01 a RN07 e as decisões 2 e 3) tenha pelo menos um cenário. Com os exemplos dos esquemas, são 16 execuções.
+O enunciado pede no mínimo 3 cenários (sucesso, falha e regra de negócio). Entregamos **10** de criação e cancelamento (C1 a C10; com o cenário de consulta de serviços da RF01, descrito abaixo, são 11 no total), para que toda regra documentada da criação e do cancelamento (RN01 a RN07 e as decisões 2 e 3) tenha pelo menos um cenário. Com os exemplos dos esquemas, são 16 execuções.
 
 ## Onde está
 
@@ -89,7 +89,7 @@ Arquivos de origem: [cucumber-report.html](../evidencias/bdd/cucumber-report.htm
 
 ## Contraprova: os cenários detectam a regressão
 
-Para mostrar que os cenários não passam "por acaso", regressões foram introduzidas temporariamente no código de produção, numa cópia descartável do projeto, e só o `RunCucumberTest` foi executado no Docker. Nenhuma alteração foi versionada. Saídas em [evidencias/bdd/README.md](../evidencias/bdd/README.md#contraprova).
+Para mostrar que os cenários não passam "por acaso", regressões foram introduzidas temporariamente no código de produção, numa cópia descartável do projeto, e só o `RunCucumberTest` foi executado no Docker. Nenhuma alteração foi versionada. Trechos em [evidencias/bdd/README.md](../evidencias/bdd/README.md#contraprova); o log de cada contraprova (com o `diff` da alteração e a saída sem cortes) está em [evidencias/bdd/contraprovas/](../evidencias/bdd/contraprovas/).
 
 | Regressão temporária | Cenário que detecta | Antes da revisão que acrescentou o cenário ou o exemplo |
 | --- | --- | --- |
