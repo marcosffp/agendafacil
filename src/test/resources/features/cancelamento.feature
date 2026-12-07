@@ -15,7 +15,7 @@ Funcionalidade: Cancelamento de agendamentos
     E o horário das "10:00" de amanhã deve aparecer na disponibilidade
     E outro cliente deve conseguir agendar amanhã às "10:00"
 
-  # C7 - falha e regra de negócio (RN05)
+  # C7 - falha e regra de negócio (RN05: só se cancela o que ainda não foi cancelado)
   Cenário: Rejeitar cancelamento repetido
     Dado que existe um agendamento ativo amanhã às "10:00"
     E esse agendamento já foi cancelado
@@ -24,3 +24,11 @@ Funcionalidade: Cancelamento de agendamentos
     Então o sistema deve rejeitar a solicitação com status 409
     E deve informar o código "ALREADY_CANCELLED"
     E o agendamento deve continuar cancelado com a data do primeiro cancelamento
+
+  # C10 - falha e regra de negócio (RN05: só se cancela agendamento existente)
+  Cenário: Rejeitar cancelamento de agendamento inexistente
+    Dado que existe um agendamento ativo amanhã às "10:00"
+    Quando o cliente tenta cancelar um agendamento que não existe
+    Então o sistema deve rejeitar a solicitação com status 404
+    E deve informar o código "APPOINTMENT_NOT_FOUND"
+    E o agendamento existente deve continuar ativo, sem cancelamento registrado

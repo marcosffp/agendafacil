@@ -50,14 +50,14 @@ Fonte: enunciado do trabalho (RF01 a RF05, RN01 a RN07) e decisões tomadas no [
 
 | Item | Arquivo | Teste |
 | --- | --- | --- |
-| RN01 (nome e contato obrigatórios, até 120 caracteres) | `web/CreateAppointmentRequest.java` (`@NotBlank`, `@Size`) | `web/AppointmentCreationTest.camposObrigatorios`, `nomeLongoDemais` |
+| RN01 (nome e contato obrigatórios, até 120 caracteres) | `web/CreateAppointmentRequest.java` (`@NotBlank`, `@Size`) | `web/AppointmentCreationTest.camposObrigatorios`, `nomeLongoDemais`; BDD C6 (sem nome e sem contato) |
 | RN02 na criação (404) | `agenda/CriacaoDeAgendamento.java` | `web/AppointmentCreationTest.servicoInexistente` |
 | RN03 na criação (400 `PAST_DATE`; exatamente o "agora" é aceito) | `agenda/CriacaoDeAgendamento.java` | `web/AppointmentCreationTest.horarioPassado`, `hojeAntesEDepoisDoAgora` |
 | Decisão 2 na criação (400 `OUTSIDE_BUSINESS_HOURS`) | `agenda/CriacaoDeAgendamento.java` + `HorarioDeFuncionamento.dentro` | `web/AppointmentCreationTest.foraDoHorario`, `limitesDoDiaAceitos` |
 | RN04 na criação (409; exata, parcial antes, parcial depois, englobando) | `agenda/ConsultaDeConflitos.java` | `web/AppointmentCreationTest.conflito`, `englobaExistente` |
 | Decisões 1 e 3 na criação | `agenda/ConsultaDeConflitos.java` (ativos de qualquer serviço, intervalo semiaberto) | `web/AppointmentCreationTest.outroServicoConflita`, `encostarNaoEConflito` |
 | RN07 e decisão 5 (`PENDING` com `saveAndFlush` → `CONFIRMED` com `saveAndFlush` → commit) | `agenda/CriacaoDeAgendamento.java`, `agenda/ConfirmacaoDeAgendamento.java` (ponto do FI1) | `web/AppointmentCreationTest.criaComSucesso`, `nenhumPendenteVisivel` |
-| RN05 (404 inexistente, 409 já cancelado) | `agenda/CancelamentoDeAgendamento.java` | `web/AppointmentCancelTest.inexistente`, `cancelamentoRepetido` |
+| RN05 (404 inexistente, 409 já cancelado) | `agenda/CancelamentoDeAgendamento.java` | `web/AppointmentCancelTest.inexistente`, `cancelamentoRepetido`; BDD C10 (inexistente) e C7 (repetido) |
 | RF04 (status `CANCELLED`, `cancelledAt` pelo `Clock`) | `agenda/AtualizacaoDeStatus.java` (ponto do FI2) | `web/AppointmentCancelTest.cancelaComSucesso` |
 | RN06 (cancelar libera o horário para disponibilidade e criação) | `ConsultaDeConflitos` filtra `status <> CANCELLED` | `web/AppointmentCancelTest.cancelarLiberaHorario`, `web/AppointmentCreationTest.canceladoNaoConflita` |
 | Decisão 6 (cancelar horário passado é permitido) | `agenda/CancelamentoDeAgendamento.java` (não compara com o `Clock`) | `web/AppointmentCancelTest.cancelaAgendamentoPassado` |

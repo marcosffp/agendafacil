@@ -1,4 +1,5 @@
-# docker compose run --rm test (branch marcosffp/verificacao, versão final v1.1, 2026-12-07, container eclipse-temurin:21.0.13_9-jdk-noble) - saída do Cucumber (plugin pretty) e resumo do Surefire
+# docker compose run --rm test test -Dtest=RunCucumberTest (branch marcosffp/correcao, versão final v1.2, 2026-12-07, container eclipse-temurin:21.0.13_9-jdk-noble) - saída do Cucumber (plugin pretty) e resumo do Surefire
+# Omitidas: compilação e inicialização do Spring Boot/Hibernate/Tomcat.
 [INFO] Running com.agendafacil.bdd.RunCucumberTest
 Cenário: Agendar com sucesso em horário livre                                                          # classpath:features/agendamento.feature:14
   ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos                              # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
@@ -56,26 +57,33 @@ Esquema do Cenário: Rejeitar agendamento no passado                       # cla
   ✔ Então o sistema deve rejeitar a solicitação com status 400            # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
   ✔ E deve informar o código "PAST_DATE"                                  # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
   ✔ E nenhum agendamento deve ter sido gravado                            # com.agendafacil.bdd.AgendamentoSteps.nenhumAgendamentoGravado()
-Cenário: Rejeitar agendamento sem contato do cliente                        # classpath:features/agendamento.feature:61
-  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos   # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
-  ✔ Quando um cliente sem contato solicita um agendamento amanhã às "10:00" # com.agendafacil.bdd.AgendamentoSteps.clienteSemContatoSolicita(java.time.LocalDate,java.lang.String)
-  ✔ Então o sistema deve rejeitar a solicitação com status 400              # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
-  ✔ E deve informar o código "VALIDATION_ERROR"                             # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
-  ✔ E a mensagem deve ser "clientContact: é obrigatório"                    # com.agendafacil.bdd.AgendamentoSteps.aMensagemDeveSer(java.lang.String)
-  ✔ E nenhum agendamento deve ter sido gravado                              # com.agendafacil.bdd.AgendamentoSteps.nenhumAgendamentoGravado()
-Cenário: Rejeitar agendamento de serviço não cadastrado                                        # classpath:features/agendamento.feature:69
+Esquema do Cenário: Rejeitar agendamento sem nome ou sem contato do cliente         # classpath:features/agendamento.feature:70
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos           # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Quando um cliente solicita um agendamento amanhã às "10:00" sem informar o nome # com.agendafacil.bdd.AgendamentoSteps.clienteSolicitaSemCampo(java.time.LocalDate,java.lang.String,java.lang.String)
+  ✔ Então o sistema deve rejeitar a solicitação com status 400                      # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
+  ✔ E deve informar o código "VALIDATION_ERROR"                                     # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
+  ✔ E a mensagem deve ser "clientName: é obrigatório"                               # com.agendafacil.bdd.AgendamentoSteps.aMensagemDeveSer(java.lang.String)
+  ✔ E nenhum agendamento deve ter sido gravado                                      # com.agendafacil.bdd.AgendamentoSteps.nenhumAgendamentoGravado()
+Esquema do Cenário: Rejeitar agendamento sem nome ou sem contato do cliente            # classpath:features/agendamento.feature:71
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos              # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Quando um cliente solicita um agendamento amanhã às "10:00" sem informar o contato # com.agendafacil.bdd.AgendamentoSteps.clienteSolicitaSemCampo(java.time.LocalDate,java.lang.String,java.lang.String)
+  ✔ Então o sistema deve rejeitar a solicitação com status 400                         # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
+  ✔ E deve informar o código "VALIDATION_ERROR"                                        # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
+  ✔ E a mensagem deve ser "clientContact: é obrigatório"                               # com.agendafacil.bdd.AgendamentoSteps.aMensagemDeveSer(java.lang.String)
+  ✔ E nenhum agendamento deve ter sido gravado                                         # com.agendafacil.bdd.AgendamentoSteps.nenhumAgendamentoGravado()
+Cenário: Rejeitar agendamento de serviço não cadastrado                                        # classpath:features/agendamento.feature:74
   ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos                      # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
   ✔ Quando um cliente solicita um agendamento amanhã às "10:00" para um serviço que não existe # com.agendafacil.bdd.AgendamentoSteps.clienteSolicitaServicoInexistente(java.time.LocalDate,java.lang.String)
   ✔ Então o sistema deve rejeitar a solicitação com status 404                                 # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
   ✔ E deve informar o código "SERVICE_NOT_FOUND"                                               # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
   ✔ E nenhum agendamento deve ter sido gravado                                                 # com.agendafacil.bdd.AgendamentoSteps.nenhumAgendamentoGravado()
-Esquema do Cenário: Rejeitar agendamento fora do horário de funcionamento # classpath:features/agendamento.feature:84
+Esquema do Cenário: Rejeitar agendamento fora do horário de funcionamento # classpath:features/agendamento.feature:89
   ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
   ✔ Quando um cliente solicita um agendamento amanhã às "07:30"           # com.agendafacil.bdd.AgendamentoSteps.umClienteSolicita(java.time.LocalDate,java.lang.String)
   ✔ Então o sistema deve rejeitar a solicitação com status 400            # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
   ✔ E deve informar o código "OUTSIDE_BUSINESS_HOURS"                     # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
   ✔ E nenhum agendamento deve ter sido gravado                            # com.agendafacil.bdd.AgendamentoSteps.nenhumAgendamentoGravado()
-Esquema do Cenário: Rejeitar agendamento fora do horário de funcionamento # classpath:features/agendamento.feature:85
+Esquema do Cenário: Rejeitar agendamento fora do horário de funcionamento # classpath:features/agendamento.feature:90
   ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
   ✔ Quando um cliente solicita um agendamento amanhã às "17:30"           # com.agendafacil.bdd.AgendamentoSteps.umClienteSolicita(java.time.LocalDate,java.lang.String)
   ✔ Então o sistema deve rejeitar a solicitação com status 400            # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
@@ -97,9 +105,17 @@ Cenário: Rejeitar cancelamento repetido                                        
   ✔ Então o sistema deve rejeitar a solicitação com status 409                   # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
   ✔ E deve informar o código "ALREADY_CANCELLED"                                 # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
   ✔ E o agendamento deve continuar cancelado com a data do primeiro cancelamento # com.agendafacil.bdd.AgendamentoSteps.continuaCanceladoComDataDoPrimeiroCancelamento()
+Cenário: Rejeitar cancelamento de agendamento inexistente                       # classpath:features/cancelamento.feature:29
+  ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos       # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
+  ✔ Dado que existe um agendamento ativo amanhã às "10:00"                      # com.agendafacil.bdd.AgendamentoSteps.queExisteUmAgendamentoAtivo(java.time.LocalDate,java.lang.String)
+  ✔ Quando o cliente tenta cancelar um agendamento que não existe               # com.agendafacil.bdd.AgendamentoSteps.oClienteTentaCancelarInexistente()
+  ✔ Então o sistema deve rejeitar a solicitação com status 404                  # com.agendafacil.bdd.AgendamentoSteps.deveRejeitar(int)
+  ✔ E deve informar o código "APPOINTMENT_NOT_FOUND"                            # com.agendafacil.bdd.AgendamentoSteps.deveInformarOCodigo(java.lang.String)
+  ✔ E o agendamento existente deve continuar ativo, sem cancelamento registrado # com.agendafacil.bdd.AgendamentoSteps.existenteContinuaAtivo()
 Cenário: Consultar os serviços cadastrados                                      # classpath:features/exemplo.feature:7
   ✔ Dado que existe o serviço "Corte de cabelo" com duração de 60 minutos       # com.agendafacil.bdd.ServicoSteps.queExisteOServico(java.lang.String,int)
   ✔ Quando o cliente consulta a lista de serviços                               # com.agendafacil.bdd.ServicoSteps.oClienteConsultaAListaDeServicos()
   ✔ Então o sistema deve responder com status 200                               # com.agendafacil.bdd.ServicoSteps.oSistemaDeveResponderComStatus(int)
   ✔ E a lista deve conter o serviço "Corte de cabelo" com duração de 60 minutos # com.agendafacil.bdd.ServicoSteps.aListaDeveConterOServico(java.lang.String,int)
-[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.705 s -- in com.agendafacil.bdd.RunCucumberTest
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.528 s -- in com.agendafacil.bdd.RunCucumberTest
+[INFO] BUILD SUCCESS

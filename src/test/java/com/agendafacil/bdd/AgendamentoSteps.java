@@ -78,6 +78,11 @@ public class AgendamentoSteps {
         };
     }
 
+    @ParameterType("nome|contato")
+    public String campoObrigatorio(String campo) {
+        return campo;
+    }
+
     // ---------------------------------------------------------------- Dado
 
     @Dado("que existe um agendamento ativo {dia} às {string}")
@@ -133,9 +138,14 @@ public class AgendamentoSteps {
         solicitar("Bruno Lima", "bruno@email.com", dia, horario);
     }
 
-    @Quando("um cliente sem contato solicita um agendamento {dia} às {string}")
-    public void clienteSemContatoSolicita(LocalDate dia, String horario) {
-        solicitar("Carla Dias", null, dia, horario);
+    /** RN01 (C6): o corpo vai sem o campo indicado ("nome" = {@code clientName}, "contato" = {@code clientContact}). */
+    @Quando("um cliente solicita um agendamento {dia} às {string} sem informar o {campoObrigatorio}")
+    public void clienteSolicitaSemCampo(LocalDate dia, String horario, String campo) {
+        switch (campo) {
+            case "nome" -> solicitar(null, "carla@email.com", dia, horario);
+            case "contato" -> solicitar("Carla Dias", null, dia, horario);
+            default -> throw new IllegalArgumentException(campo);
+        }
     }
 
     @Quando("um cliente solicita um agendamento {dia} às {string} para um serviço que não existe")
@@ -151,6 +161,14 @@ public class AgendamentoSteps {
     @Quando("o cliente tenta cancelar esse agendamento novamente")
     public void oClienteTentaCancelarNovamente() {
         cancelar();
+    }
+
+    /** RN05 (C10): um id que não pertence a nenhum agendamento gravado. */
+    @Quando("o cliente tenta cancelar um agendamento que não existe")
+    public void oClienteTentaCancelarInexistente() {
+        long inexistente = idAgendamento + 1000;
+        assertThat(appointmentRepository.existsById(inexistente)).as("pré-condição: id inexistente").isFalse();
+        cancelar(inexistente);
     }
 
     // ---------------------------------------------------------------- Então
@@ -265,6 +283,15 @@ public class AgendamentoSteps {
         assertThat(appointmentRepository.count()).as("nenhum registro novo").isEqualTo(1);
     }
 
+    /** RN05 (C10): a tentativa com id inexistente não altera o agendamento que existe. */
+    @E("o agendamento existente deve continuar ativo, sem cancelamento registrado")
+    public void existenteContinuaAtivo() {
+        Appointment a = appointmentRepository.findById(idAgendamento).orElseThrow();
+        assertThat(a.getStatus()).isEqualTo(AppointmentStatus.CONFIRMED);
+        assertThat(a.getCancelledAt()).isNull();
+        assertThat(appointmentRepository.count()).as("nenhum registro novo").isEqualTo(1);
+    }
+
     // ---------------------------------------------------------------- apoio
 
     private void solicitar(String nome, String contato, LocalDate dia, String horario) {
@@ -273,7 +300,9 @@ public class AgendamentoSteps {
 
     private void solicitar(String nome, String contato, Long serviceId, LocalDate dia, String horario) {
         Map<String, Object> corpo = new HashMap<>();
-        corpo.put("clientName", nome);
+        if (nome != null) {
+            corpo.put("clientName", nome);
+        }
         if (contato != null) {
             corpo.put("clientContact", contato);
         }
@@ -289,7 +318,11 @@ public class AgendamentoSteps {
     }
 
     private void cancelar() {
-        resposta = client.patch().uri("/appointments/{id}/cancel", idAgendamento)
+        cancelar(idAgendamento);
+    }
+
+    private void cancelar(long id) {
+        resposta = client.patch().uri("/appointments/{id}/cancel", id)
                 .exchange()
                 .expectBody(JSON)
                 .returnResult();

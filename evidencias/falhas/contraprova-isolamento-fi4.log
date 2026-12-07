@@ -1,8 +1,26 @@
-# Contraprova do P12: mutação M5 (DataAccessException -> 500) aplicada numa cópia descartável da v1.1; só InjecaoDeFalhasTest. Antes da correção do P12 a variante do FI1 também falhava (409 por contaminação do FI4); depois, só FI1, FI2, FI3 e FI4 falham, todos por causa da mutação.
-[ERROR] Tests run: 6, Failures: 4, Errors: 0, Skipped: 0, Time elapsed: 15.42 s <<< FAILURE! -- in Fault Injection (M5)
+# ANTES da correção do isolamento do FI4 (FI4 sem esperar o POST lento no encerramento, como na v1.0), mutação temporária: GlobalExceptionHandler responde 500 INTERNAL_ERROR em vez de 503 SERVICE_UNAVAILABLE para DataAccessException (falhas de banco).
+# Cópia descartável, docker compose run --rm test test -Dtest=InjecaoDeFalhasTest (container eclipse-temurin:21.0.13_9-jdk-noble, 2026-12-07). Esperado: 5 falhas, porque a variante do FI1 é contaminada pelo POST lento do FI4 (409).
+$ docker compose run --rm test test -Dtest=InjecaoDeFalhasTest
+[ERROR] Tests run: 6, Failures: 5, Errors: 0, Skipped: 0, Time elapsed: 15.63 s <<< FAILURE! -- in Fault Injection (M5)
+[ERROR]   InjecaoDeFalhasTest.fi1FalhaDepoisDeGravarAntesDeConfirmar:128 Status expected:<503 SERVICE_UNAVAILABLE> but was:<500 INTERNAL_SERVER_ERROR>
+[ERROR]   InjecaoDeFalhasTest.fi1VarianteDefeitoInesperado:173 Status expected:<500 INTERNAL_SERVER_ERROR> but was:<409 CONFLICT>
+[ERROR]   InjecaoDeFalhasTest.fi2FalhaDepoisDeAtualizarStatus:210 Status expected:<503 SERVICE_UNAVAILABLE> but was:<500 INTERNAL_SERVER_ERROR>
+[ERROR]   InjecaoDeFalhasTest.fi3TimeoutNaConsultaDeConflitos:258 Status expected:<503 SERVICE_UNAVAILABLE> but was:<500 INTERNAL_SERVER_ERROR>
+[ERROR]   InjecaoDeFalhasTest.fi4LatenciaNaConsultaDeConflitosSeguraAAgenda:324 
+expected: 503
+ but was: 500
+[ERROR] Tests run: 6, Failures: 5, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+
+# DEPOIS da correção do isolamento do FI4 (código atual do teste), mesma mutação temporária: GlobalExceptionHandler responde 500 INTERNAL_ERROR em vez de 503 SERVICE_UNAVAILABLE para DataAccessException (falhas de banco).
+# Cópia descartável, docker compose run --rm test test -Dtest=InjecaoDeFalhasTest (container eclipse-temurin:21.0.13_9-jdk-noble, 2026-12-07). Esperado: só FI1, FI2, FI3 e FI4 falham, todos por causa da mutação; a variante do FI1 passa.
+$ docker compose run --rm test test -Dtest=InjecaoDeFalhasTest
+[ERROR] Tests run: 6, Failures: 4, Errors: 0, Skipped: 0, Time elapsed: 15.69 s <<< FAILURE! -- in Fault Injection (M5)
 [ERROR]   InjecaoDeFalhasTest.fi1FalhaDepoisDeGravarAntesDeConfirmar:130 Status expected:<503 SERVICE_UNAVAILABLE> but was:<500 INTERNAL_SERVER_ERROR>
 [ERROR]   InjecaoDeFalhasTest.fi2FalhaDepoisDeAtualizarStatus:212 Status expected:<503 SERVICE_UNAVAILABLE> but was:<500 INTERNAL_SERVER_ERROR>
 [ERROR]   InjecaoDeFalhasTest.fi3TimeoutNaConsultaDeConflitos:260 Status expected:<503 SERVICE_UNAVAILABLE> but was:<500 INTERNAL_SERVER_ERROR>
 [ERROR]   InjecaoDeFalhasTest.fi4LatenciaNaConsultaDeConflitosSeguraAAgenda:327 
+expected: 503
+ but was: 500
 [ERROR] Tests run: 6, Failures: 4, Errors: 0, Skipped: 0
 [INFO] BUILD FAILURE
