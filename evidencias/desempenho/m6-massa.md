@@ -12,7 +12,7 @@ Gerador: [`GeradorDeMassa`](../../src/main/java/com/agendafacil/carga/GeradorDeM
 | Caminho | `ReservaDeHorario` (criação) e `CancelamentoDeAgendamento`: as mesmas regras da API, sem conflito possível |
 | Zerar o banco | o perfil usa `ddl-auto=create`: cada subida recria as tabelas e gera a massa de novo |
 
-Execução no Docker em 2026-12-07 (projeto Compose isolado `agendafacil-carga`, para não tocar no volume de dados do perfil padrão):
+Execução no Docker em 2026-12-07 (projeto Compose isolado `agendafacil-carga`, para não tocar no volume de dados do perfil padrão). As saídas abaixo são as registradas na execução; as **linhas de comando** (`$ ...`) foram normalizadas na `v1.2` para mostrar o `-p agendafacil-carga` por extenso. Os comandos originais não traziam o `-p`, mas o projeto isolado estava selecionado no ambiente: os nomes dos containers na saída (`agendafacil-carga-app-1`) mostram que foi ele o usado.
 
 ```text
 $ SPRING_PROFILES_ACTIVE=carga docker compose -p agendafacil-carga up -d --build app

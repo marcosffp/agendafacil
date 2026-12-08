@@ -1,0 +1,14 @@
+{
+  "experimento": "confirmacao-v1.0-A-1",
+  "vus": 10,
+  "duracao": "1m",
+  "data_consultada": "2027-03-10",
+  "tempo_medio_ms": 1.6472934851332866,
+  "mediana_ms": 1.543113,
+  "p95_ms": 2.6868914,
+  "max_ms": 6.769863,
+  "rps": 97.42998323962729,
+  "taxa_erros_pct": 0,
+  "total_requisicoes": 5852,
+  "checks_ok_pct": 100
+}
