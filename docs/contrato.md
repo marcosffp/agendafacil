@@ -37,7 +37,7 @@ Status do agendamento:
 | Rota | RF | Entrada | Sucesso | Erros |
 | --- | --- | --- | --- | --- |
 | `GET /services` | RF01 | — | 200, lista de serviços com todos os campos | 503 |
-| `POST /appointments` | RF02 | corpo abaixo | 201, agendamento com status `CONFIRMED` e cabeçalho `Location` | 400 `VALIDATION_ERROR`, 400 `PAST_DATE`, 400 `OUTSIDE_BUSINESS_HOURS`, 404 `SERVICE_NOT_FOUND`, 409 `TIME_CONFLICT`, 503 |
+| `POST /appointments` | RF02 | corpo abaixo | 201, agendamento com status `CONFIRMED` e cabeçalho `Location` | 400 `VALIDATION_ERROR`, 400 `PAST_DATE`, 400 `OUTSIDE_BUSINESS_HOURS`, 404 `SERVICE_NOT_FOUND`, 409 `TIME_CONFLICT`, 415 `UNSUPPORTED_MEDIA_TYPE`, 503 |
 | `GET /appointments` | RF03 | — | 200, lista de agendamentos | 503 |
 | `GET /appointments/{id}` | RF03 | — | 200, agendamento | 400 `VALIDATION_ERROR` (id não numérico), 404 `APPOINTMENT_NOT_FOUND`, 503 |
 | `PATCH /appointments/{id}/cancel` | RF04 | — | 200, agendamento com status `CANCELLED` e `cancelledAt` | 400 `VALIDATION_ERROR` (id não numérico), 404 `APPOINTMENT_NOT_FOUND`, 409 `ALREADY_CANCELLED`, 503 |
@@ -58,10 +58,10 @@ Validação dos campos (a primeira regra violada é a que responde; ordem comple
 
 | Campo | Regra | Erro |
 | --- | --- | --- |
-| `clientName` | obrigatório, não pode ser vazio nem só espaços, no máximo 120 caracteres; espaços nas pontas são removidos antes de gravar (RN01) | 400 `VALIDATION_ERROR` |
+| `clientName` | obrigatório, não pode ser vazio, só espaços nem só caracteres invisíveis (precisa de ao menos uma letra ou um número), no máximo 120 caracteres; espaços nas pontas são removidos antes de gravar (RN01) | 400 `VALIDATION_ERROR` |
 | `clientContact` | mesmas regras de `clientName` (telefone ou e-mail; o formato não é validado) (RN01) | 400 `VALIDATION_ERROR` |
-| `serviceId` | obrigatório, numérico; precisa existir (RN02) | 400 `VALIDATION_ERROR` se ausente; 404 `SERVICE_NOT_FOUND` se não existir |
-| `startAt` | obrigatório, formato `yyyy-MM-dd'T'HH:mm` (com segundos é recusado); não pode ser antes do "agora" (RN03; o próprio "agora" é aceito); início às 08:00 ou depois e fim às 18:00 ou antes; sem sobreposição com agendamento ativo de qualquer serviço (RN04) | 400 `VALIDATION_ERROR`, 400 `PAST_DATE`, 400 `OUTSIDE_BUSINESS_HOURS`, 409 `TIME_CONFLICT` |
+| `serviceId` | obrigatório, número inteiro (decimal como `1.7` é recusado); precisa existir (RN02) | 400 `VALIDATION_ERROR` se ausente; 404 `SERVICE_NOT_FOUND` se não existir |
+| `startAt` | obrigatório, formato `yyyy-MM-dd'T'HH:mm` (com segundos é recusado); precisa ser uma data e hora que existem (`2027-02-29`, `2027-04-31` e `24:00` são recusados, nunca ajustados para outro dia), com ano de 4 dígitos; não pode ser antes do "agora" (RN03; o próprio "agora" é aceito); início às 08:00 ou depois e fim às 18:00 ou antes; sem sobreposição com agendamento ativo de qualquer serviço (RN04) | 400 `VALIDATION_ERROR`, 400 `PAST_DATE`, 400 `OUTSIDE_BUSINESS_HOURS`, 409 `TIME_CONFLICT` |
 
 Resposta 201 de `POST /appointments` (o mesmo formato de `GET /appointments/{id}`; o cabeçalho `Location` traz a URL absoluta do agendamento; `createdAt` vem do `Clock`):
 
@@ -118,7 +118,7 @@ Detalhes fechados no M2:
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Corpo enviado com `Content-Type` diferente de `application/json` |
 | `TIME_CONFLICT` | 409 | Conflito com agendamento ativo (RN04) |
 | `ALREADY_CANCELLED` | 409 | Cancelamento de agendamento já cancelado (RN05) |
-| `SERVICE_UNAVAILABLE` | 503 | Falha de acesso ao banco: qualquer `DataAccessException` do Spring, como `QueryTimeoutException` e `DataAccessResourceFailureException` |
+| `SERVICE_UNAVAILABLE` | 503 | Falha de acesso ao banco: qualquer `DataAccessException` do Spring, como `QueryTimeoutException` e `DataAccessResourceFailureException`, ou banco fora do ar ao abrir a transação (`CannotCreateTransactionException`) |
 | `INTERNAL_ERROR` | 500 | Qualquer outra exceção inesperada |
 
 Mapeamento das exceções do Spring no tratador global (precisam ser tratadas **antes** do tratador genérico de 500):
@@ -135,9 +135,10 @@ Mapeamento das exceções do Spring no tratador global (precisam ser tratadas **
 | `HandlerMethodValidationException` e `ConstraintViolationException` (validação de parâmetros) | 400 `VALIDATION_ERROR` |
 | Exceções do sistema (`ApiException` e subclasses) | o código da própria exceção |
 | `DataAccessException` e subclasses | 503 `SERVICE_UNAVAILABLE` |
+| `CannotCreateTransactionException` (conexão não obtida ao abrir a transação; não é uma `DataAccessException`) | 503 `SERVICE_UNAVAILABLE` |
 | Qualquer outra `Exception` | 500 `INTERNAL_ERROR` |
 
-Critério 503 × 500: 503 significa que uma dependência (o banco) falhou e a operação pode ser repetida depois; 500 significa defeito inesperado da aplicação. Os testes de Fault Injection simulam falhas de banco e por isso esperam 503.
+Critério 503 × 500: 503 significa que uma dependência (o banco) falhou e a operação pode ser repetida depois; 500 significa defeito inesperado da aplicação. Os cenários FI1 a FI4 simulam falhas de banco e por isso esperam 503; o FI5 (dado corrompido) e a variante do FI1 (defeito inesperado) esperam 500.
 
 ## Implementação
 
@@ -149,7 +150,7 @@ Critério 503 × 500: 503 significa que uma dependência (o banco) falhou e a op
 | Tratador global | `error/GlobalExceptionHandler.java` |
 | Testes do tratador | `src/test/java/com/agendafacil/error/GlobalExceptionHandlerTest.java` |
 | Regra de conflito (RN04) | `agenda/Periodo.java` (`sobrepoe`) e `AppointmentRepository.findAtivosQueSobrepoem` |
-| Consulta de conflitos (ponto de injeção do FI3) | `agenda/ConsultaDeConflitos.java` |
+| Consulta de conflitos (ponto de injeção do FI3, FI4 e FI5) | `agenda/ConsultaDeConflitos.java` |
 | Cálculo dos horários livres | `agenda/GradeDeHorarios.java` |
 | Consultas RF03 e RF05 (somente leitura) | `agenda/ConsultaDeAgendamentos.java` |
 | Rotas | `web/ServiceController.java` (RF01), `web/AppointmentController.java` (RF02 a RF05) |
@@ -171,3 +172,4 @@ Critério 503 × 500: 503 significa que uma dependência (o banco) falhou e a op
 - M3: `startAt` com segundos (`2027-03-10T10:00:00`) é rejeitado com 400 `VALIDATION_ERROR`, porque o formato do contrato é sem segundos. Um início exatamente igual ao "agora" do `Clock` não é passado e é aceito.
 - M3: o cabeçalho `Location` do 201 traz a URL absoluta (`http://host:porta/appointments/{id}`).
 - M3: ordem das verificações da criação registrada em `docs/regras-e-decisoes.md`. Nenhuma rota, campo ou código de erro mudou.
+- `v1.2.1` (correção de defeito): `startAt` passou a ser lido com validação estrita. Antes, uma data inexistente era ajustada em silêncio (`2027-02-29` virava `2027-02-28` e a resposta era 201 com outro dia) e um ano com mais de 4 dígitos podia estourar no cálculo do fim (500). Também passaram a ser recusados `serviceId` decimal (era truncado para outro serviço) e nome ou contato só com caracteres invisíveis (`U+00A0`, `U+200B`). `CannotCreateTransactionException` passou a responder 503, como as demais falhas de banco. Nenhuma rota, campo ou código de erro mudou.

@@ -8,6 +8,7 @@ data/
 # Resultados do k6: as rodadas do M7 são versionadas; aquecimentos e testes locais, não.
 desempenho/resultados/aquecimento-*
 desempenho/resultados/teste-*
+desempenho/resultados/exp-*
 # Execuções ao vivo da gravação do vídeo (docs/roteiro-video.md): não se misturam às rodadas oficiais.
 desempenho/resultados/video-*
 

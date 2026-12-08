@@ -30,7 +30,7 @@ Na prática, são os três tipos clássicos de falha que se simulam com dublês 
 
 ## Como os testes funcionam
 
-- **Pontos de injeção em componentes próprios.** Os três componentes foram criados no M3 justamente para isso: não têm `@Transactional` próprio (participam da transação de quem chama) e são beans da aplicação, então o `@MockitoSpyBean` envolve o bean real. Repositórios do Spring Data não são espionados, porque são proxies gerados e espioná-los é frágil.
+- **Pontos de injeção em componentes próprios.** Os três componentes ficam separados justamente para isso (`ConsultaDeConflitos` veio do M2, usado pela disponibilidade; `ConfirmacaoDeAgendamento` e `AtualizacaoDeStatus` foram criados no M3): não têm `@Transactional` próprio (participam da transação de quem chama) e são beans da aplicação, então o `@MockitoSpyBean` envolve o bean real. Repositórios do Spring Data não são espionados, porque são proxies gerados e espioná-los é frágil.
 - **`@MockitoSpyBean` sobre o bean real.** O spy do Mockito mantém o comportamento real e só muda o método escolhido, com `doAnswer` (lógica própria, inclusive chamar o método real antes de falhar) ou `doThrow`. Com `doThrow` se injeta uma exceção; com `doAnswer`, uma espera (latência) ou um dado corrompido (resposta malformada). O papel desse objeto na classificação de dublês está em [Dublês de teste](#dublês-de-teste-stub-mock-e-spy).
 
 - **Um único contexto Spring.** Cada combinação diferente de spies cria um contexto novo. Os três spies ficam juntos numa só classe, o que custa um contexto extra para a suíte. O reset padrão do spy, depois de cada teste, devolve o comportamento real.
@@ -41,7 +41,7 @@ Na prática, são os três tipos clássicos de falha que se simulam com dublês 
 - **Isolamento do FI4.** O FI4 dispara o POST lento numa thread própria. No encerramento, mesmo se uma asserção falhar no meio, o teste libera o latch e **espera** esse POST terminar (no máximo 30 s) antes de acabar. Sem isso, o POST lento gravaria 10:00 depois da limpeza do teste seguinte e o contaminaria (corrigido na `v1.1`; contraprova 5 em [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md#5-isolamento-do-fi4-uma-falha-no-fi4-não-pode-contaminar-o-teste-seguinte)).
 - **Linha de resumo no log.** Cada teste escreve uma linha `FIx | ...` com o estado antes, dentro, depois e a recuperação. É a base das evidências.
 
-Critério 503 × 500 (contrato): 503 `SERVICE_UNAVAILABLE` significa que uma dependência (o banco) falhou e a operação pode ser repetida depois; 500 `INTERNAL_ERROR` significa defeito inesperado da aplicação. Os FI simulam falhas de banco e por isso esperam 503; a variante do FI1 simula um defeito e espera 500.
+Critério 503 × 500 (contrato): 503 `SERVICE_UNAVAILABLE` significa que uma dependência (o banco) falhou e a operação pode ser repetida depois; 500 `INTERNAL_ERROR` significa defeito inesperado da aplicação. Os cenários FI1 a FI4 simulam falhas de banco e por isso esperam 503; a variante do FI1 simula um defeito e o FI5, um dado corrompido, e os dois esperam 500.
 
 ### Dublês de teste: Stub, Mock e Spy
 
@@ -81,7 +81,7 @@ Por isso a verificação principal de todos os cenários é **de estado** (a res
 | FI4 | RF02 criar (decisão 7) | latência na consulta de conflitos de um pedido, que fica segurando a agenda | 503 para o outro pedido após ~10 s; 201 para o lento | exatamente 1 agendamento, nada duplicado |
 | FI5 | RF05 disponibilidade e RF02 criar | consulta de conflitos devolve registro corrompido (fim antes do início) | 500 sem `slots` na disponibilidade; 409 na criação, decidido sobre o registro corrompido (o spy confirma que a falha chegou aos dois fluxos) | nenhum horário informado como livre; nada gravado (0 `PENDING`, `confirmar` nunca chamado); registro real intacto |
 
-Execução da classe no Docker (`docker compose run --rm test test -Dtest=InjecaoDeFalhasTest`, versão final `v1.2`; o log de origem foi gerado por esse mesmo comando), com a linha de resumo que cada cenário escreve e `Tests run: 6, Failures: 0`:
+Execução da classe no Docker (`docker compose run --rm test test -Dtest=InjecaoDeFalhasTest`, `v1.2`, cuja classe de Fault Injection é a mesma da `v1.2.1` a menos do nome de uma constante; o log de origem foi gerado por esse mesmo comando), com a linha de resumo que cada cenário escreve e `Tests run: 6, Failures: 0`:
 
 ![Execução dos testes de Fault Injection](../evidencias/falhas/prints/01-execucao-fault-injection.png)
 
@@ -185,7 +185,7 @@ Testes tradicionais validam a **correção** (o software faz a coisa certa) e a 
 | --- | --- |
 | Pedido lento (10:00) | preso na consulta de conflitos, segurando a agenda |
 | Disponibilidade durante a espera | 200 em 7 ms, 19 horários (o pedido lento ainda não gravou nada) |
-| Outro pedido (14:00) | 503 `SERVICE_UNAVAILABLE` depois de 10.011 ms (entre 10.008 e 10.027 ms em todas as execuções registradas no Docker) |
+| Outro pedido (14:00) | 503 `SERVICE_UNAVAILABLE` depois de 10.011 ms (entre 10.008 e 10.016 ms nas execuções com log nesta versão; uma execução de 2026-12-06, no histórico do Git, commit `44b83cc`, deu 10.027 ms) |
 | Banco durante a espera | 0 agendamentos |
 | Pedido lento, depois de liberado | 201 |
 | Depois | 1 agendamento (sem duplicar) |
@@ -221,7 +221,7 @@ Testes tradicionais validam a **correção** (o software faz a coisa certa) e a 
 
 ## Contraprova: os testes detectam a regressão
 
-Para mostrar que os testes não passam "por acaso", regressões foram introduzidas temporariamente no código de produção e os testes foram executados (as alterações **não** foram versionadas). Trechos em [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md#contraprova); o log de cada execução (com o `diff` da alteração e a saída sem cortes) está em [evidencias/falhas/contraprovas/](../evidencias/falhas/contraprovas/) e [contraprova-isolamento-fi4.log](../evidencias/falhas/contraprova-isolamento-fi4.log).
+Para mostrar que os testes não passam "por acaso", regressões foram introduzidas temporariamente no código de produção e os testes foram executados (as alterações **não** foram versionadas). Trechos em [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md#contraprova); o log de cada execução das contraprovas 1 a 4 (com o `diff` da alteração e a saída sem cortes) está em [evidencias/falhas/contraprovas/](../evidencias/falhas/contraprovas/). A contraprova 5 tem um log resumido, só com as linhas de resultado do Surefire das duas execuções (antes e depois do ajuste), em [contraprova-isolamento-fi4.log](../evidencias/falhas/contraprova-isolamento-fi4.log).
 
 | Regressão temporária | Resultado esperado |
 | --- | --- |
@@ -284,4 +284,4 @@ Detalhes e saídas em texto:
 
 - [evidencias/falhas/m5-fault-injection.md](../evidencias/falhas/m5-fault-injection.md): por cenário, o que foi observado antes, dentro da transação, na resposta, depois e na recuperação; a estabilidade em execuções repetidas; as 5 contraprovas
 - [evidencias/falhas/m5-falhas-terminal.log](../evidencias/falhas/m5-falhas-terminal.log): saída da execução da classe (fonte do print 01)
-- [evidencias/falhas/m5-testes.log](../evidencias/falhas/m5-testes.log): suíte completa passando (176 testes; print em [evidencias/bdd/prints/03-suite-completa.png](../evidencias/bdd/prints/03-suite-completa.png))
+- [evidencias/falhas/m5-testes.log](../evidencias/falhas/m5-testes.log): suíte completa passando (186 testes na `v1.2.1`; print em [evidencias/bdd/prints/03-suite-completa.png](../evidencias/bdd/prints/03-suite-completa.png))

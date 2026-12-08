@@ -1,0 +1,130 @@
+# Confirmação do desempenho depois da correção da v1.2.1 (execução de 2026-12-07, mesma máquina do M7)
+# v1.0 = cd900cd (versão medida); v1.2.1 = branch auditoria-completa-v1.2.1, commit 173978a (código corrigido)
+# As duas versões rodam alternadas, nas mesmas condições, com o mesmo carga.js: o que interessa é a diferença entre elas, e não o valor absoluto.
+# Cada rodada: container recriado (banco zerado, massa gerada), espera de MASSA PRONTA, aquecimento de 30 s com 10 VUs (descartado) e 1 min medido.
+# Mudança na aplicação entre as duas (git diff --stat v1.0 HEAD -- src/main pom.xml Dockerfile docker-compose.yml):
+#    .../agendafacil/agenda/ConsultaDeConflitos.java    |  3 ++-
+#    .../java/com/agendafacil/config/OpenApiConfig.java |  2 +-
+#    .../com/agendafacil/domain/AppointmentStatus.java  |  6 +-----
+#    .../agendafacil/error/GlobalExceptionHandler.java  | 11 +++++++++++
+#    .../com/agendafacil/error/ValidationException.java | 13 ------------
+#    .../com/agendafacil/web/AppointmentController.java |  3 +++
+#    .../agendafacil/web/CreateAppointmentRequest.java  | 23 +++++++++++++++++++++-
+#    .../java/com/agendafacil/web/ExemplosOpenApi.java  |  2 ++
+#    src/main/java/com/agendafacil/web/Formatos.java    |  7 +++++++
+#    src/main/resources/application.properties          |  3 +++
+#    10 files changed, 52 insertions(+), 21 deletions(-)
+
+===== confirmacao-v1.0-A-1 (10 VUs) 18:03:37
+MASSA PRONTA: 567 registros (504 CONFIRMED, 63 CANCELLED) em 1366 ms
+(aquecimento de 30 s descartado)
+     ✓ status 200
+     ✓ tem lista de horários
+     ✓ 2 horários livres (12:00 e 17:00)
+     checks.........................: 100.00% ✓ 17550     ✗ 0   
+   ✓ http_req_duration..............: avg=1.64ms   min=308.39µs med=1.54ms   p(90)=2.37ms   p(95)=2.68ms   max=6.76ms  
+       { expected_response:true }...: avg=1.64ms   min=308.39µs med=1.54ms   p(90)=2.37ms   p(95)=2.68ms   max=6.76ms  
+   ✓ http_req_failed................: 0.00%   ✓ 0         ✗ 5852
+     http_reqs......................: 5852    97.429983/s
+     iteration_duration.............: avg=102.63ms min=100.6ms  med=102.57ms p(90)=103.54ms p(95)=103.89ms max=106.44ms
+     iterations.....................: 5850    97.396685/s
+
+===== confirmacao-v1.2.1-A-1 (10 VUs) 18:05:25
+MASSA PRONTA: 567 registros (504 CONFIRMED, 63 CANCELLED) em 1199 ms
+(aquecimento de 30 s descartado)
+     ✓ status 200
+     ✓ tem lista de horários
+     ✓ 2 horários livres (12:00 e 17:00)
+     checks.........................: 100.00% ✓ 17520     ✗ 0   
+   ✓ http_req_duration..............: avg=1.8ms    min=338.8µs  med=1.68ms   p(90)=2.66ms   p(95)=3.03ms   max=5.76ms  
+       { expected_response:true }...: avg=1.8ms    min=338.8µs  med=1.68ms   p(90)=2.66ms   p(95)=3.03ms   max=5.76ms  
+   ✓ http_req_failed................: 0.00%   ✓ 0         ✗ 5842
+     http_reqs......................: 5842    97.254385/s
+     iteration_duration.............: avg=102.82ms min=100.4ms  med=102.75ms p(90)=103.89ms p(95)=104.29ms max=106.35ms
+     iterations.....................: 5840    97.22109/s
+
+===== confirmacao-v1.0-B-1 (30 VUs) 18:07:13
+MASSA PRONTA: 567 registros (504 CONFIRMED, 63 CANCELLED) em 1339 ms
+(aquecimento de 30 s descartado)
+     ✓ status 200
+     ✓ tem lista de horários
+     ✓ 2 horários livres (12:00 e 17:00)
+     checks.........................: 100.00% ✓ 52560      ✗ 0    
+   ✓ http_req_duration..............: avg=1.8ms    min=228.56µs med=1.62ms   p(90)=2.78ms   p(95)=3.23ms   max=8.04ms  
+       { expected_response:true }...: avg=1.8ms    min=228.56µs med=1.62ms   p(90)=2.78ms   p(95)=3.23ms   max=8.04ms  
+   ✓ http_req_failed................: 0.00%   ✓ 0          ✗ 17522
+     http_reqs......................: 17522   291.850625/s
+     iteration_duration.............: avg=102.77ms min=100.43ms med=102.67ms p(90)=103.97ms p(95)=104.49ms max=109.62ms
+     iterations.....................: 17520   291.817313/s
+
+===== confirmacao-v1.2.1-B-1 (30 VUs) 18:09:00
+MASSA PRONTA: 567 registros (504 CONFIRMED, 63 CANCELLED) em 1190 ms
+(aquecimento de 30 s descartado)
+     ✓ status 200
+     ✓ tem lista de horários
+     ✓ 2 horários livres (12:00 e 17:00)
+     checks.........................: 100.00% ✓ 52560      ✗ 0    
+   ✓ http_req_duration..............: avg=1.8ms    min=250.24µs med=1.65ms   p(90)=2.73ms   p(95)=3.23ms   max=6.91ms  
+       { expected_response:true }...: avg=1.8ms    min=250.24µs med=1.65ms   p(90)=2.73ms   p(95)=3.23ms   max=6.91ms  
+   ✓ http_req_failed................: 0.00%   ✓ 0          ✗ 17522
+     http_reqs......................: 17522   291.800172/s
+     iteration_duration.............: avg=102.79ms min=100.44ms med=102.68ms p(90)=103.97ms p(95)=104.48ms max=108.29ms
+     iterations.....................: 17520   291.766865/s
+
+===== confirmacao-v1.2.1-A-2 (10 VUs) 18:10:49
+MASSA PRONTA: 567 registros (504 CONFIRMED, 63 CANCELLED) em 1198 ms
+(aquecimento de 30 s descartado)
+     ✓ status 200
+     ✓ tem lista de horários
+     ✓ 2 horários livres (12:00 e 17:00)
+     checks.........................: 100.00% ✓ 17520     ✗ 0   
+   ✓ http_req_duration..............: avg=1.78ms   min=333.65µs med=1.67ms  p(90)=2.62ms   p(95)=2.92ms   max=8.6ms   
+       { expected_response:true }...: avg=1.78ms   min=333.65µs med=1.67ms  p(90)=2.62ms   p(95)=2.92ms   max=8.6ms   
+   ✓ http_req_failed................: 0.00%   ✓ 0         ✗ 5842
+     http_reqs......................: 5842    97.281333/s
+     iteration_duration.............: avg=102.79ms min=100.5ms  med=102.7ms p(90)=103.83ms p(95)=104.27ms max=109.41ms
+     iterations.....................: 5840    97.248029/s
+
+===== confirmacao-v1.0-A-2 (10 VUs) 18:12:37
+MASSA PRONTA: 567 registros (504 CONFIRMED, 63 CANCELLED) em 1224 ms
+(aquecimento de 30 s descartado)
+     ✓ status 200
+     ✓ tem lista de horários
+     ✓ 2 horários livres (12:00 e 17:00)
+     checks.........................: 100.00% ✓ 17520     ✗ 0   
+   ✓ http_req_duration..............: avg=1.78ms   min=392.27µs med=1.65ms   p(90)=2.59ms   p(95)=2.95ms   max=6.86ms  
+       { expected_response:true }...: avg=1.78ms   min=392.27µs med=1.65ms   p(90)=2.59ms   p(95)=2.95ms   max=6.86ms  
+   ✓ http_req_failed................: 0.00%   ✓ 0         ✗ 5842
+     http_reqs......................: 5842    97.29362/s
+     iteration_duration.............: avg=102.78ms min=100.62ms med=102.68ms p(90)=103.76ms p(95)=104.14ms max=107.96ms
+     iterations.....................: 5840    97.260312/s
+
+===== confirmacao-v1.2.1-B-2 (30 VUs) 18:14:23
+MASSA PRONTA: 567 registros (504 CONFIRMED, 63 CANCELLED) em 1254 ms
+(aquecimento de 30 s descartado)
+     ✓ status 200
+     ✓ tem lista de horários
+     ✓ 2 horários livres (12:00 e 17:00)
+     checks.........................: 100.00% ✓ 52560      ✗ 0    
+   ✓ http_req_duration..............: avg=1.77ms   min=306.74µs med=1.62ms   p(90)=2.65ms   p(95)=3.06ms   max=13.64ms 
+       { expected_response:true }...: avg=1.77ms   min=306.74µs med=1.62ms   p(90)=2.65ms   p(95)=3.06ms   max=13.64ms 
+   ✓ http_req_failed................: 0.00%   ✓ 0          ✗ 17522
+     http_reqs......................: 17522   291.880875/s
+     iteration_duration.............: avg=102.76ms min=100.4ms  med=102.65ms p(90)=103.96ms p(95)=104.41ms max=114.41ms
+     iterations.....................: 17520   291.847559/s
+
+===== confirmacao-v1.0-B-2 (30 VUs) 18:16:11
+MASSA PRONTA: 567 registros (504 CONFIRMED, 63 CANCELLED) em 1207 ms
+(aquecimento de 30 s descartado)
+     ✓ status 200
+     ✓ tem lista de horários
+     ✓ 2 horários livres (12:00 e 17:00)
+     checks.........................: 100.00% ✓ 52560      ✗ 0    
+   ✓ http_req_duration..............: avg=1.81ms   min=284.88µs med=1.67ms   p(90)=2.67ms   p(95)=3.05ms   max=9.24ms  
+       { expected_response:true }...: avg=1.81ms   min=284.88µs med=1.67ms   p(90)=2.67ms   p(95)=3.05ms   max=9.24ms  
+   ✓ http_req_failed................: 0.00%   ✓ 0          ✗ 17522
+     http_reqs......................: 17522   291.716264/s
+     iteration_duration.............: avg=102.82ms min=100.43ms med=102.74ms p(90)=103.89ms p(95)=104.33ms max=109.61ms
+     iterations.....................: 17520   291.682967/s
+
+FIM 18:18:02

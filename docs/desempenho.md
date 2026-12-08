@@ -20,15 +20,28 @@ git checkout v1.0
 git rev-parse HEAD     # deve mostrar cd900cd7ac5a15d5d8587ba9e189c920eafddf87
 ```
 
-Regra do plano: depois da tag, só entram correções de defeito. Uma correção gera uma nova tag (`v1.0.1`) e obriga a repetir as medições e regravar os trechos de vídeo afetados.
+Regra do plano: depois da tag, só entram correções de defeito, e uma correção que mude a aplicação gera uma nova tag e obriga a conferir o desempenho de novo e a regravar os trechos de vídeo afetados. A `v1.1` e a `v1.2` não mudaram a aplicação (só testes, documentação, evidências e o script k6); a `v1.2.1` é a primeira correção de defeito.
 
-### Versão final (entrega e gravação): `v1.2`
+### Versão final (entrega e gravação): `v1.2.1`
 
-A tag `v1.2` (commit `878f415`) é a versão final do repositório (a `v1.1`, commit `eb1706e`, foi a final anterior). Depois da `v1.0` entraram **só testes, documentação, evidências e o script k6**; nenhuma correção de defeito. O código de produção é o mesmo, então as medições abaixo, feitas na `v1.0`, valem para a `v1.2` sem repetição:
+A `v1.2.1` é a versão final (antes dela, a `v1.2`, commit `878f415`, e a `v1.1`, commit `eb1706e`). Ela corrige um defeito de entrada na criação: uma data inexistente no corpo do `POST /appointments` (`2027-02-29`) era ajustada para outro dia e gravada com 201. A correção muda a leitura do corpo do `POST`, o tratador de erros (503 também para `CannotCreateTransactionException`) e detalhes sem efeito em execução (documentação do Swagger, comentários, código que não era usado):
 
 ```bash
-git diff --stat v1.0 v1.2 -- src/main pom.xml Dockerfile docker-compose.yml   # saída vazia: aplicação idêntica
+git diff --stat v1.0 v1.2.1 -- src/main pom.xml Dockerfile docker-compose.yml
 ```
+
+O endpoint medido (`GET /appointments/availability`) não tem corpo e não passa por nenhum dos trechos alterados. Para conferir na prática, a `v1.0` e a `v1.2.1` foram medidas **alternadas, na mesma sessão e nas mesmas condições**, com o mesmo `carga.js` e o mesmo roteiro de cada rodada (container recriado, massa gerada, aquecimento de 30 s descartado): 2 rodadas de A e 2 de B para cada versão, na ordem v1.0-A, v1.2.1-A, v1.0-B, v1.2.1-B, v1.2.1-A, v1.0-A, v1.2.1-B, v1.0-B. Média das 2 rodadas:
+
+| Métrica | A `v1.0` | A `v1.2.1` | B `v1.0` | B `v1.2.1` |
+| --- | --- | --- | --- | --- |
+| Tempo médio (ms) | 1,71 (1,65 · 1,78) | 1,79 (1,80 · 1,79) | 1,81 (1,80 · 1,82) | 1,79 (1,81 · 1,78) |
+| p95 (ms) | 2,82 (2,69 · 2,96) | 2,98 (3,03 · 2,93) | 3,15 (3,23 · 3,06) | 3,15 (3,23 · 3,06) |
+| Requisições por segundo | 97,36 | 97,27 | 291,78 | 291,84 |
+| Taxa de erros | 0% | 0% | 0% | 0% |
+
+As duas versões ficam dentro da variação entre rodadas da mesma versão: em B são praticamente iguais, e em A a diferença (0,08 ms na média) é menor que a diferença entre as duas rodadas da própria `v1.0` (0,13 ms). Não há diferença mensurável causada pela correção, e as conclusões da análise valem para a `v1.2.1`. Por isso as medições oficiais continuam sendo as 6 rodadas da `v1.0` descritas abaixo.
+
+Nessa sessão de confirmação, os valores absolutos das **duas** versões ficaram mais altos que os do M7 (tempo médio de ~1,7 a 1,8 ms contra 1,41 a 1,43 ms; p95 de ~2,8 a 3,2 ms contra 2,01 a 2,33 ms), com o RPS praticamente igual. Como a `v1.0` subiu tanto quanto a `v1.2.1`, a causa é o estado da máquina naquele momento (outra hora do dia, outros programas abertos), e não o código. Isso reforça a limitação de rodar tudo na mesma máquina e mostra por que só se comparam números medidos na mesma sessão. Saída das 8 rodadas: [evidencias/desempenho/confirmacao-v1.2.1.log](../evidencias/desempenho/confirmacao-v1.2.1.log); arquivos: `desempenho/resultados/confirmacao-*.json`.
 
 O que mudou depois da `v1.0` no que diz respeito a este documento: o script `desempenho/carga.js` (escrito no M7, commit `149966b`, e usado nas 6 rodadas) ganhou `thresholds` na `v1.1` (seção [SLO de referência](#slo-de-referência-e-critério-de-aceitação)). Os `thresholds` só definem o critério de aprovação do teste; VUs, duração, pausa, endpoint e checks continuam iguais.
 
@@ -62,7 +75,7 @@ Atenção às datas: a RN03 impede criar agendamentos no passado, e o perfil `ca
 | Experimento B | 30 VUs por 1 minuto |
 | Rodadas | 3 de cada, alternando A1, B1, A2, B2, A3, B3; reporta-se a mediana de cada métrica |
 | Antes de cada rodada | container da aplicação removido e recriado (JVM nova, banco zerado, massa gerada de novo), espera da linha `MASSA PRONTA: 567 registros` e aquecimento de 30 s com 10 VUs, descartado (JIT do Java) |
-| Verificações (`check`) | status 200, corpo com a lista `slots` e exatamente 2 horários livres (12:00 e 17:00); o `setup()` aborta se a API não responder ou se houver menos de 567 agendamentos |
+| Verificações (`check`) | status 200, corpo com a lista `slots` e exatamente 2 horários livres (o check conta os horários, sem conferir quais são; na massa, os 2 livres de 2027-03-10 são 12:00 e 17:00, conferidos no M6); o `setup()` aborta se a API não responder ou se houver menos de 567 agendamentos |
 | Uso de CPU e memória | `docker stats --no-stream` a cada ~9 s durante cada experimento ([evidencias/desempenho/docker-stats/](../evidencias/desempenho/docker-stats/)) |
 | Datas | medição em 2026-12-07, antes de 2027-03-01: a massa e a data consultada são as da `v1.0`, sem mudança de configuração |
 
@@ -72,7 +85,7 @@ Ambiente (a mesma máquina para tudo, sem outros programas pesados abertos):
 | --- | --- |
 | CPU | Intel Core i7-13620H (10 núcleos, 16 threads) |
 | Memória | 23,7 GB (12 GB disponíveis para a VM do Docker) |
-| Sistema | Windows 11 Home 10.0.26200, Docker Desktop 29.3.1 (WSL2, kernel 6.6.87.2), 16 CPUs na VM |
+| Sistema | Windows 11 Home 10.0.26200, Docker Engine 29.3.1 no Docker Desktop (WSL2, kernel 6.6.87.2), 16 CPUs na VM |
 | Aplicação | `v1.0` (`cd900cd`), imagem `eclipse-temurin:21.0.13_9-jre-noble`, Spring Boot 4.1.3, H2 em arquivo, perfil `carga`, configuração padrão de Tomcat e HikariCP |
 | k6 | container `grafana/k6:2.3.0` na mesma máquina e na mesma rede do Compose (`http://app:8080`) |
 
@@ -136,7 +149,7 @@ Métricas auxiliares (mediana das 3 rodadas):
 
 **O que as métricas contêm.** Os valores do k6 incluem, além das requisições ao endpoint medido, as **2 requisições do `setup()`** (`GET /services` e `GET /appointments`, que conferem se a API está no ar e se a massa está completa). Isso vale para **todas** as métricas da tabela, e não só para o RPS: `http_reqs` (contagem e taxa), `http_req_failed` e `http_req_duration` (médio, p95, mediana e máximo). São 2 de 5.872 requisições em A (0,03%) e 2 de 17.612 em B (0,01%). No tempo médio e no p95 o efeito é desprezível: 2 amostras não deslocam o percentil 95 de 5.872. No **tempo máximo**, não é possível dizer, com os arquivos guardados, se o maior valor de cada rodada veio do endpoint medido ou de uma das requisições do `setup()`, porque o k6 não separa as amostras por endpoint no resumo. Há só um indício indireto, pela duração das iterações (ver [Limitações](#limitações)). Por isso o máximo é só uma métrica auxiliar. Os resultados guardados não foram recalculados; uma nova medição só com o endpoint (requisições marcadas com uma tag e a submétrica correspondente) está nas melhorias.
 
-As 6 rodadas ficaram muito próximas entre si (RPS com variação abaixo de 0,1%; p95 com amplitude de 0,08 ms em A e de 0,07 ms em B, ou seja, até 0,06 ms da mediana), o que dá confiança à mediana. Arquivos: [desempenho/resultados/](../desempenho/resultados/). Prints: [evidencias/desempenho/prints/](../evidencias/desempenho/prints/), com o comparativo em [07-comparativo-A-B.png](../evidencias/desempenho/prints/07-comparativo-A-B.png).
+As 6 rodadas ficaram muito próximas entre si (RPS com variação abaixo de 0,1%; p95 com amplitude de 0,08 ms em A e de 0,07 ms em B, ou seja, até 0,05 ms da mediana), o que dá confiança à mediana. Arquivos: [desempenho/resultados/](../desempenho/resultados/). Prints: [evidencias/desempenho/prints/](../evidencias/desempenho/prints/), com o comparativo em [07-comparativo-A-B.png](../evidencias/desempenho/prints/07-comparativo-A-B.png).
 
 ## SLO de referência e critério de aceitação
 
@@ -167,11 +180,11 @@ As perguntas abaixo respondem aos itens de análise do enunciado: resultados e c
 
 **Média e p95 se afastaram?** Pouco. A média quase não mudou (+1,5%) e a mediana até caiu (1,37 → 1,28 ms). O p95 subiu 16% (2,01 → 2,33 ms) e a distância entre média e p95 passou de 0,60 para 0,90 ms; o máximo também foi maior em B (até 14,3 ms numa rodada; há indício de que veio do endpoint medido, ver [Limitações](#limitações)). Isso mostra uma cauda um pouco mais pesada com 30 VUs. Uma explicação compatível, **não verificada** (não houve medição de filas, threads nem pausas da JVM), é que de vez em quando duas ou mais requisições chegam juntas e uma espera a outra. Em valores absolutos o efeito é de décimos de milissegundo, longe de formar fila. A mediana menor em B é compatível com a JVM mais "quente" (mais requisições compiladas pelo JIT e dados em cache) quando o tráfego é maior, mas essa explicação não foi verificada.
 
-**Houve erros?** Não. Nenhuma requisição falhou nas 6 rodadas (`http_req_failed` = 0%) e todos os checks passaram, inclusive o que confere que a resposta traz exatamente os 2 horários livres esperados. A aplicação respondeu certo sob carga, e não apenas rápido.
+**Houve erros?** Não. Nenhuma requisição falhou nas 6 rodadas (`http_req_failed` = 0%) e todos os checks passaram, inclusive o que confere que a resposta traz exatamente 2 horários livres, a quantidade esperada pela massa (o check conta os horários; quais são, 12:00 e 17:00, foi conferido no M6). A aplicação respondeu certo sob carga, e não apenas rápido.
 
 **A aplicação apresentou limitações com o aumento da carga? Qual o gargalo provável?** Não: de 10 para 30 usuários, a aplicação atendeu 3 vezes mais requisições sem erros e com tempo médio praticamente igual; só a cauda (p95) subiu, em 0,3 ms. Nenhum recurso chegou perto do limite nesse perfil de carga; o fator limitante foi a pausa do próprio script. As evidências:
 
-- CPU da aplicação entre ~10% e 14% de **um** núcleo em B, numa VM com 16; o pico de 36% a 45% aparece só na primeira amostra, logo após o início, e cai em seguida.
+- CPU da aplicação entre ~10% e 14% de **um** núcleo em B, numa VM com 16; o pico de 40% a 45% aparece só na primeira amostra, logo após o início, e cai em seguida (em A, a amostra isolada de 36% é a terceira da rodada A1).
 - Pela lei de Little, a concorrência média dentro do servidor é RPS × tempo = 293 × 0,00143 s ≈ 0,4 requisição em B. O pool padrão do HikariCP (10 conexões) e o do Tomcat (200 threads) ficam praticamente ociosos.
 - O k6 usou cerca de 10% de um núcleo em B: a disputa de CPU com a aplicação existiu, mas foi pequena.
 

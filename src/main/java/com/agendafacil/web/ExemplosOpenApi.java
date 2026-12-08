@@ -57,6 +57,8 @@ final class ExemplosOpenApi {
             {"code": "TIME_CONFLICT", "message": "Horário não está disponível"}""";
     static final String ERRO_JA_CANCELADO = """
             {"code": "ALREADY_CANCELLED", "message": "Agendamento 1 já está cancelado"}""";
+    static final String ERRO_CONTENT_TYPE = """
+            {"code": "UNSUPPORTED_MEDIA_TYPE", "message": "Content-Type não suportado; use application/json"}""";
     static final String ERRO_BANCO = """
             {"code": "SERVICE_UNAVAILABLE", "message": "Serviço temporariamente indisponível; tente novamente"}""";
 

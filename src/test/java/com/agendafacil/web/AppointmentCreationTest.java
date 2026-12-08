@@ -280,6 +280,63 @@ class AppointmentCreationTest extends IntegrationTestBase {
         assertThat(appointmentRepository.count()).isZero();
     }
 
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "29 de fevereiro em ano não bissexto | 2027-02-29T10:00",
+            "31 de abril                         | 2027-04-31T10:00",
+            "hora 24:00                          | 2027-03-10T24:00",
+            "ano fora do intervalo               | +999999999-12-31T10:00"
+    })
+    @DisplayName("Data ou hora inexistente: 400 VALIDATION_ERROR, sem ajustar para outro dia e sem gravar")
+    void dataInexistente(String caso, String inicio) {
+        post(corpo(inicio))
+                .expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.code").isEqualTo("VALIDATION_ERROR");
+        assertThat(appointmentRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("29 de fevereiro em ano bissexto continua aceito (a validação estrita não rejeita data válida)")
+    void vinteENoveDeFevereiroEmAnoBissexto() {
+        post(corpo("2028-02-29T10:00"))
+                .expectStatus().isCreated()
+                .expectBody().jsonPath("$.startAt").isEqualTo("2028-02-29T10:00");
+    }
+
+    @Test
+    @DisplayName("serviceId decimal: 400 VALIDATION_ERROR (não é arredondado para outro serviço)")
+    void serviceIdDecimal() {
+        client.post().uri("/appointments").contentType(MediaType.APPLICATION_JSON)
+                .body("{\"clientName\":\"Ana\",\"clientContact\":\"a@b.com\",\"serviceId\":"
+                        + corte.getId() + ".7,\"startAt\":\"2027-03-10T10:00\"}")
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.code").isEqualTo("VALIDATION_ERROR");
+        assertThat(appointmentRepository.count()).isZero();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "nome só com espaço não separável (U+00A0)    | clientName    | 00A0",
+            "nome só com espaço de largura zero (U+200B)  | clientName    | 200B",
+            "contato só com espaço não separável (U+00A0) | clientContact | 00A0 00A0"
+    })
+    @DisplayName("RN01: nome ou contato só com caracteres invisíveis: 400 VALIDATION_ERROR")
+    void soCaracteresInvisiveis(String caso, String campo, String codigos) {
+        StringBuilder valor = new StringBuilder();
+        for (String codigo : codigos.split(" ")) {
+            valor.appendCodePoint(Integer.parseInt(codigo, 16));
+        }
+        var corpo = new java.util.HashMap<>(corpo("2027-03-10T10:00"));
+        corpo.put(campo, valor.toString());
+        post(corpo)
+                .expectStatus().isBadRequest()
+                .expectBody()
+                .jsonPath("$.code").isEqualTo("VALIDATION_ERROR")
+                .jsonPath("$.message").isEqualTo(campo + ": deve conter letras ou números");
+        assertThat(appointmentRepository.count()).isZero();
+    }
+
     @Test
     @DisplayName("Sem corpo: 400 VALIDATION_ERROR")
     void semCorpo() {

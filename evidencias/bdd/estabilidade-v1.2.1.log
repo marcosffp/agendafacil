@@ -1,0 +1,13 @@
+# 3 execuções seguidas de docker compose run --rm test test -Dtest="RunCucumberTest,InjecaoDeFalhasTest#fi5*" (branch auditoria-completa-v1.2.1, versão final v1.2.1, 2026-12-08) - linhas de resumo do Maven Surefire
+== execução 1 (09:58:09)
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 82.19 s -- in Fault Injection (M5)
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.045 s -- in com.agendafacil.bdd.RunCucumberTest
+[INFO] BUILD SUCCESS
+== execução 2 (10:00:26)
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 46.66 s -- in Fault Injection (M5)
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.990 s -- in com.agendafacil.bdd.RunCucumberTest
+[INFO] BUILD SUCCESS
+== execução 3 (10:01:33)
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 70.55 s -- in Fault Injection (M5)
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 15.29 s -- in com.agendafacil.bdd.RunCucumberTest
+[INFO] BUILD SUCCESS

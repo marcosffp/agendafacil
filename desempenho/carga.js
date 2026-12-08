@@ -47,6 +47,7 @@ export default function () {
   check(res, {
     'status 200': (r) => r.status === 200,
     'tem lista de horários': (r) => r.status === 200 && Array.isArray(r.json('slots')),
+    // Conta os horários livres (a massa deixa 2 por dia); quais são (12:00 e 17:00) foi conferido no M6.
     '2 horários livres (12:00 e 17:00)': (r) => r.status === 200 && r.json('slots').length === 2,
   });
   sleep(0.1);

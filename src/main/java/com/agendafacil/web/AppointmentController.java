@@ -82,6 +82,9 @@ public class AppointmentController {
     @ApiResponse(responseCode = "409", description = "Conflito com agendamento ativo (TIME_CONFLICT)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(value = ExemplosOpenApi.ERRO_CONFLITO)))
+    @ApiResponse(responseCode = "415", description = "Content-Type diferente de application/json (UNSUPPORTED_MEDIA_TYPE)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class),
+                    examples = @ExampleObject(value = ExemplosOpenApi.ERRO_CONTENT_TYPE)))
     @ApiResponse(responseCode = "503", description = "Banco indisponível; nada é gravado",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class),
                     examples = @ExampleObject(value = ExemplosOpenApi.ERRO_BANCO)))

@@ -28,9 +28,9 @@ O cenário de `exemplo.feature` ("Consultar os serviços cadastrados", funcional
 | C5 Rejeitar data passada (esquema: ontem 10:00, hoje 08:30) | falha e regra | RN03 | relógio em 2027-03-01 09:00 | um cliente pede um horário já passado | 400 `PAST_DATE`, nada gravado |
 | C6 Rejeitar agendamento sem nome ou sem contato (esquema: sem `clientName`, sem `clientContact`) | falha | RN01 | serviço de 60 min | cliente pede sem o campo do exemplo | 400 `VALIDATION_ERROR`, "clientName: é obrigatório" ou "clientContact: é obrigatório", nada gravado |
 | C7 Rejeitar cancelamento repetido | falha e regra | RN05 | agendamento cancelado às 09:00 (a resposta e o banco registram `cancelledAt` = 09:00) e, depois, passam-se 30 minutos | o cliente tenta cancelar de novo, às 09:30 | 409 `ALREADY_CANCELLED`; continua cancelado com `cancelledAt` = 09:00 (o do primeiro cancelamento, e não o horário da nova tentativa) e nenhum registro novo |
-| C10 Rejeitar cancelamento de agendamento inexistente | falha e regra | RN05 | agendamento ativo amanhã às 10:00 | o cliente tenta cancelar um id que não existe | 404 `APPOINTMENT_NOT_FOUND`; o agendamento existente continua `CONFIRMED`, sem `cancelledAt`, e nenhum registro novo |
 | C8 Rejeitar serviço não cadastrado | falha e regra | RN02 | serviço de 60 min | cliente pede um serviço que não existe | 404 `SERVICE_NOT_FOUND`, nada gravado |
 | C9 Rejeitar fora do horário de funcionamento (esquema: 07:30 começa antes da abertura, 17:30 termina depois do fechamento) | falha e regra | decisão 2 | serviço de 60 min | um cliente pede o horário do exemplo | 400 `OUTSIDE_BUSINESS_HOURS`, nada gravado |
+| C10 Rejeitar cancelamento de agendamento inexistente | falha e regra | RN05 | agendamento ativo amanhã às 10:00 | o cliente tenta cancelar um id que não existe | 404 `APPOINTMENT_NOT_FOUND`; o agendamento existente continua `CONFIRMED`, sem `cancelledAt`, e nenhum registro novo |
 
 ### Cobertura das regras
 
@@ -83,7 +83,7 @@ Execução no Docker (`docker compose run --rm test test -Dtest=RunCucumberTest`
 | --- | --- |
 | [01-relatorio-cucumber.png](../evidencias/bdd/prints/01-relatorio-cucumber.png) | Captura do relatório HTML do Cucumber com as 3 funcionalidades expandidas: cada cenário, cada exemplo e cada passo aprovado |
 | [02-execucao-cucumber.png](../evidencias/bdd/prints/02-execucao-cucumber.png) | Saída do terminal (plugin `pretty`): cada passo com ✔ e `Tests run: 17, Failures: 0` |
-| [03-suite-completa.png](../evidencias/bdd/prints/03-suite-completa.png) | Suíte completa: `Tests run: 176, Failures: 0, Errors: 0` e `BUILD SUCCESS` |
+| [03-suite-completa.png](../evidencias/bdd/prints/03-suite-completa.png) | Suíte completa na `v1.2.1`: `Tests run: 186, Failures: 0, Errors: 0` e `BUILD SUCCESS` |
 
 Arquivos de origem: [cucumber-report.html](../evidencias/bdd/cucumber-report.html) (abrir no navegador), [m4-bdd-terminal.log](../evidencias/bdd/m4-bdd-terminal.log) e [m4-testes.log](../evidencias/bdd/m4-testes.log). A contraprova (regressões temporárias que os cenários detectam) está em [evidencias/bdd/README.md](../evidencias/bdd/README.md#contraprova).
 

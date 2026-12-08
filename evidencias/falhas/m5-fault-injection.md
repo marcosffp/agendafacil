@@ -2,7 +2,7 @@
 
 Teste: [`src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java`](../../src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java). Fichas completas em [docs/fault-injection.md](../../docs/fault-injection.md).
 
-Primeira execução em 2026-12-06 (branch `m5-fault-injection`, 4 cenários e a variante). Esta versão foi regenerada em 2026-12-07 na branch `marcosffp/m6`, depois da revisão do M5: entrou o **FI5** (resposta malformada) e o FI4 passou a liberar o latch num `finally` externo. **Regenerada de novo em 2026-12-07 na branch `marcosffp/validacao`, depois da revisão de 2026-12-07:** o FI5 passou a provar que a falha chegou à disponibilidade e à criação (o spy conta as chamadas e guarda o registro corrompido entregue) e a conferir que nada foi gravado (0 `PENDING`, registro real com todos os campos intactos). Os outros cenários não mudaram. Na `v1.1` o FI4 passou a esperar o POST lento terminar no encerramento (ver a contraprova 5). **Regenerada pela última vez em 2026-12-07 (branch `marcosffp/correcao`, versão final `v1.2`)**, executando só esta classe, com o comando abaixo; as linhas de resumo, a tabela, os logs do tratador de erros e os tempos desta seção são todos dessa execução. Execução no Docker (container `eclipse-temurin:21.0.13_9-jdk-noble`):
+Primeira execução em 2026-12-06 (branch `m5-fault-injection`, 4 cenários e a variante). Esta versão foi regenerada em 2026-12-07 na branch `marcosffp/m6`, depois da revisão do M5: entrou o **FI5** (resposta malformada) e o FI4 passou a liberar o latch num `finally` externo. **Regenerada de novo em 2026-12-07 na branch `marcosffp/validacao`, depois da revisão de 2026-12-07:** o FI5 passou a provar que a falha chegou à disponibilidade e à criação (o spy conta as chamadas e guarda o registro corrompido entregue) e a conferir que nada foi gravado (0 `PENDING`, registro real com todos os campos intactos). Os outros cenários não mudaram. Na `v1.1` o FI4 passou a esperar o POST lento terminar no encerramento (ver a contraprova 5). **Regenerada pela última vez em 2026-12-07 (branch `marcosffp/correcao`, `v1.2`)**, executando só esta classe, com o comando abaixo; as linhas de resumo, a tabela, os logs do tratador de erros e os tempos desta seção são todos dessa execução. Execução no Docker (container `eclipse-temurin:21.0.13_9-jdk-noble`):
 
 ```text
 docker compose run --rm test test -Dtest=InjecaoDeFalhasTest
@@ -100,34 +100,36 @@ FI4 | POST lento segurando a agenda | disponibilidade durante a espera: 200 em 1
 [INFO] BUILD SUCCESS
 ```
 
-Na outra criação do FI4, o tempo até o 503 ficou entre 10.008 e 10.016 ms nessas 5 execuções e ficou em 10.011 ms na execução registrada acima (2026-12-07, versão final `v1.2`). Em todas as execuções registradas do M5 o tempo ficou entre 10.008 e 10.027 ms, sempre dentro da faixa conferida pelo teste (9,5 s a 15 s).
+Na outra criação do FI4, o tempo até o 503 ficou entre 10.008 e 10.016 ms nessas 5 execuções e ficou em 10.011 ms na execução registrada acima (2026-12-07, `v1.2`). Numa execução de 2026-12-06, que está só no histórico do Git (commit `44b83cc`), foram 10.027 ms; todos os valores ficaram dentro da faixa conferida pelo teste (9,5 s a 15 s).
 
-## Estabilidade depois da revisão de 2026-12-07
+## Estabilidade na versão final (`v1.2.1`)
 
 Três execuções seguidas no mesmo container, cada uma com `-Dtest="RunCucumberTest,InjecaoDeFalhasTest#fi5*"`. Nessa combinação o FI5 roda **antes** do Cucumber (na suíte completa também: o Surefire executa a classe de Fault Injection antes do `RunCucumberTest`); as três execuções seguidas mostram que o relógio avançado no C7 e os spies do FI5 não vazam de um teste para outro.
 
 ```text
-== execução 1 (07:23:31)
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.246 s -- in Fault Injection (M5)
-[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.274 s -- in com.agendafacil.bdd.RunCucumberTest
+== execução 1 (09:58:09)
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 82.19 s -- in Fault Injection (M5)
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.045 s -- in com.agendafacil.bdd.RunCucumberTest
 [INFO] BUILD SUCCESS
-== execução 2 (07:23:41)
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.397 s -- in Fault Injection (M5)
-[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.496 s -- in com.agendafacil.bdd.RunCucumberTest
+== execução 2 (10:00:26)
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 46.66 s -- in Fault Injection (M5)
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.990 s -- in com.agendafacil.bdd.RunCucumberTest
 [INFO] BUILD SUCCESS
-== execução 3 (07:23:50)
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.361 s -- in Fault Injection (M5)
-[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.345 s -- in com.agendafacil.bdd.RunCucumberTest
+== execução 3 (10:01:33)
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 70.55 s -- in Fault Injection (M5)
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 15.29 s -- in com.agendafacil.bdd.RunCucumberTest
 [INFO] BUILD SUCCESS
 ```
 
+Log completo dessas execuções: [estabilidade-v1.2.1.log](../bdd/estabilidade-v1.2.1.log) (2026-12-08). Os tempos variam de uma execução para outra e não são o que se verifica aqui: o que interessa é que as três passam, com `Tests run: 17` no Cucumber.
+
 Suíte completa no Docker depois da revisão do M5: 171 testes passando (167 do M5, 3 execuções BDD novas e o FI5), sem regressão no BDD nem na concorrência.
 
-Suíte completa no Docker depois da revisão de 2026-12-07 (branch `marcosffp/validacao`): **174 testes passando**, 0 falhas, 0 erros, 0 ignorados (173 antes da revisão; o único teste a mais é o novo exemplo do C3 no BDD). A classe de Fault Injection continua com 6 testes. Na versão final (`v1.2`), com os novos cenários BDD de RN01 (C6 sem nome) e RN05 (C10, agendamento inexistente): **176 testes passando**. Ver [m5-testes.log](m5-testes.log).
+Suíte completa no Docker depois da revisão de 2026-12-07 (branch `marcosffp/validacao`): **174 testes passando**, 0 falhas, 0 erros, 0 ignorados (173 antes da revisão; o único teste a mais é o novo exemplo do C3 no BDD). A classe de Fault Injection continua com 6 testes. Na `v1.2`, com os novos cenários BDD de RN01 (C6 sem nome) e RN05 (C10, agendamento inexistente): **176 testes passando**. Na `v1.2.1`, com os 10 testes novos da correção das datas na criação (nenhum de Fault Injection): **186 testes passando**. Ver [m5-testes.log](m5-testes.log).
 
 ## Contraprova
 
-Primeira execução em 2026-12-06 (branch `m5-fault-injection`); as contraprovas 3 e 4 entraram na revisão de 2026-12-07. **As contraprovas 1 a 4 foram executadas de novo em 2026-12-07 (13:14 a 13:15), contra a versão final (`v1.2`), e cada uma tem o log salvo** em [contraprovas/](contraprovas/): o cabeçalho traz o `diff` exato da alteração temporária (cópia contra o repositório) e, abaixo, a saída do Maven sem cortes a partir de `T E S T S`. Os trechos abaixo são copiados desses arquivos por script, sem edição. A contraprova 5 tem o log em [contraprova-isolamento-fi4.log](contraprova-isolamento-fi4.log).
+Primeira execução em 2026-12-06 (branch `m5-fault-injection`); as contraprovas 3 e 4 entraram na revisão de 2026-12-07. **As contraprovas 1 a 4 foram executadas de novo em 2026-12-07 (13:14 a 13:15), contra a `v1.2`, e cada uma tem o log salvo** em [contraprovas/](contraprovas/): o cabeçalho traz o `diff` exato da alteração temporária (cópia contra o repositório) e, abaixo, a saída do Maven sem cortes a partir de `T E S T S`. Os trechos abaixo são copiados desses arquivos por script, sem edição. A contraprova 5 tem o log em [contraprova-isolamento-fi4.log](contraprova-isolamento-fi4.log).
 
 Para mostrar que os testes detectam de fato a perda de consistência, regressões foram introduzidas **temporariamente** no código de produção, cada uma numa **cópia descartável** do projeto (fora do repositório), e o teste correspondente foi executado no Docker. O repositório não foi alterado (`git diff -- src/main` vazio).
 

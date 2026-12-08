@@ -4,8 +4,8 @@ Tag `v1.0` no commit `cd900cd7ac5a15d5d8587ba9e189c920eafddf87` (merge do PR #7)
 
 | Print | O que mostra |
 | --- | --- |
-| [prints/01-clone-limpo-testes.png](prints/01-clone-limpo-testes.png) | Clone limpo da `v1.0`: `Tests run: 173, Failures: 0`, `BUILD SUCCESS` |
-| [prints/02-clone-limpo-aplicacao.png](prints/02-clone-limpo-aplicacao.png) | Clone limpo da `v1.0`: aplicação no perfil padrão e no perfil `carga` (`MASSA PRONTA: 567 registros`) |
+| [prints/01-clone-limpo-testes.png](prints/01-clone-limpo-testes.png) | Clone limpo do commit `cd900cd` (que recebeu a tag `v1.0` logo depois): `Tests run: 173, Failures: 0`, `BUILD SUCCESS` |
+| [prints/02-clone-limpo-aplicacao.png](prints/02-clone-limpo-aplicacao.png) | Clone limpo do commit `cd900cd` (que recebeu a tag `v1.0` logo depois): aplicação no perfil padrão e no perfil `carga` (`MASSA PRONTA: 567 registros`) |
 
 Prints em janela de terminal com as saídas reais registradas nesta pasta (o cabeçalho de cada print diz o arquivo de origem).
 

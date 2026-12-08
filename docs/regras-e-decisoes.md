@@ -44,13 +44,14 @@ Fonte: enunciado do trabalho (RF01 a RF05, RN01 a RN07) e decisões tomadas no [
 | Decisão 2 (08:00 às 18:00) na grade | `agenda/GradeDeHorarios.java` | `agenda/GradeDeHorariosTest.java` |
 | RN02 na disponibilidade (404) | `agenda/ConsultaDeAgendamentos.java` | `web/AvailabilityTest.servicoInexistente` |
 | RN03 na disponibilidade (data passada, 400) | `agenda/ConsultaDeAgendamentos.java` | `web/AvailabilityTest.dataPassada` |
-| Nenhum erro de entrada devolve 500 | `error/GlobalExceptionHandler.java` | `web/ConsultasErrosDeEntradaTest.java` |
+| Nenhum erro de entrada devolve 500 | `error/GlobalExceptionHandler.java` | `web/ConsultasErrosDeEntradaTest.java`; na criação, `web/AppointmentCreationTest.corpoIlegivel`, `dataInexistente`, `serviceIdDecimal` |
 
 ## Onde cada regra está no código (M3 - agendar, cancelar e concorrência)
 
 | Item | Arquivo | Teste |
 | --- | --- | --- |
-| RN01 (nome e contato obrigatórios, até 120 caracteres) | `web/CreateAppointmentRequest.java` (`@NotBlank`, `@Size`) | `web/AppointmentCreationTest.camposObrigatorios`, `nomeLongoDemais`; BDD C6 (sem nome e sem contato) |
+| RN01 (nome e contato obrigatórios, até 120 caracteres, com ao menos uma letra ou um número) | `web/CreateAppointmentRequest.java` (`@NotBlank`, `@Size`, `@Pattern`) | `web/AppointmentCreationTest.camposObrigatorios`, `nomeLongoDemais`, `soCaracteresInvisiveis`; BDD C6 (sem nome e sem contato) |
+| Data e hora de início que existem (data inexistente nunca é ajustada para outro dia; `v1.2.1`) | `web/CreateAppointmentRequest.java` (`@JsonFormat` estrito, `uuuu-MM-dd'T'HH:mm`) | `web/AppointmentCreationTest.dataInexistente`, `vinteENoveDeFevereiroEmAnoBissexto` |
 | RN02 na criação (404) | `agenda/CriacaoDeAgendamento.java` | `web/AppointmentCreationTest.servicoInexistente` |
 | RN03 na criação (400 `PAST_DATE`; exatamente o "agora" é aceito) | `agenda/CriacaoDeAgendamento.java` | `web/AppointmentCreationTest.horarioPassado`, `hojeAntesEDepoisDoAgora` |
 | Decisão 2 na criação (400 `OUTSIDE_BUSINESS_HOURS`) | `agenda/CriacaoDeAgendamento.java` + `HorarioDeFuncionamento.dentro` | `web/AppointmentCreationTest.foraDoHorario`, `limitesDoDiaAceitos` |
@@ -70,7 +71,7 @@ Detalhes do M3 que completam a decisão 7:
 
 - O lock é justo (`new ReentrantLock(true)`) e a espera tem limite de 10 s. Se o limite estourar (ex.: o banco travou segurando outra criação), a aplicação lança `CannotAcquireLockException`, que é uma `DataAccessException`, e responde 503 `SERVICE_UNAVAILABLE`, como qualquer falha de dependência.
 - O cancelamento não passa pelo lock da agenda, porque não cria conflito. Para que dois cancelamentos simultâneos do mesmo agendamento não recebam 200 os dois, a leitura usa `SELECT ... FOR UPDATE`: o segundo espera o primeiro terminar, vê `CANCELLED` e recebe 409.
-- Evidência de que a proteção é necessária: com o lock removido, o teste de concorrência falhou em 10 de 10 rodadas, com até 10 agendamentos aceitos para o mesmo horário (ver `evidencias/api/m3-concorrencia.md`).
+- Evidência de que a proteção é necessária: com o lock removido, o teste de concorrência falhou em 10 de 10 rodadas, com até 8 agendamentos aceitos para o mesmo horário e até 10 para horários sobrepostos (ver `evidencias/api/m3-concorrencia.md`).
 
 ## Onde cada regra está no código (M5 - fault injection)
 

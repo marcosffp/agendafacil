@@ -4,9 +4,9 @@ API REST de agendamento de serviços, desenvolvida para o Trabalho Final de Test
 
 O AgendaFácil atende um pequeno negócio com **uma agenda única** (um atendimento por vez, das 08:00 às 18:00): o cliente consulta os serviços oferecidos e os horários livres, agenda um horário e pode cancelá-lo. Não há interface gráfica; a API é usada pelo Swagger, por `curl` ou pelos testes. Os dados ficam num banco **H2 em arquivo** (no Docker, dentro do volume `agendafacil-data`), então sobrevivem a reinícios.
 
-> **Estado atual:** implementação, testes, experimentos de desempenho e documentação concluídos. **Versão final: tag `v1.2`.** Falta gravar e publicar o vídeo (seção [Vídeo](#vídeo)).
+> **Estado atual:** implementação, testes, experimentos de desempenho e documentação concluídos. **Versão final: tag `v1.2.1`.** Falta gravar e publicar o vídeo (seção [Vídeo](#vídeo)).
 
-![Resumo do relatório do Cucumber: 17 de 17 execuções aprovadas: 11 cenários, que viram 17 execuções contando os exemplos](evidencias/bdd/prints/00-resumo-cucumber.png)
+![Resumo do relatório do Cucumber: 17 de 17 execuções aprovadas (11 cenários, que viram 17 execuções contando os exemplos)](evidencias/bdd/prints/00-resumo-cucumber.png)
 
 ## Versões
 
@@ -14,15 +14,18 @@ O AgendaFácil atende um pequeno negócio com **uma agenda única** (um atendime
 | --- | --- |
 | [`v1.0`](https://github.com/marcosffp/agendafacil/releases/tag/v1.0) (`cd900cd`) | Versão **medida** nos testes de desempenho |
 | [`v1.1`](https://github.com/marcosffp/agendafacil/releases/tag/v1.1) (`eb1706e`) | Versão final anterior (substituída pela `v1.2`) |
-| [`v1.2`](https://github.com/marcosffp/agendafacil/releases/tag/v1.2) (`878f415`) | Versão **final** (entrega e gravação do vídeo): completa no BDD a cobertura de RN01 (sem nome) e RN05 (agendamento inexistente) , corrige as evidências de BDD e Fault Injection e salva um log por contraprova |
+| [`v1.2`](https://github.com/marcosffp/agendafacil/releases/tag/v1.2) (`878f415`) | Versão final anterior (substituída pela `v1.2.1`): completou no BDD a cobertura de RN01 (sem nome) e RN05 (agendamento inexistente), corrigiu as evidências de BDD e Fault Injection e salvou um log por contraprova |
+| [`v1.2.1`](https://github.com/marcosffp/agendafacil/releases/tag/v1.2.1) | Versão **final** (entrega e gravação do vídeo): corrige um defeito de entrada na criação (data inexistente, como `2027-02-29`, era gravada em outro dia com 201) e outras entradas que escapavam da validação, e acerta a documentação apontada na auditoria final |
 
-Depois da `v1.0` mudaram só testes, documentação, evidências e o script k6 (que ganhou `thresholds`, sem mudar a carga). O código de produção é o mesmo, então as medições da `v1.0` valem para a `v1.2`. Para conferir, a saída deve ser vazia:
+A tag `v1.2` foi recriada uma vez: o primeiro ponteiro (`61dfc25`) foi substituído por `878f415`, que tem os logs das contraprovas. O Git não atualiza uma tag que já existe localmente; quem buscou a `v1.2` antes disso precisa de `git fetch origin "+refs/tags/v1.2:refs/tags/v1.2"`.
+
+Da `v1.0` até a `v1.2` mudaram só testes, documentação, evidências e o script k6 (que ganhou `thresholds`, sem mudar a carga). A `v1.2.1` é a primeira correção de defeito depois da versão medida. Ela muda a leitura do corpo do `POST /appointments` e o tratador de erros. Nenhum desses trechos é executado pelo endpoint medido no M7 (`GET /appointments/availability`, que não tem corpo), e a `v1.0` e a `v1.2.1`, medidas alternadas na mesma sessão, não mostraram diferença entre si ([docs/desempenho.md](docs/desempenho.md#versão-medida)). Para ver o que mudou na aplicação:
 
 ```bash
-git diff --stat v1.0 v1.2 -- src/main pom.xml Dockerfile docker-compose.yml
+git diff --stat v1.0 v1.2.1 -- src/main pom.xml Dockerfile docker-compose.yml
 ```
 
-Um clone da `v1.0` tem 173 testes; a `v1.1`, 174; a `v1.2`, 176 (mesma aplicação).
+Um clone da `v1.0` tem 173 testes; a `v1.1`, 174; a `v1.2`, 176; a `v1.2.1`, 186 (10 testes novos da correção).
 
 ## Funcionalidades
 
@@ -122,6 +125,8 @@ docker compose down -v
 # Perfil "carga" (testes de desempenho): zera o banco e gera a massa a cada subida.
 # Esperar a linha "MASSA PRONTA: 567 registros" no log antes de medir.
 SPRING_PROFILES_ACTIVE=carga docker compose up -d --build app     # Linux / macOS (usa o volume do perfil padrão; para medir, ver a seção abaixo, com -p agendafacil-carga)
+# PowerShell: $env:SPRING_PROFILES_ACTIVE="carga"; docker compose up -d --build app
+# cmd: set SPRING_PROFILES_ACTIVE=carga e, na linha seguinte, docker compose up -d --build app
 docker compose logs -f app
 ```
 
@@ -132,7 +137,7 @@ Endpoint medido: `GET /appointments/availability?serviceId=1&date=2027-03-10`, c
 O projeto Compose `agendafacil-carga` (`-p`) isola a medição do volume de dados do perfil padrão. A variável `SPRING_PROFILES_ACTIVE=carga` precisa estar definida também no `run` do k6, senão o Compose recria a aplicação no perfil padrão. Nesse caso o teste **não** aborta (o volume do projeto ainda tem os 567 registros), mas mede uma JVM recém-criada, sem aquecimento e fora do perfil `carga`: o resultado não é comparável.
 
 ```bash
-# Linux / macOS (no PowerShell: $env:SPRING_PROFILES_ACTIVE="carga" antes dos comandos)
+# Linux / macOS (antes dos comandos, no PowerShell: $env:SPRING_PROFILES_ACTIVE="carga"; no cmd: set SPRING_PROFILES_ACTIVE=carga)
 export SPRING_PROFILES_ACTIVE=carga
 
 # Cada rodada: reiniciar a aplicação (zera o banco e gera a massa de novo) e esperar "MASSA PRONTA"
@@ -162,7 +167,7 @@ Endereços com a aplicação rodando:
 - Serviços: http://localhost:8080/services
 - Disponibilidade: http://localhost:8080/appointments/availability?serviceId=1&date=2027-03-10
 
-No Windows, os comandos `docker compose` funcionam iguais no PowerShell e no Prompt de Comando. As exceções são as variáveis de ambiente (`VAR=x comando` e `export`, que têm a alternativa indicada ao lado) e o `grep` (no PowerShell, `Select-String`; no cmd, `findstr`); no Git Bash tudo funciona como está escrito.
+No Windows, os comandos `docker compose` funcionam iguais no PowerShell e no Prompt de Comando. As exceções são as variáveis de ambiente (`VAR=x comando` e `export`; no PowerShell, `$env:VAR="x"`, e no cmd, `set VAR=x`, sempre numa linha antes do comando) e o `grep` (no PowerShell, `Select-String`; no cmd, `findstr`); no Git Bash tudo funciona como está escrito.
 
 Observação para Linux nativo: o container do k6 roda como o usuário `k6` (uid 12345) e grava os resultados em `desempenho/resultados/`, que é uma pasta do host. Se a gravação falhar por permissão, liberar a pasta com `chmod o+w desempenho/resultados`. No Docker Desktop (Windows e macOS) isso não é necessário.
 
@@ -194,16 +199,16 @@ Sem Docker, o banco fica em `./data/agendafacil.mv.db`. Apagar a pasta `data/` z
 
 | Tipo | Onde | Comando |
 | --- | --- | --- |
-| Unitários (conflito, horário, grade de horários, relógio) | `src/test/java/com/agendafacil/agenda`, `config` | `docker compose run --rm test test -Dtest='PeriodoTest,HorarioDeFuncionamentoTest,GradeDeHorariosTest,ClockConfigTest'` |
+| Unitários (conflito, horário, grade de horários, relógio) | `src/test/java/com/agendafacil/agenda`, `config` | `docker compose run --rm test test -Dtest="PeriodoTest,HorarioDeFuncionamentoTest,GradeDeHorariosTest,ClockConfigTest"` |
 | Integração (tratador de erros) | `src/test/java/com/agendafacil/error` | `docker compose run --rm test test -Dtest=GlobalExceptionHandlerTest` |
-| Integração (consultas RF01, RF03, RF05 e erros de entrada) | `src/test/java/com/agendafacil/web` | `docker compose run --rm test test -Dtest='ServiceControllerTest,AppointmentQueryTest,AvailabilityTest,ConsultasErrosDeEntradaTest'` |
-| Integração (criação RF02 e cancelamento RF04) | `src/test/java/com/agendafacil/web` | `docker compose run --rm test test -Dtest='AppointmentCreationTest,AppointmentCancelTest'` |
+| Integração (consultas RF01, RF03, RF05 e erros de entrada) | `src/test/java/com/agendafacil/web` | `docker compose run --rm test test -Dtest="ServiceControllerTest,AppointmentQueryTest,AvailabilityTest,ConsultasErrosDeEntradaTest"` |
+| Integração (criação RF02 e cancelamento RF04) | `src/test/java/com/agendafacil/web` | `docker compose run --rm test test -Dtest="AppointmentCreationTest,AppointmentCancelTest"` |
 | Concorrência (10 threads, 5 rodadas por cenário) | `src/test/java/com/agendafacil/web/ConcorrenciaTest.java` | `docker compose run --rm test test -Dtest=ConcorrenciaTest` |
 | BDD (Cucumber, 11 cenários: 10 de criação e cancelamento, C1 a C10, e 1 de consulta de serviços, RF01) | `src/test/resources/features`, `src/test/java/com/agendafacil/bdd` | `docker compose run --rm test test -Dtest=RunCucumberTest` |
 | Fault Injection (5 cenários e 1 variante, Mockito `@MockitoSpyBean`) | `src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java` | `docker compose run --rm test test -Dtest=InjecaoDeFalhasTest` |
 | Gerador da massa de desempenho (perfil `carga`) | `src/test/java/com/agendafacil/carga/GeradorDeMassaTest.java` | `docker compose run --rm test test -Dtest=GeradorDeMassaTest` |
 
-Total: **176 testes** (`docker compose run --rm test`), dos quais 17 são execuções do Cucumber (11 cenários: C1 a C10 e o de RF01; 17 execuções contando os exemplos) e 6 são de Fault Injection.
+Total: **186 testes** (`docker compose run --rm test`), dos quais 17 são execuções do Cucumber (11 cenários: C1 a C10 e o de RF01; 17 execuções contando os exemplos) e 6 são de Fault Injection.
 
 Relatório do Cucumber: `target/cucumber-report.html`, gerado a cada execução.
 
@@ -251,20 +256,20 @@ Cada pasta tem um README com a lista de prints e as saídas em texto de onde ele
 | Fundação: persistência entre reinícios, k6 mínimo, testes num clone limpo | [evidencias/fundacao/prints/](evidencias/fundacao/prints/) | [evidencias/fundacao/](evidencias/fundacao/) |
 | Consultas (RF01, RF03, RF05) na aplicação real | [evidencias/api/prints-m2/](evidencias/api/prints-m2/) (Swagger) | [m2-consultas.md](evidencias/api/m2-consultas.md), [m2-testes.log](evidencias/api/m2-testes.log) |
 | Agendar e cancelar (RF02, RF04) e concorrência | [evidencias/api/prints-m3/](evidencias/api/prints-m3/) (Swagger e concorrência sem e com o lock) | [m3-agendar-cancelar.md](evidencias/api/m3-agendar-cancelar.md), [m3-concorrencia.md](evidencias/api/m3-concorrencia.md), [m3-testes.log](evidencias/api/m3-testes.log) |
-| BDD: relatório do Cucumber, execução, suíte completa (176 testes) e 7 contraprovas | [evidencias/bdd/prints/](evidencias/bdd/prints/) | [evidencias/bdd/](evidencias/bdd/), [contraprovas/](evidencias/bdd/contraprovas/) |
+| BDD: relatório do Cucumber, execução, suíte completa (186 testes) e 7 contraprovas | [evidencias/bdd/prints/](evidencias/bdd/prints/) | [evidencias/bdd/](evidencias/bdd/), [contraprovas/](evidencias/bdd/contraprovas/) |
 | Fault Injection: execução e 5 contraprovas | [evidencias/falhas/prints/](evidencias/falhas/prints/) | [evidencias/falhas/](evidencias/falhas/), [contraprovas/](evidencias/falhas/contraprovas/) |
 | Congelamento: clone limpo da `v1.0` | [evidencias/congelamento/prints/](evidencias/congelamento/prints/) | [evidencias/congelamento/](evidencias/congelamento/) |
 | Desempenho: massa, 6 rodadas, comparativo, CPU/memória e validação dos `thresholds` | [evidencias/desempenho/prints/](evidencias/desempenho/prints/) | [evidencias/desempenho/](evidencias/desempenho/), [desempenho/resultados/](desempenho/resultados/) |
 
 | Suíte completa (inclui o BDD) | Fault Injection | Desempenho |
 | --- | --- | --- |
-| ![Suíte completa: 176 testes](evidencias/bdd/prints/03-suite-completa.png) | ![Execução do Fault Injection](evidencias/falhas/prints/01-execucao-fault-injection.png) | ![Comparativo A × B](evidencias/desempenho/prints/07-comparativo-A-B.png) |
+| ![Suíte completa: 186 testes](evidencias/bdd/prints/03-suite-completa.png) | ![Execução do Fault Injection](evidencias/falhas/prints/01-execucao-fault-injection.png) | ![Comparativo A × B](evidencias/desempenho/prints/07-comparativo-A-B.png) |
 
 ## Vídeo
 
 **PENDENTE:** `<LINK DO VÍDEO — preencher depois da publicação>`
 
-Ainda não gravado. Deve ser gravado a partir da tag `v1.2`, seguindo [docs/roteiro-video.md](docs/roteiro-video.md). Antes de publicar o link aqui, testar o acesso numa janela anônima.
+Ainda não gravado. Deve ser gravado a partir da tag `v1.2.1`, seguindo [docs/roteiro-video.md](docs/roteiro-video.md). Antes de publicar o link aqui, testar o acesso numa janela anônima.
 
 ## Integrantes
 
