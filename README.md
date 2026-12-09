@@ -230,7 +230,6 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 - [docs/bdd.md](docs/bdd.md): os 10 cenários BDD de criação e cancelamento (C1 a C10; com o de RF01, são 11), a regra que cada um cobre e como os steps funcionam
 - [docs/fault-injection.md](docs/fault-injection.md): os 5 cenários de injeção de falhas, com a ficha de 6 itens de cada um, limitações e melhorias
 - [docs/desempenho.md](docs/desempenho.md): versão medida (`v1.0`), massa de dados, método, tipo de teste (carga), SLO de referência, resultados das 6 rodadas, análise, limitações e melhorias
-- [docs/planejamento/plano-de-execucao-v3.md](docs/planejamento/plano-de-execucao-v3.md): plano de execução (documento histórico, não representa o estado atual)
 
 ## Entregáveis do enunciado
 

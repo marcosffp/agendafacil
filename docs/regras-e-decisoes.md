@@ -1,6 +1,6 @@
 # Regras de negócio e decisões da equipe
 
-Fonte: enunciado do trabalho (RF01 a RF05, RN01 a RN07) e decisões tomadas no [plano de execução v3](planejamento/plano-de-execucao-v3.md) (documento histórico).
+Fonte: enunciado do trabalho (RF01 a RF05, RN01 a RN07) e decisões tomadas pela equipe.
 
 ## Regras de negócio
 
