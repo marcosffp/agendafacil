@@ -4,7 +4,7 @@ API REST de agendamento de serviços, desenvolvida para o Trabalho Final de Test
 
 O AgendaFácil atende um pequeno negócio com **uma agenda única** (um atendimento por vez, das 08:00 às 18:00): o cliente consulta os serviços oferecidos e os horários livres, agenda um horário e pode cancelá-lo. Não há interface gráfica; a API é usada pelo Swagger, por `curl` ou pelos testes. Os dados ficam num banco **H2 em arquivo** (no Docker, dentro do volume `agendafacil-data`), então sobrevivem a reinícios.
 
-> **Estado atual:** implementação, testes, experimentos de desempenho e documentação concluídos. **Versão final: tag `v1.2.1`.** Falta gravar e publicar o vídeo (seção [Vídeo](#vídeo)).
+> **Estado atual:** implementação, testes, experimentos de desempenho e documentação concluídos. **Versão final: tag `v1.2.1`.** Vídeo demonstrativo publicado (seção [Vídeo](#vídeo)).
 
 ![Resumo do relatório do Cucumber: 17 de 17 execuções aprovadas (11 cenários, que viram 17 execuções contando os exemplos)](evidencias/bdd/prints/00-resumo-cucumber.png)
 
@@ -245,7 +245,7 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 | Desempenho: scripts, evidências, métricas, comparação e melhorias | [`desempenho/carga.js`](desempenho/carga.js), [desempenho/resultados/](desempenho/resultados/), [docs/desempenho.md](docs/desempenho.md), [evidencias/desempenho/](evidencias/desempenho/) |
 | Evidências de execução dos testes | [Evidências](#evidências) (prints e saídas registradas) |
 | Instruções de instalação, configuração e execução | este README |
-| Vídeo demonstrativo | [Vídeo](#vídeo) (pendente) e [docs/roteiro-video.md](docs/roteiro-video.md) |
+| Vídeo demonstrativo | [Vídeo](#vídeo) e [docs/roteiro-video.md](docs/roteiro-video.md) |
 
 ## Evidências
 
@@ -267,9 +267,7 @@ Cada pasta tem um README com a lista de prints e as saídas em texto de onde ele
 
 ## Vídeo
 
-**PENDENTE:** `<LINK DO VÍDEO — preencher depois da publicação>`
-
-Ainda não gravado. Deve ser gravado a partir da tag `v1.2.1`, seguindo [docs/roteiro-video.md](docs/roteiro-video.md). Antes de publicar o link aqui, testar o acesso numa janela anônima.
+Vídeo demonstrativo (gravado a partir da tag `v1.2.1`, seguindo [docs/roteiro-video.md](docs/roteiro-video.md)): https://drive.google.com/file/d/17wzHggOZhghcjV3M8U0GqEWo027OSlkq/view?usp=sharing
 
 ## Integrantes
 
