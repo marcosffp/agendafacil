@@ -52,7 +52,7 @@ M1 Fundação
 | M5 Fault Injection | M3 | escrever as fichas e escolher os pontos de injeção | 6 a 8 |
 | M6 Congelamento | M4 e M5 | — | 1 |
 | M7 Desempenho | M6 (medição) | script k6 após M2; gerador de massa após M3 | 6 a 8 |
-| M8 Documentação, vídeo e entrega | M6 (gravação), M7 (resultados) | README cresce desde o M1; roteiro do vídeo | 6 a 8 |
+| M8 Documentação, vídeo e entrega | M6 (gravação), M7 (resultados) | README cresce desde o M1 | 6 a 8 |
 | **Total** | | | **43 a 56** |
 
 Se mais de uma pessoa trabalhar ao mesmo tempo: M2 e M3 podem correr em paralelo depois do M1, e M4, M5 e a preparação do M7 também. Nesse caso, combinar no M1 quais arquivos cada frente altera, para evitar conflito no mesmo controller.
@@ -66,7 +66,7 @@ Se mais de uma pessoa trabalhar ao mesmo tempo: M2 e M3 podem correr em paralelo
    - código na branch principal, rodando;
    - evidências em `evidencias/`;
    - conteúdo do desafio atualizado em `docs/`;
-   - roteiro do trecho de vídeo correspondente escrito em `docs/roteiro-video.md`. A gravação acontece só no M8.
+   - A gravação do vídeo acontece só no M8.
 
 ## Contrato da API
 
@@ -505,7 +505,7 @@ Entregáveis: script em `desempenho/`, gerador em `src/main` (perfil `carga`), r
 
 ## Macro 8 — Documentação, vídeo e entrega
 
-**Depende de:** M6 para gravar e M7 para os resultados. O README cresce desde o M1, e o roteiro do vídeo pode ser escrito antes.
+**Depende de:** M6 para gravar e M7 para os resultados. O README cresce desde o M1.
 
 ### Documentação
 
@@ -525,7 +525,6 @@ agendafacil/
     bdd.md                  descrição dos cenários
     fault-injection.md      fichas das 3 falhas
     desempenho.md           método, resultados, comparação, limitações e melhorias
-    roteiro-video.md        roteiro dos trechos
 ```
 
 O README deve ter: funcionalidades escolhidas, tecnologias e versões (indicando se o plano B foi usado), pré-requisitos (JDK 21 e k6), instalação, como rodar a aplicação (`mvnw` e `mvnw.cmd`), como rodar cada tipo de teste, como repetir os experimentos de desempenho (incluindo a observação sobre internet no `textSummary`), links para `docs/` e `evidencias/`, link do vídeo e integrantes.
