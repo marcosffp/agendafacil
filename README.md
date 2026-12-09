@@ -92,7 +92,7 @@ Duas requisições simultâneas para o mesmo horário nunca são aceitas juntas:
 | `src/main/java/com/agendafacil/config`, `carga` | Relógio (`Clock`), carga inicial dos serviços e gerador da massa de desempenho (perfil `carga`) |
 | `src/test` | Testes unitários, de integração, de concorrência, BDD (`features/` e `bdd/`) e de Fault Injection (`falhas/`) |
 | `desempenho/` | Scripts k6 e resultados brutos das rodadas |
-| `docs/` | Documentação de cada desafio, contrato da API, regras, roteiro do vídeo |
+| `docs/` | Documentação de cada desafio, contrato da API, regras e decisões |
 | `evidencias/` | Prints e saídas registradas das execuções |
 
 ## Pré-requisitos
@@ -230,7 +230,6 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 - [docs/bdd.md](docs/bdd.md): os 10 cenários BDD de criação e cancelamento (C1 a C10; com o de RF01, são 11), a regra que cada um cobre e como os steps funcionam
 - [docs/fault-injection.md](docs/fault-injection.md): os 5 cenários de injeção de falhas, com a ficha de 6 itens de cada um, limitações e melhorias
 - [docs/desempenho.md](docs/desempenho.md): versão medida (`v1.0`), massa de dados, método, tipo de teste (carga), SLO de referência, resultados das 6 rodadas, análise, limitações e melhorias
-- [docs/roteiro-video.md](docs/roteiro-video.md): roteiro completo do vídeo (os 5 pontos do enunciado) e checklist operacional da gravação
 - [docs/planejamento/plano-de-execucao-v3.md](docs/planejamento/plano-de-execucao-v3.md): plano de execução (documento histórico, não representa o estado atual)
 
 ## Entregáveis do enunciado
@@ -245,7 +244,7 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 | Desempenho: scripts, evidências, métricas, comparação e melhorias | [`desempenho/carga.js`](desempenho/carga.js), [desempenho/resultados/](desempenho/resultados/), [docs/desempenho.md](docs/desempenho.md), [evidencias/desempenho/](evidencias/desempenho/) |
 | Evidências de execução dos testes | [Evidências](#evidências) (prints e saídas registradas) |
 | Instruções de instalação, configuração e execução | este README |
-| Vídeo demonstrativo | [Vídeo](#vídeo) e [docs/roteiro-video.md](docs/roteiro-video.md) |
+| Vídeo demonstrativo | [Vídeo](#vídeo) |
 
 ## Evidências
 
@@ -267,7 +266,7 @@ Cada pasta tem um README com a lista de prints e as saídas em texto de onde ele
 
 ## Vídeo
 
-Vídeo demonstrativo (gravado a partir da tag `v1.2.1`, seguindo [docs/roteiro-video.md](docs/roteiro-video.md)): https://drive.google.com/file/d/17wzHggOZhghcjV3M8U0GqEWo027OSlkq/view?usp=sharing
+Vídeo demonstrativo (gravado a partir da tag `v1.2.1`): https://drive.google.com/file/d/17wzHggOZhghcjV3M8U0GqEWo027OSlkq/view?usp=sharing
 
 ## Integrantes
 

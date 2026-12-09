@@ -9,6 +9,6 @@ data/
 desempenho/resultados/aquecimento-*
 desempenho/resultados/teste-*
 desempenho/resultados/exp-*
-# Execuções ao vivo da gravação do vídeo (docs/roteiro-video.md): não se misturam às rodadas oficiais.
+# Execuções ao vivo da gravação do vídeo: não se misturam às rodadas oficiais.
 desempenho/resultados/video-*
 
