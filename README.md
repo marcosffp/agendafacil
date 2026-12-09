@@ -4,28 +4,21 @@ API REST de agendamento de serviços, desenvolvida para o Trabalho Final de Test
 
 O AgendaFácil atende um pequeno negócio com **uma agenda única** (um atendimento por vez, das 08:00 às 18:00): o cliente consulta os serviços oferecidos e os horários livres, agenda um horário e pode cancelá-lo. Não há interface gráfica; a API é usada pelo Swagger, por `curl` ou pelos testes. Os dados ficam num banco **H2 em arquivo** (no Docker, dentro do volume `agendafacil-data`), então sobrevivem a reinícios.
 
-> **Estado atual:** implementação, testes, experimentos de desempenho e documentação concluídos. **Versão final: tag `v1.2.1`.** Vídeo demonstrativo publicado (seção [Vídeo](#vídeo)).
+> **Estado atual:** implementação, testes, experimentos de desempenho e documentação concluídos. **Versão final: tag `v1.3`.** Vídeo demonstrativo publicado (seção [Vídeo](#vídeo)).
 
 ![Resumo do relatório do Cucumber: 17 de 17 execuções aprovadas (11 cenários, que viram 17 execuções contando os exemplos)](evidencias/bdd/prints/00-resumo-cucumber.png)
 
 ## Versões
 
-| Tag | Papel |
-| --- | --- |
-| [`v1.0`](https://github.com/marcosffp/agendafacil/releases/tag/v1.0) (`cd900cd`) | Versão **medida** nos testes de desempenho |
-| [`v1.1`](https://github.com/marcosffp/agendafacil/releases/tag/v1.1) (`eb1706e`) | Versão final anterior (substituída pela `v1.2`) |
-| [`v1.2`](https://github.com/marcosffp/agendafacil/releases/tag/v1.2) (`878f415`) | Versão final anterior (substituída pela `v1.2.1`): completou no BDD a cobertura de RN01 (sem nome) e RN05 (agendamento inexistente), corrigiu as evidências de BDD e Fault Injection e salvou um log por contraprova |
-| [`v1.2.1`](https://github.com/marcosffp/agendafacil/releases/tag/v1.2.1) | Versão **final** (entrega e gravação do vídeo): corrige um defeito de entrada na criação (data inexistente, como `2027-02-29`, era gravada em outro dia com 201) e outras entradas que escapavam da validação, e acerta a documentação apontada na auditoria final |
+| Tag | Commit | Testes | Mudança |
+| --- | --- | --- | --- |
+| [`v1.0`](https://github.com/marcosffp/agendafacil/releases/tag/v1.0) | `cd900cd` | 173 | Versão medida no teste de desempenho |
+| [`v1.1`](https://github.com/marcosffp/agendafacil/releases/tag/v1.1) | `eb1706e` | 174 | Ajustes em testes e documentação |
+| [`v1.2`](https://github.com/marcosffp/agendafacil/releases/tag/v1.2) | `878f415` | 176 | Mais cenários BDD (RN01 e RN05) e logs das contraprovas |
+| [`v1.2.1`](https://github.com/marcosffp/agendafacil/releases/tag/v1.2.1) | `7523561` | 186 | Corrige entradas inválidas no `POST /appointments` (ex.: data `2027-02-29`). Versão do vídeo |
+| [`v1.3`](https://github.com/marcosffp/agendafacil/releases/tag/v1.3) | | 186 | **Versão final**: adiciona a [apresentação](docs/apresentacao/AgendaFacil-Apresentacao.pdf) |
 
-A tag `v1.2` foi recriada uma vez: o primeiro ponteiro (`61dfc25`) foi substituído por `878f415`, que tem os logs das contraprovas. O Git não atualiza uma tag que já existe localmente; quem buscou a `v1.2` antes disso precisa de `git fetch origin "+refs/tags/v1.2:refs/tags/v1.2"`.
-
-Da `v1.0` até a `v1.2` mudaram só testes, documentação, evidências e o script k6 (que ganhou `thresholds`, sem mudar a carga). A `v1.2.1` é a primeira correção de defeito depois da versão medida. Ela muda a leitura do corpo do `POST /appointments` e o tratador de erros. Nenhum desses trechos é executado pelo endpoint medido no M7 (`GET /appointments/availability`, que não tem corpo), e a `v1.0` e a `v1.2.1`, medidas alternadas na mesma sessão, não mostraram diferença entre si ([docs/desempenho.md](docs/desempenho.md#versão-medida)). Para ver o que mudou na aplicação:
-
-```bash
-git diff --stat v1.0 v1.2.1 -- src/main pom.xml Dockerfile docker-compose.yml
-```
-
-Um clone da `v1.0` tem 173 testes; a `v1.1`, 174; a `v1.2`, 176; a `v1.2.1`, 186 (10 testes novos da correção).
+A aplicação só mudou na `v1.2.1`, e isso não afeta o endpoint medido ([docs/desempenho.md](docs/desempenho.md#versão-medida)).
 
 ## Funcionalidades
 
@@ -225,6 +218,7 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 
 ## Documentação
 
+- [docs/apresentacao/](docs/apresentacao/AgendaFacil-Apresentacao.pdf): apresentação do trabalho (PDF)
 - [docs/contrato.md](docs/contrato.md): rotas, campos, formato de datas, códigos de erro e mapeamento das exceções
 - [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md): RN01 a RN07 e decisões da equipe
 - [docs/bdd.md](docs/bdd.md): os 10 cenários BDD de criação e cancelamento (C1 a C10; com o de RF01, são 11), a regra que cada um cobre e como os steps funcionam
