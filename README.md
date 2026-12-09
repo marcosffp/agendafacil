@@ -16,7 +16,7 @@ O AgendaFácil atende um pequeno negócio com **uma agenda única** (um atendime
 | [`v1.1`](https://github.com/marcosffp/agendafacil/releases/tag/v1.1) | `eb1706e` | 174 | Ajustes em testes e documentação |
 | [`v1.2`](https://github.com/marcosffp/agendafacil/releases/tag/v1.2) | `878f415` | 176 | Mais cenários BDD (RN01 e RN05) e logs das contraprovas |
 | [`v1.2.1`](https://github.com/marcosffp/agendafacil/releases/tag/v1.2.1) | `7523561` | 186 | Corrige entradas inválidas no `POST /appointments` (ex.: data `2027-02-29`). Versão do vídeo |
-| [`v1.3`](https://github.com/marcosffp/agendafacil/releases/tag/v1.3) | | 186 | **Versão final**: adiciona a [apresentação](docs/apresentacao/AgendaFacil-Apresentacao.pdf) |
+| [`v1.3`](https://github.com/marcosffp/agendafacil/releases/tag/v1.3) | `19bd049` | 186 | **Versão final**: adiciona a [apresentação](docs/apresentacao/AgendaFacil-Apresentacao.pdf) |
 
 A aplicação só mudou na `v1.2.1`, e isso não afeta o endpoint medido ([docs/desempenho.md](docs/desempenho.md#versão-medida)).
 
