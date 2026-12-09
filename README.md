@@ -85,6 +85,7 @@ Duas requisições simultâneas para o mesmo horário nunca são aceitas juntas:
 | `src/main/java/com/agendafacil/config`, `carga` | Relógio (`Clock`), carga inicial dos serviços e gerador da massa de desempenho (perfil `carga`) |
 | `src/test` | Testes unitários, de integração, de concorrência, BDD (`features/` e `bdd/`) e de Fault Injection (`falhas/`) |
 | `desempenho/` | Scripts k6 e resultados brutos das rodadas |
+| `scripts/` | `apresentacao.py`: roda a demonstração inteira em fases, avançando por tecla |
 | `docs/` | Documentação de cada desafio, contrato da API, regras e decisões |
 | `evidencias/` | Prints e saídas registradas das execuções |
 
@@ -122,6 +123,17 @@ SPRING_PROFILES_ACTIVE=carga docker compose up -d --build app     # Linux / macO
 # cmd: set SPRING_PROFILES_ACTIVE=carga e, na linha seguinte, docker compose up -d --build app
 docker compose logs -f app
 ```
+
+### Demonstração guiada (apresentação ao vivo)
+
+O script [`scripts/apresentacao.py`](scripts/apresentacao.py) executa a demonstração inteira em fases (subida, agendar e cancelar, consultas, persistência, concorrência, BDD, Fault Injection e desempenho), parando antes de cada passo. Precisa só de Python 3.8+ e Docker; funciona em Linux, macOS e Windows.
+
+```bash
+python3 scripts/apresentacao.py --preparar   # uma vez antes: baixa imagens e dependências
+python3 scripts/apresentacao.py              # demonstração (Windows: py scripts\apresentacao.py)
+```
+
+Teclas: espaço (ou Enter) executa o passo, `p` pula, `r` repete após uma falha e `q` sai. Opções: `--fase N` (começa na fase N), `--listar`, `--auto` (sem pausas) e `--completo` (saída inteira dos comandos). A fase 1 **apaga o banco** do perfil padrão, e a de desempenho precisa de internet (o `carga.js` importa o `textSummary` de `jslib.k6.io`). Os logs completos ficam em `target/apresentacao/`.
 
 ### Teste de desempenho (M7)
 
