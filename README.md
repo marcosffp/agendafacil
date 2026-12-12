@@ -1,14 +1,66 @@
-# AgendaFácil
+<img width="1600" style="height:auto; border-radius: 12px;" alt="banner" src="image/banner.png" />
 
-API REST de agendamento de serviços, desenvolvida para o Trabalho Final de Teste de Software (BDD, Fault Injection e Teste de Desempenho).
+# 📅 AgendaFácil: API REST de Agendamento de Serviços
 
-O AgendaFácil atende um pequeno negócio com **uma agenda única** (um atendimento por vez, das 08:00 às 18:00): o cliente consulta os serviços oferecidos e os horários livres, agenda um horário e pode cancelá-lo. Não há interface gráfica; a API é usada pelo Swagger, por `curl` ou pelos testes. Os dados ficam num banco **H2 em arquivo** (no Docker, dentro do volume `agendafacil-data`), então sobrevivem a reinícios.
+> API REST de agendamento para um pequeno negócio com agenda única, desenvolvida para o Trabalho Final de Teste de Software e validada com BDD, Fault Injection e Teste de Desempenho.
 
-> **Estado atual:** implementação, testes, experimentos de desempenho e documentação concluídos. **Versão final: tag `v1.3`.** Vídeo demonstrativo publicado (seção [Vídeo](#vídeo)).
+**Curso:** Engenharia de Software
+**Disciplina:** Teste de Software
+**Trabalho:** Trabalho Final: BDD, Fault Injection e Teste de Desempenho ([enunciado](Trabalho_Final_Teste_de_Software.pdf))
+**Versão final:** [`v1.3.1`](https://github.com/marcosffp/agendafacil/releases/tag/v1.3.1)
+
+![Java](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.3-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
+![H2](https://img.shields.io/badge/Banco-H2-1021FF?style=for-the-badge&logo=databricks&logoColor=white)
+![Cucumber](https://img.shields.io/badge/BDD-Cucumber_8.1.0-23D96C?style=for-the-badge&logo=cucumber&logoColor=white)
+![JUnit](https://img.shields.io/badge/JUnit-6-25A162?style=for-the-badge&logo=junit5&logoColor=white)
+![k6](https://img.shields.io/badge/Desempenho-k6_2.3.0-7D64FF?style=for-the-badge&logo=k6&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Swagger](https://img.shields.io/badge/OpenAPI-Swagger_UI-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)
 
 ![Resumo do relatório do Cucumber: 17 de 17 execuções aprovadas (11 cenários, que viram 17 execuções contando os exemplos)](evidencias/bdd/prints/00-resumo-cucumber.png)
 
-## Versões
+---
+
+## Sumário
+
+- [Visão geral](#-visão-geral)
+- [Versões](#-versões)
+- [Funcionalidades e regras de negócio](#-funcionalidades-e-regras-de-negócio)
+- [Tecnologias e versões](#-tecnologias-e-versões)
+- [Organização do código](#-organização-do-código)
+- [Pré-requisitos](#-pré-requisitos)
+- [Como rodar com Docker](#-como-rodar-com-docker)
+- [Demonstração guiada](#-demonstração-guiada-apresentação-ao-vivo)
+- [Teste de desempenho](#-teste-de-desempenho-m7)
+- [Como rodar sem Docker](#-como-rodar-sem-docker)
+- [Testes](#-testes)
+- [Limitações conhecidas](#-limitações-conhecidas)
+- [Documentação](#-documentação)
+- [Entregáveis do enunciado](#-entregáveis-do-enunciado)
+- [Evidências](#-evidências)
+- [Vídeo](#-vídeo)
+- [Integrantes](#-integrantes)
+
+---
+
+## 🎯 Visão geral
+
+O AgendaFácil atende um pequeno negócio com **uma agenda única** (um atendimento por vez, das 08:00 às 18:00): o cliente consulta os serviços oferecidos e os horários livres, agenda um horário e pode cancelá-lo. Não há interface gráfica; a API é usada pelo Swagger, por `curl` ou pelos testes. Os dados ficam num banco **H2 em arquivo** (no Docker, dentro do volume `agendafacil-data`), então sobrevivem a reinícios.
+
+O trabalho tem três desafios, e cada um tem documentação e evidências próprias:
+
+| Desafio | O que foi feito | Detalhes |
+| --- | --- | --- |
+| **BDD** | 11 cenários Cucumber em português (17 execuções contando os exemplos), com contraprovas | [docs/bdd.md](docs/bdd.md) |
+| **Fault Injection** | 5 cenários e 1 variante, com falhas simuladas por dublês do Mockito (`@MockitoSpyBean`) e contraprovas | [docs/fault-injection.md](docs/fault-injection.md) |
+| **Desempenho** | Testes de carga com k6 sobre a consulta de disponibilidade: 3 rodadas de 10 VUs e 3 de 30 VUs | [docs/desempenho.md](docs/desempenho.md) |
+
+> 📌 **Estado atual:** implementação, testes, experimentos de desempenho e documentação concluídos. **Versão final: tag `v1.3.1`.** Vídeo demonstrativo publicado (seção [Vídeo](#-vídeo)).
+
+---
+
+## 🏷️ Versões
 
 | Tag | Commit | Testes | Mudança |
 | --- | --- | --- | --- |
@@ -19,11 +71,15 @@ O AgendaFácil atende um pequeno negócio com **uma agenda única** (um atendime
 | [`v1.3`](https://github.com/marcosffp/agendafacil/releases/tag/v1.3) | `19bd049` | 186 | Adiciona a [apresentação](docs/apresentacao/AgendaFacil-Apresentacao.pdf) |
 | [`v1.3.1`](https://github.com/marcosffp/agendafacil/releases/tag/v1.3.1) | `ffcf6bb` | 186 | **Versão final**: script de demonstração guiada ([`scripts/apresentacao.py`](scripts/apresentacao.py)) |
 
-A aplicação só mudou na `v1.2.1`, e isso não afeta o endpoint medido ([docs/desempenho.md](docs/desempenho.md#versão-medida)).
+> 🔎 **Nota:** a aplicação só mudou na `v1.2.1`, e isso não afeta o endpoint medido ([docs/desempenho.md](docs/desempenho.md#versão-medida)).
 
-## Funcionalidades
+---
+
+## ⚙️ Funcionalidades e regras de negócio
 
 Foram implementados os 5 requisitos funcionais do enunciado (RF01 a RF05) e as 7 regras de negócio sugeridas (RN01 a RN07), com 8 decisões da equipe que as completam. Detalhes em [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md); rotas, campos e erros em [docs/contrato.md](docs/contrato.md).
+
+### Rotas
 
 | Rota | RF | O que faz |
 | --- | --- | --- |
@@ -33,6 +89,8 @@ Foram implementados os 5 requisitos funcionais do enunciado (RF01 a RF05) e as 7
 | `GET /appointments/{id}` | RF03 | Consulta um agendamento |
 | `PATCH /appointments/{id}/cancel` | RF04 | Cancela um agendamento ativo e libera o horário |
 | `GET /appointments/availability?serviceId=&date=` | RF05 | Horários livres de um serviço numa data, sem conflito com agendamentos ativos |
+
+### Regras de negócio
 
 | Regra | Resumo |
 | --- | --- |
@@ -44,7 +102,9 @@ Foram implementados os 5 requisitos funcionais do enunciado (RF01 a RF05) e as 7
 | RN06 | O cancelamento libera o horário |
 | RN07 | O agendamento só é confirmado depois de todas as validações, numa única transação |
 
-Exemplos (com a aplicação rodando):
+### Exemplos
+
+Com a aplicação rodando:
 
 ```bash
 curl -s localhost:8080/services
@@ -57,11 +117,13 @@ curl -si -X POST localhost:8080/appointments -H 'Content-Type: application/json'
 curl -s -X PATCH localhost:8080/appointments/1/cancel
 ```
 
-No Windows (PowerShell), use `curl.exe` e aspas duplas escapadas no `-d`, ou faça as requisições pelo Swagger.
+> 🪟 **Windows (PowerShell):** use `curl.exe` e aspas duplas escapadas no `-d`, ou faça as requisições pelo Swagger.
 
-Duas requisições simultâneas para o mesmo horário nunca são aceitas juntas: a criação passa por um lock único (decisão 7 em [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md)).
+> 🔒 **Concorrência:** duas requisições simultâneas para o mesmo horário nunca são aceitas juntas, porque a criação passa por um lock único (decisão 7 em [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md)).
 
-## Tecnologias e versões
+---
+
+## 🧰 Tecnologias e versões
 
 | Item | Versão |
 | --- | --- |
@@ -75,7 +137,9 @@ Duas requisições simultâneas para o mesmo horário nunca são aceitas juntas:
 | Build | Maven 3.9.16 via Maven Wrapper |
 | Containers | Docker + Docker Compose |
 
-## Organização do código
+---
+
+## 🗂️ Organização do código
 
 | Pasta | Conteúdo |
 | --- | --- |
@@ -89,13 +153,18 @@ Duas requisições simultâneas para o mesmo horário nunca são aceitas juntas:
 | `scripts/` | `apresentacao.py`: roda a demonstração inteira em fases, avançando por tecla |
 | `docs/` | Documentação de cada desafio, contrato da API, regras e decisões |
 | `evidencias/` | Prints e saídas registradas das execuções |
+| `image/` | Banner do README e banner institucional do rodapé |
 
-## Pré-requisitos
+---
+
+## 📋 Pré-requisitos
 
 - **Opção recomendada:** Docker com Docker Compose v2. Nada mais precisa ser instalado.
 - Opção sem Docker: JDK 21 (o Maven é baixado pelo wrapper) e k6.
 
-## Como rodar com Docker
+---
+
+## 🐳 Como rodar com Docker
 
 ```bash
 # Aplicação (porta 8080). A primeira vez baixa as dependências e demora alguns minutos.
@@ -125,7 +194,24 @@ SPRING_PROFILES_ACTIVE=carga docker compose up -d --build app     # Linux / macO
 docker compose logs -f app
 ```
 
-### Demonstração guiada (apresentação ao vivo)
+### Endereços com a aplicação rodando
+
+- Swagger UI: http://localhost:8080/swagger-ui.html
+- OpenAPI JSON: http://localhost:8080/v3/api-docs
+- Serviços: http://localhost:8080/services
+- Disponibilidade: http://localhost:8080/appointments/availability?serviceId=1&date=2027-03-10
+
+### Observações por sistema operacional
+
+> 🪟 **Windows:** os comandos `docker compose` funcionam iguais no PowerShell e no Prompt de Comando. As exceções são as variáveis de ambiente (`VAR=x comando` e `export`; no PowerShell, `$env:VAR="x"`, e no cmd, `set VAR=x`, sempre numa linha antes do comando) e o `grep` (no PowerShell, `Select-String`; no cmd, `findstr`). No Git Bash tudo funciona como está escrito.
+
+> 🐧 **Linux nativo (k6):** o container do k6 roda como o usuário `k6` (uid 12345) e grava os resultados em `desempenho/resultados/`, que é uma pasta do host. Se a gravação falhar por permissão, liberar a pasta com `chmod o+w desempenho/resultados`. No Docker Desktop (Windows e macOS) isso não é necessário.
+
+> 🐧 **Linux (testes):** o container de testes roda como root e escreve em `target/` na pasta do projeto. Se depois precisar apagar `target/` sem Docker, use `sudo rm -rf target` ou rode `docker compose run --rm --entrypoint rm test -rf target`.
+
+---
+
+## 🎬 Demonstração guiada (apresentação ao vivo)
 
 O script [`scripts/apresentacao.py`](scripts/apresentacao.py) executa a demonstração inteira em fases (subida, agendar e cancelar, consultas, persistência, concorrência, BDD, Fault Injection e desempenho), parando antes de cada passo. Precisa só de Python 3.8+ e Docker; funciona em Linux, macOS e Windows.
 
@@ -134,13 +220,30 @@ python3 scripts/apresentacao.py --preparar   # uma vez antes: baixa imagens e de
 python3 scripts/apresentacao.py              # demonstração (Windows: py scripts\apresentacao.py)
 ```
 
-Teclas: espaço (ou Enter) executa o passo, `p` pula, `r` repete após uma falha e `q` sai. Opções: `--fase N` (começa na fase N), `--listar`, `--auto` (sem pausas) e `--completo` (saída inteira dos comandos). A fase 1 **apaga o banco** do perfil padrão, e a de desempenho precisa de internet (o `carga.js` importa o `textSummary` de `jslib.k6.io`). Os logs completos ficam em `target/apresentacao/`.
+**Teclas:** espaço (ou Enter) executa o passo, `p` pula, `r` repete após uma falha e `q` sai.
 
-### Teste de desempenho (M7)
+**Opções:** `--fase N` (começa na fase N), `--listar`, `--auto` (sem pausas) e `--completo` (saída inteira dos comandos).
 
-Endpoint medido: `GET /appointments/availability?serviceId=1&date=2027-03-10`, com a massa do perfil `carga`. Script: [`desempenho/carga.js`](desempenho/carga.js). São testes de carga: experimento A com 10 VUs por 1 minuto e experimento B com 30 VUs por 1 minuto, cada VU com pausa de 0,1 s entre as requisições. Foram 3 rodadas de cada, alternando A e B. A partir da `v1.1`, o script declara como `thresholds` um SLO de referência didática (p95 < 2 s e erros < 1%); o enunciado não fixa meta de desempenho, e os `thresholds` não mudam a carga. Método, tipo de teste, SLO, resultados e análise em [docs/desempenho.md](docs/desempenho.md).
+> ⚠️ **Atenção:** a fase 1 **apaga o banco** do perfil padrão, e a fase de desempenho precisa de internet (o `carga.js` importa o `textSummary` de `jslib.k6.io`). Os logs completos ficam em `target/apresentacao/`.
 
-O projeto Compose `agendafacil-carga` (`-p`) isola a medição do volume de dados do perfil padrão. A variável `SPRING_PROFILES_ACTIVE=carga` precisa estar definida também no `run` do k6, senão o Compose recria a aplicação no perfil padrão. Nesse caso o teste **não** aborta (o volume do projeto ainda tem os 567 registros), mas mede uma JVM recém-criada, sem aquecimento e fora do perfil `carga`: o resultado não é comparável.
+---
+
+## 🚀 Teste de desempenho (M7)
+
+**Endpoint medido:** `GET /appointments/availability?serviceId=1&date=2027-03-10`, com a massa do perfil `carga`. Script: [`desempenho/carga.js`](desempenho/carga.js).
+
+São testes de **carga**:
+
+- **Experimento A:** 10 VUs por 1 minuto.
+- **Experimento B:** 30 VUs por 1 minuto.
+- Cada VU faz uma pausa de 0,1 s entre as requisições.
+- Foram 3 rodadas de cada, alternando A e B.
+
+A partir da `v1.1`, o script declara como `thresholds` um SLO de referência didática (p95 < 2 s e erros < 1%); o enunciado não fixa meta de desempenho, e os `thresholds` não mudam a carga. Método, tipo de teste, SLO, resultados e análise em [docs/desempenho.md](docs/desempenho.md).
+
+O projeto Compose `agendafacil-carga` (`-p`) isola a medição do volume de dados do perfil padrão.
+
+> ⚠️ **Atenção:** a variável `SPRING_PROFILES_ACTIVE=carga` precisa estar definida também no `run` do k6, senão o Compose recria a aplicação no perfil padrão. Nesse caso o teste **não** aborta (o volume do projeto ainda tem os 567 registros), mas mede uma JVM recém-criada, sem aquecimento e fora do perfil `carga`: o resultado não é comparável.
 
 ```bash
 # Linux / macOS (antes dos comandos, no PowerShell: $env:SPRING_PROFILES_ACTIVE="carga"; no cmd: set SPRING_PROFILES_ACTIVE=carga)
@@ -162,24 +265,13 @@ docker compose -p agendafacil-carga run --rm k6 run -e VUS=10 -e NOME=teste-A ca
 docker compose -p agendafacil-carga down -v
 ```
 
-Sem Docker: subir com o perfil `carga` (abaixo) e rodar `cd desempenho && k6 run -e VUS=10 -e NOME=teste-A carga.js`. Cada execução grava `desempenho/resultados/<NOME>.json` (tudo) e `<NOME>-resumo.json` (tempo médio, p95, RPS e taxa de erros). O script baixa o `textSummary` de `jslib.k6.io`; sem internet, remover esse `import` e a linha `stdout` do `handleSummary`.
+Sem Docker: subir com o perfil `carga` (seção [Como rodar sem Docker](#-como-rodar-sem-docker)) e rodar `cd desempenho && k6 run -e VUS=10 -e NOME=teste-A carga.js`. Cada execução grava `desempenho/resultados/<NOME>.json` (tudo) e `<NOME>-resumo.json` (tempo médio, p95, RPS e taxa de erros). O script baixa o `textSummary` de `jslib.k6.io`; sem internet, remover esse `import` e a linha `stdout` do `handleSummary`.
 
-No Windows (PowerShell), o perfil `carga` é definido antes do comando: `$env:SPRING_PROFILES_ACTIVE="carga"; docker compose up -d --build app`. Depois de medir, `docker compose down` e subir de novo sem a variável volta ao perfil padrão (mas o banco ficou com a massa; `docker compose down -v` apaga).
+> 🪟 **Windows (PowerShell):** o perfil `carga` é definido antes do comando: `$env:SPRING_PROFILES_ACTIVE="carga"; docker compose up -d --build app`. Depois de medir, `docker compose down` e subir de novo sem a variável volta ao perfil padrão (mas o banco ficou com a massa; `docker compose down -v` apaga).
 
-Endereços com a aplicação rodando:
+---
 
-- Swagger UI: http://localhost:8080/swagger-ui.html
-- OpenAPI JSON: http://localhost:8080/v3/api-docs
-- Serviços: http://localhost:8080/services
-- Disponibilidade: http://localhost:8080/appointments/availability?serviceId=1&date=2027-03-10
-
-No Windows, os comandos `docker compose` funcionam iguais no PowerShell e no Prompt de Comando. As exceções são as variáveis de ambiente (`VAR=x comando` e `export`; no PowerShell, `$env:VAR="x"`, e no cmd, `set VAR=x`, sempre numa linha antes do comando) e o `grep` (no PowerShell, `Select-String`; no cmd, `findstr`); no Git Bash tudo funciona como está escrito.
-
-Observação para Linux nativo: o container do k6 roda como o usuário `k6` (uid 12345) e grava os resultados em `desempenho/resultados/`, que é uma pasta do host. Se a gravação falhar por permissão, liberar a pasta com `chmod o+w desempenho/resultados`. No Docker Desktop (Windows e macOS) isso não é necessário.
-
-Observação para Linux: o container de testes roda como root e escreve em `target/` na pasta do projeto. Se depois precisar apagar `target/` sem Docker, use `sudo rm -rf target` ou rode `docker compose run --rm --entrypoint rm test -rf target`.
-
-## Como rodar sem Docker
+## 💻 Como rodar sem Docker
 
 ```bash
 # Linux / macOS
@@ -201,7 +293,9 @@ cd desempenho && k6 run -e VUS=10 -e NOME=teste-A carga.js     # M7, com o perfi
 
 Sem Docker, o banco fica em `./data/agendafacil.mv.db`. Apagar a pasta `data/` zera o banco.
 
-## Testes
+---
+
+## 🧪 Testes
 
 | Tipo | Onde | Comando |
 | --- | --- | --- |
@@ -214,22 +308,26 @@ Sem Docker, o banco fica em `./data/agendafacil.mv.db`. Apagar a pasta `data/` z
 | Fault Injection (5 cenários e 1 variante, Mockito `@MockitoSpyBean`) | `src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java` | `docker compose run --rm test test -Dtest=InjecaoDeFalhasTest` |
 | Gerador da massa de desempenho (perfil `carga`) | `src/test/java/com/agendafacil/carga/GeradorDeMassaTest.java` | `docker compose run --rm test test -Dtest=GeradorDeMassaTest` |
 
-Total: **186 testes** (`docker compose run --rm test`), dos quais 17 são execuções do Cucumber (11 cenários: C1 a C10 e o de RF01; 17 execuções contando os exemplos) e 6 são de Fault Injection.
+**Total: 186 testes** (`docker compose run --rm test`), dos quais 17 são execuções do Cucumber (11 cenários: C1 a C10 e o de RF01; 17 execuções contando os exemplos) e 6 são de Fault Injection.
 
 Relatório do Cucumber: `target/cucumber-report.html`, gerado a cada execução.
 
 Os testes de integração sobem a aplicação em porta aleatória, usam H2 em memória com nome único por contexto, relógio parado em `2027-03-01T09:00` (fuso America/Sao_Paulo) e limpam o banco antes de cada teste. O relógio é o `RelogioDeTeste` (`src/test/java/com/agendafacil/support/`): um teste pode avançá-lo (o C7 do BDD faz isso) e ele volta às 09:00 antes de cada teste e de cada cenário. A classe base é `src/test/java/com/agendafacil/support/IntegrationTestBase.java`.
 
-## Limitações conhecidas
+---
+
+## ⚠️ Limitações conhecidas
 
 - **Uma instância.** A proteção contra agendamentos simultâneos no mesmo horário é um lock em memória: vale para uma única instância da aplicação ([decisão 7](docs/regras-e-decisoes.md)).
 - **H2.** Adequado ao trabalho; um ambiente real pediria um banco como PostgreSQL.
 - **Fault Injection de nível micro.** As falhas são simuladas com dublês do Mockito dentro da aplicação; não há queda real do banco ([limitações](docs/fault-injection.md#limitações)).
 - **Desempenho.** Os experimentos são testes de carga com pausa entre requisições: não medem a capacidade máxima, e o k6 rodou na mesma máquina da aplicação ([limitações](docs/desempenho.md#limitações)).
 - **Datas.** A massa do perfil `carga` começa em 2027-03-01 e o perfil se recusa a subir a partir dessa data, porque não se agenda no passado (RN03); depois dela, é preciso avançar a data da massa e a consultada pelo script ([docs/desempenho.md](docs/desempenho.md#massa-de-dados)). Os testes automatizados não dependem da data, porque usam um relógio fixo.
-- Sem autenticação e sem interface gráfica (o enunciado não os exige).
+- **Sem autenticação e sem interface gráfica** (o enunciado não os exige).
 
-## Documentação
+---
+
+## 📚 Documentação
 
 - [docs/apresentacao/](docs/apresentacao/AgendaFacil-Apresentacao.pdf): apresentação do trabalho (PDF)
 - [docs/contrato.md](docs/contrato.md): rotas, campos, formato de datas, códigos de erro e mapeamento das exceções
@@ -238,21 +336,25 @@ Os testes de integração sobem a aplicação em porta aleatória, usam H2 em me
 - [docs/fault-injection.md](docs/fault-injection.md): os 5 cenários de injeção de falhas, com a ficha de 6 itens de cada um, limitações e melhorias
 - [docs/desempenho.md](docs/desempenho.md): versão medida (`v1.0`), massa de dados, método, tipo de teste (carga), SLO de referência, resultados das 6 rodadas, análise, limitações e melhorias
 
-## Entregáveis do enunciado
+---
+
+## 📦 Entregáveis do enunciado
 
 | Entregável (enunciado) | Onde está |
 | --- | --- |
 | Código-fonte da aplicação (API REST com persistência) | [`src/main`](src/main), [docs/contrato.md](docs/contrato.md) |
-| Documentação das funcionalidades escolhidas | [Funcionalidades](#funcionalidades), [docs/contrato.md](docs/contrato.md) |
+| Documentação das funcionalidades escolhidas | [Funcionalidades](#-funcionalidades-e-regras-de-negócio), [docs/contrato.md](docs/contrato.md) |
 | Regras de negócio consideradas | [docs/regras-e-decisoes.md](docs/regras-e-decisoes.md) |
 | BDD: descrição dos cenários, código e evidências | [docs/bdd.md](docs/bdd.md), [`src/test/resources/features`](src/test/resources/features), [`src/test/java/com/agendafacil/bdd`](src/test/java/com/agendafacil/bdd), [evidencias/bdd/](evidencias/bdd/) |
 | Fault Injection: pontos de injeção, código, evidências das falhas e análise com melhorias | [docs/fault-injection.md](docs/fault-injection.md), [`InjecaoDeFalhasTest.java`](src/test/java/com/agendafacil/falhas/InjecaoDeFalhasTest.java), [evidencias/falhas/](evidencias/falhas/) |
 | Desempenho: scripts, evidências, métricas, comparação e melhorias | [`desempenho/carga.js`](desempenho/carga.js), [desempenho/resultados/](desempenho/resultados/), [docs/desempenho.md](docs/desempenho.md), [evidencias/desempenho/](evidencias/desempenho/) |
-| Evidências de execução dos testes | [Evidências](#evidências) (prints e saídas registradas) |
+| Evidências de execução dos testes | [Evidências](#-evidências) (prints e saídas registradas) |
 | Instruções de instalação, configuração e execução | este README |
-| Vídeo demonstrativo | [Vídeo](#vídeo) |
+| Vídeo demonstrativo | [Vídeo](#-vídeo) |
 
-## Evidências
+---
+
+## 🧾 Evidências
 
 Cada pasta tem um README com a lista de prints e as saídas em texto de onde eles vieram. Os prints do Swagger e o do relatório do Cucumber são capturas de tela. Os demais **não são capturas de tela**: mostram, numa janela no estilo de terminal, a saída real registrada de cada execução, que está versionada ao lado do print (o cabeçalho de cada print diz o arquivo de origem; geradores em [`evidencias/gerar-prints.mjs`](evidencias/gerar-prints.mjs) e nos `gerar-prints.mjs` das pastas). As contraprovas do BDD e do Fault Injection têm um log por execução, com o `diff` da alteração temporária, em `evidencias/bdd/contraprovas/` e `evidencias/falhas/contraprovas/`.
 
@@ -270,11 +372,15 @@ Cada pasta tem um README com a lista de prints e as saídas em texto de onde ele
 | --- | --- | --- |
 | ![Suíte completa: 186 testes](evidencias/bdd/prints/03-suite-completa.png) | ![Execução do Fault Injection](evidencias/falhas/prints/01-execucao-fault-injection.png) | ![Comparativo A × B](evidencias/desempenho/prints/07-comparativo-A-B.png) |
 
-## Vídeo
+---
+
+## 🎥 Vídeo
 
 Vídeo demonstrativo (gravado a partir da tag `v1.2.1`): https://drive.google.com/file/d/17wzHggOZhghcjV3M8U0GqEWo027OSlkq/view?usp=sharing
 
-## Integrantes
+---
+
+## 👥 Integrantes
 
 | Integrante | GitHub |
 | --- | --- |
@@ -285,3 +391,12 @@ Vídeo demonstrativo (gravado a partir da tag `v1.2.1`): https://drive.google.co
 | Marcos Alberto | [marcosffp](https://github.com/marcosffp) |
 | Rafael Moura | [RafaelMouraG](https://github.com/RafaelMouraG) |
 | Guilherme Vieira | [GuilhermeVieira05](https://github.com/GuilhermeVieira05) |
+
+---
+
+<div align="center">
+  <img width="70%" alt="pucminas" src="image/banner-institucional.svg"/>
+</div>
+<p align="center">Fonte do banner: <a href="https://github.com/joaopauloaramuni">João Paulo Carneiro Aramuni</a></p>
+
+---
